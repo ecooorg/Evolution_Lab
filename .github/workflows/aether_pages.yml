@@ -1,8 +1,40 @@
-name: Aether Pages (disabled in private test harness)
+name: Aether Owner Console Pages
 on:
+  push:
+    branches: [main]
+    paths: ["aether-ui/**", ".github/workflows/aether_pages.yml"]
   workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: aether-pages
+  cancel-in-progress: true
 jobs:
-  disabled:
+  deploy:
+    if: false # disabled in the private test harness; never deploy external services
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - run: echo "Pages deployment is disabled in the private test harness."
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+        with:
+          enablement: true
+      - name: Generate runtime chat redirect
+        env:
+          AETHER_CHAT_URL: ${{ vars.AETHER_CHAT_URL }}
+        run: node -e 'process.stdout.write("window.AETHER_CHAT_URL = " + JSON.stringify(process.env.AETHER_CHAT_URL || "") + ";\n")' > aether-ui/config.js
+      - name: Upload static PWA
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: aether-ui
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

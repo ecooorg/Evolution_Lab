@@ -1,8 +1,78 @@
-name: Aether sleep (disabled in private test harness)
+name: Aether sleep
+
 on:
   workflow_dispatch:
+
+concurrency:
+  group: aether-cognitive-lock
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
 jobs:
-  disabled:
+  sleep:
+    if: false # disabled in the private test harness; no unattended model calls
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - run: echo "Scheduled sleep is disabled in the private test harness."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build Reverse CLI
+        run: npm ci --ignore-scripts && npm run build
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: aether/requirements.txt
+      - name: Install Aether dependencies
+        run: pip install -r aether/requirements.txt
+      - name: Build credential-free Aether evolution sandbox image
+        run: |
+          if grep -Eq '^  evolution_enabled:[[:space:]]*true$' aether/config/settings.yaml; then
+            tar -cf - package.json package-lock.json aether/requirements.txt .github/docker/aether-evolution-sandbox.Dockerfile \
+              | docker build --pull --tag aether-evolution-sandbox:node22-python312 \
+                  --file .github/docker/aether-evolution-sandbox.Dockerfile -
+          else
+            echo "Autonomous evolution is disabled; sandbox image build skipped."
+          fi
+      - name: Consolidate memory and inspect Reverse
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          AETHER_GEMINI_DIRECT_MODE: ${{ vars.AETHER_GEMINI_DIRECT_MODE || 'true' }}
+          ENABLE_WEB_SEARCH: ${{ vars.ENABLE_WEB_SEARCH || 'true' }}
+          JINA_READER_BASE_URL: ${{ vars.JINA_READER_BASE_URL || 'https://r.jina.ai' }}
+          MODEL_CASCADE_LIGHT: ${{ vars.MODEL_CASCADE_LIGHT || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite' }}
+          MODEL_CASCADE_STRONG: ${{ vars.MODEL_CASCADE_STRONG || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite' }}
+        run: python -m aether.main --mode sleep
+      - name: Persist Aether state and archival memory only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aether/state aether/memory
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(aether): nightly memory consolidation"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+
+      - name: Publish morning report to the Aether Direct Channel when present
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          issue=$(gh issue list --state open --search "Aether Direct Channel in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            python -m aether.main --mode status > /tmp/aether-status.json
+            gh issue comment "$issue" --body-file /tmp/aether-status.json
+          fi
