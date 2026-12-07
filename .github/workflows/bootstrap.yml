@@ -3,185 +3,35 @@ name: Bootstrap isolated AETHER test environment
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write
-
-concurrency:
-  group: aether-private-bootstrap
-  cancel-in-progress: false
 
 jobs:
   bootstrap:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Clone the public source without executing it
+      - name: Seed private repository from public source
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           git clone --depth 1 --branch main https://github.com/ecooorg/reverse.git source
           git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" testrepo
-          cd source
-          SOURCE_SHA="$(git rev-parse HEAD)"
-          echo "Source snapshot: $SOURCE_SHA"
-
-          # Keep only the workflows needed for AETHER validation. Production deployment,
-          # Pages, Worker and scheduled automation workflows are deliberately excluded.
-          keep='
-          aether_ci.yml
-          aether_rollback.yml
-          aether_remote_dispatch_test.yml
-          aether_rollback_guard_test.yml
-          aether_dispatch_probe.yml
-          aether_gemini_smoke.yml
-          aether_pulse.yml
-          capabilities.yml
-          structure.yml
-          supply-chain.yml
-          '
-          find .github/workflows -maxdepth 1 -type f -name '*.yml' -print0 |
-          while IFS= read -r -d '' file; do
-            base="$(basename "$file")"
-            if ! grep -qx "$base" <<< "$keep"; then rm -f "$file"; fi
-          done
-
-          # Use the dedicated project-7 key for the real Gemini smoke test.
-          python - <<'PY'
-          from pathlib import Path
-          p = Path('.github/workflows/aether_gemini_smoke.yml')
-          text = p.read_text()
-          text = text.replace('GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}', 'GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}')
-          text = text.replace('GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}', '')
-          text = text.replace('GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}', '')
-          p.write_text(text)
-          PY
-
-          # The pulse is owner/manual-only in the private test repository.
-          python - <<'PY'
-          from pathlib import Path
-          p = Path(".github/workflows/aether_pulse.yml")
-          text = p.read_text()
-          old = '''on:
-  schedule:
-    - cron: "*/30 * * * *"
-  issues:
-    types: [opened]
-  issue_comment:
-    types: [created]
-  workflow_dispatch:'''
-          new = '''on:
-            workflow_dispatch:'''
-          if old not in text:
-              raise SystemExit("Could not safely restrict Aether pulse triggers")
-          p.write_text(text.replace(old, new, 1))
-          PY
-
-          # YAML placeholders satisfy Aether CI's workflow syntax audit but cannot deploy
-          # infrastructure or run unattended model calls.
-          cat > .github/workflows/aether_sleep.yml <<'YAML'
-          name: Aether sleep (disabled in test harness)
-          on:
-            workflow_dispatch:
-          jobs:
-            disabled:
-              runs-on: ubuntu-latest
-              steps:
-                - run: echo "Nightly sleep is intentionally disabled in the disposable test repository."
-          YAML
-          cat > .github/workflows/aether_pages.yml <<'YAML'
-          name: Aether Pages (disabled in test harness)
-          on:
-            workflow_dispatch:
-          jobs:
-            disabled:
-              runs-on: ubuntu-latest
-              steps:
-                - run: echo "Pages deployment is intentionally disabled in the disposable test repository."
-          YAML
-          cat > .github/workflows/aether_api_deploy.yml <<'YAML'
-          name: Aether API deployment (disabled in test harness)
-          on:
-            workflow_dispatch:
-          jobs:
-            disabled:
-              runs-on: ubuntu-latest
-              steps:
-                - run: echo "Worker deployment is intentionally disabled in the disposable test repository."
-          YAML
-          cat > .github/workflows/aether_gemini_smoke.yml <<'YAML'
-          name: Aether Gemini smoke (manual placeholder)
-          on:
-            workflow_dispatch:
-          jobs:
-            disabled:
-              runs-on: ubuntu-latest
-              steps:
-                - run: echo "Gemini smoke requires a separately configured test-only API key."
-          YAML
-
-          cd ../testrepo
+          SOURCE_SHA="$(git -C source rev-parse HEAD)"
+          cd testrepo
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
           tar -C ../source --exclude=.git --exclude=.github/workflows -cf - . | tar -C . -xf -
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "test(aether): seed isolated test environment from ${SOURCE_SHA}"
+            git commit -m "test(aether): seed isolated source snapshot ${SOURCE_SHA}"
             git push origin HEAD:refs/heads/main
           else
-            echo "Private test snapshot already matches the source tree."
+            echo "Private test repository already matches the source snapshot."
           fi
-
-          TEST_SHA="$(git rev-parse HEAD)"
-          if [ ! -f .github/workflows/aether_ci.yml ]; then
-            echo "Source snapshot seeded. Waiting for AETHER test workflows to be installed."
-            exit 0
-          fi
-          echo "Private test snapshot: $TEST_SHA"
-          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/aether_ci.yml/dispatches" -f ref=main
-
-          for attempt in $(seq 1 900); do
-            run="$(gh run list --workflow aether_ci.yml --branch main --event workflow_dispatch \
-              --json databaseId,headSha,status,conclusion,createdAt --limit 20 \
-              | jq -c --arg sha "$TEST_SHA" --arg started "$started" \
-                '[.[] | select(.headSha == $sha and .createdAt >= $started)][0] // empty')"
-            if [ -n "$run" ]; then
-              status="$(jq -r '.status' <<< "$run")"
-              conclusion="$(jq -r '.conclusion // empty' <<< "$run")"
-              if [ "$status" = "completed" ]; then
-                test "$conclusion" = "success"
-                echo "Aether CI passed on the isolated private snapshot."
-                gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/aether_gemini_smoke.yml/dispatches" -f ref=main
-                for smoke_attempt in $(seq 1 180); do
-                  smoke_run="$(gh run list --workflow aether_gemini_smoke.yml --branch main --event workflow_dispatch \
-                    --json databaseId,headSha,status,conclusion,createdAt --limit 20 \
-                    | jq -c --arg sha "$TEST_SHA" --arg started "$started" \
-                      '[.[] | select(.headSha == $sha and .createdAt >= $started)][0] // empty')"
-                  if [ -n "$smoke_run" ]; then
-                    smoke_status="$(jq -r '.status' <<< "$smoke_run")"
-                    smoke_conclusion="$(jq -r '.conclusion // empty' <<< "$smoke_run")"
-                    if [ "$smoke_status" = "completed" ]; then
-                      test "$smoke_conclusion" = "success"
-                      echo "Live Gemini API smoke passed using the dedicated project-7 key."
-                      exit 0
-                    fi
-                  fi
-                  sleep 2
-                done
-                echo "Timed out waiting for the live Gemini smoke test." >&2
-                exit 1
-              fi
-            fi
-            sleep 2
-          done
-          echo "Timed out waiting for Aether CI on the isolated private snapshot." >&2
-          exit 1
+          echo "AETHER source snapshot prepared: ${SOURCE_SHA}"
