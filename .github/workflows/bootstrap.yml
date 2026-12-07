@@ -24,6 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 --branch main https://github.com/ecooorg/reverse.git source
+          git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" testrepo
           cd source
           SOURCE_SHA="$(git rev-parse HEAD)"
           echo "Source snapshot: $SOURCE_SHA"
@@ -110,9 +111,11 @@ jobs:
                 - run: echo "Gemini smoke requires a separately configured test-only API key."
           YAML
 
+          cd ../testrepo
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -C ../source --exclude=.git -cf - . | tar -C . -xf -
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add -A
           git commit -m "test(aether): seed isolated test environment from ${SOURCE_SHA}"
           git push origin HEAD:refs/heads/main
