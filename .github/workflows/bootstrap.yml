@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   actions: write
+  workflows: write
 
 jobs:
   bootstrap:
@@ -37,6 +38,7 @@ jobs:
           aether_remote_dispatch_test.yml
           aether_rollback_guard_test.yml
           aether_dispatch_probe.yml
+          aether_gemini_smoke.yml
           aether_pulse.yml
           capabilities.yml
           structure.yml
@@ -47,6 +49,17 @@ jobs:
             base="$(basename "$file")"
             if ! grep -qx "$base" <<< "$keep"; then rm -f "$file"; fi
           done
+
+          # Use the dedicated project-7 key for the real Gemini smoke test.
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('.github/workflows/aether_gemini_smoke.yml')
+          text = p.read_text()
+          text = text.replace('GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}', 'GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}')
+          text = text.replace('GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}', '')
+          text = text.replace('GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}', '')
+          p.write_text(text)
+          PY
 
           # The pulse is owner/manual-only in the private test repository.
           python - <<'PY'
