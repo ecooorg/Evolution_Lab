@@ -3,6 +3,8 @@ name: Bootstrap isolated AETHER test environment
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -51,13 +53,13 @@ jobs:
           p = Path(".github/workflows/aether_pulse.yml")
           text = p.read_text()
           old = '''on:
-            schedule:
-              - cron: "*/30 * * * *"
-            issues:
-              types: [opened]
-            issue_comment:
-              types: [created]
-            workflow_dispatch:'''
+  schedule:
+    - cron: "*/30 * * * *"
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:'''
           new = '''on:
             workflow_dispatch:'''
           if old not in text:
