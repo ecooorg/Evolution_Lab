@@ -1,3 +1,4 @@
 Private AETHER test harness trigger: run one real Gemini-generated candidate through the Docker sandbox, local gates, and exact-SHA remote checks.
 Retry after cleaning Python bytecode from the candidate worktree.
 Retry with current Gemini 3.8 Flash and transient 503 backoff.
+Retry with exact single-file diff headers and header diagnostics.
