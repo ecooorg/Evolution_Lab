@@ -1,0 +1,8 @@
+name: Aether sleep (disabled in private test harness)
+on:
+  workflow_dispatch:
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scheduled sleep is disabled in the private test harness."

@@ -4,10 +4,19 @@ from aether.llm import gemini_client
 
 
 def test_configured_keys_are_ordered_and_deduplicated(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY_7","key-seven")
     monkeypatch.setenv("GEMINI_API_KEY_8","key-eight")
     monkeypatch.setenv("GEMINI_API_KEY_9","key-nine")
-    monkeypatch.setenv("GEMINI_API_KEY","key-eight")
-    assert gemini_client._configured_api_keys()==["key-eight","key-nine"]
+    monkeypatch.setenv("GEMINI_API_KEY","key-seven")
+    assert gemini_client._configured_api_keys()==["key-seven","key-eight","key-nine"]
+
+
+def test_project_seven_key_is_supported_and_has_priority(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY_7","project-seven")
+    monkeypatch.setenv("GEMINI_API_KEY_8","project-eight")
+    monkeypatch.delenv("GEMINI_API_KEY_9",raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY",raising=False)
+    assert gemini_client._configured_api_keys()==["project-seven","project-eight"]
 
 
 def test_has_api_key_recognizes_numbered_secrets(monkeypatch):
@@ -18,13 +27,13 @@ def test_has_api_key_recognizes_numbered_secrets(monkeypatch):
 
 
 def test_has_api_key_false_when_no_key_exists(monkeypatch):
-    for name in ("GEMINI_API_KEY_8","GEMINI_API_KEY_9","GEMINI_API_KEY"):
+    for name in ("GEMINI_API_KEY_7","GEMINI_API_KEY_8","GEMINI_API_KEY_9","GEMINI_API_KEY"):
         monkeypatch.delenv(name,raising=False)
     assert gemini_client.has_api_key() is False
 
 
 def test_legacy_key_remains_supported(monkeypatch):
-    for name in ("GEMINI_API_KEY_8","GEMINI_API_KEY_9"):
+    for name in ("GEMINI_API_KEY_7","GEMINI_API_KEY_8","GEMINI_API_KEY_9"):
         monkeypatch.delenv(name,raising=False)
     monkeypatch.setenv("GEMINI_API_KEY","legacy")
     assert gemini_client._configured_api_keys()==["legacy"]

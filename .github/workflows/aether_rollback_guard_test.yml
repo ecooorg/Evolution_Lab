@@ -1,0 +1,60 @@
+name: Aether rollback workflow guard acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: Exact current main SHA; this test must be a non-evolution commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  rollback-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Dispatch the real rollback workflow against a non-evolution commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AETHER_TEST_COMMIT: ${{ inputs.commit_sha }}
+        run: |
+          current_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          test "$current_main" = "$AETHER_TEST_COMMIT"
+          subject="$(git show -s --format=%s "$AETHER_TEST_COMMIT")"
+          case "$subject" in
+            "evo(reverse):"*) echo "Refusing unsafe test: SHA is an evolution commit"; exit 1 ;;
+          esac
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/aether_rollback.yml/dispatches" \
+            -f ref=main -f inputs[evolution_sha]="$AETHER_TEST_COMMIT"
+          run_id=""
+          for attempt in $(seq 1 90); do
+            run="$(gh run list --workflow aether_rollback.yml --branch main --event workflow_dispatch \
+              --json databaseId,headSha,status,conclusion,createdAt --limit 20 \
+              | jq -c --arg sha "$AETHER_TEST_COMMIT" '[.[] | select(.headSha == $sha)][0] // empty')"
+            if [ -n "$run" ]; then
+              status="$(jq -r '.status' <<< "$run")"
+              conclusion="$(jq -r '.conclusion // empty' <<< "$run")"
+              if [ "$status" = "completed" ]; then
+                test "$conclusion" = "failure"
+                run_id="$(jq -r '.databaseId' <<< "$run")"
+                break
+              fi
+            fi
+            sleep 2
+          done
+          test -n "$run_id"
+          jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs")"
+          jq -e '.jobs[0].steps[] | select(.name == "Revert only the exact failed evolution commit") | .conclusion == "failure"' <<< "$jobs" >/dev/null
+          final_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          test "$final_main" = "$AETHER_TEST_COMMIT"
+          echo "The real rollback workflow was dispatched, refused a non-evolution SHA, and left main unchanged."

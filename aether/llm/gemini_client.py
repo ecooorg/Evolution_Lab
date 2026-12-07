@@ -24,7 +24,7 @@ def has_api_key():
 def _configured_api_keys():
     """Return configured Gemini keys in deterministic priority order."""
     keys=[]
-    for name in ("GEMINI_API_KEY_8","GEMINI_API_KEY_9","GEMINI_API_KEY"):
+    for name in ("GEMINI_API_KEY_7","GEMINI_API_KEY_8","GEMINI_API_KEY_9","GEMINI_API_KEY"):
         value=os.getenv(name,"").strip()
         if value and value not in keys:
             keys.append(value)
@@ -66,7 +66,7 @@ def generate(prompt,deep=False,response_schema=None):
     runtime=settings["runtime"]
     keys=_configured_api_keys()
     if not keys:
-        raise GeminiRequestError("Gemini is not configured: add GEMINI_API_KEY_8 or GEMINI_API_KEY_9 to Actions secrets")
+        raise GeminiRequestError("Gemini is not configured: add GEMINI_API_KEY_7, GEMINI_API_KEY_8 or GEMINI_API_KEY_9 to Actions secrets")
     if _CALLS_THIS_PULSE>=runtime["max_api_calls_per_pulse"]:
         raise GeminiRequestError("Aether per-pulse API call budget exhausted")
     if _TOKENS_THIS_PULSE>=runtime["max_tokens_per_pulse"]:

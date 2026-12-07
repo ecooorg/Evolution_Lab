@@ -1,0 +1,38 @@
+name: Aether evolution rollback
+
+on:
+  workflow_run:
+    workflows: ["Aether CI", "Capabilities", "Structure", "Supply chain"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      evolution_sha:
+        description: Exact Aether evolution commit SHA to revert after failed remote checks
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  rollback:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       startsWith(github.event.workflow_run.head_commit.message, 'evo(reverse):')) ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main' &&
+       inputs.evolution_sha != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Revert only the exact failed evolution commit
+        env:
+          EVOLUTION_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.evolution_sha }}
+        run: bash scripts/aether-rollback-evolution.sh
