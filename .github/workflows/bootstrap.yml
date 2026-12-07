@@ -149,7 +149,25 @@ jobs:
               if [ "$status" = "completed" ]; then
                 test "$conclusion" = "success"
                 echo "Aether CI passed on the isolated private snapshot."
-                exit 0
+                gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/aether_gemini_smoke.yml/dispatches" -f ref=main
+                for smoke_attempt in $(seq 1 180); do
+                  smoke_run="$(gh run list --workflow aether_gemini_smoke.yml --branch main --event workflow_dispatch \
+                    --json databaseId,headSha,status,conclusion,createdAt --limit 20 \
+                    | jq -c --arg sha "$TEST_SHA" --arg started "$started" \
+                      '[.[] | select(.headSha == $sha and .createdAt >= $started)][0] // empty')"
+                  if [ -n "$smoke_run" ]; then
+                    smoke_status="$(jq -r '.status' <<< "$smoke_run")"
+                    smoke_conclusion="$(jq -r '.conclusion // empty' <<< "$smoke_run")"
+                    if [ "$smoke_status" = "completed" ]; then
+                      test "$smoke_conclusion" = "success"
+                      echo "Live Gemini API smoke passed using the dedicated project-7 key."
+                      exit 0
+                    fi
+                  fi
+                  sleep 2
+                done
+                echo "Timed out waiting for the live Gemini smoke test." >&2
+                exit 1
               fi
             fi
             sleep 2
