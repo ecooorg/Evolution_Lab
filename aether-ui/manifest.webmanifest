@@ -1,0 +1,19 @@
+{
+  "name": "Aether Owner Console",
+  "short_name": "Aether",
+  "description": "Owner interface for Aether",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c111b",
+  "theme_color": "#101522",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

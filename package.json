@@ -1,0 +1,66 @@
+{
+  "name": "reverse-compact",
+  "version": "2.0.45",
+  "private": false,
+  "description": "Local analysis, profiling, benchmarking and evidence core with CLI and MCP; legacy Windows/Linux/Mac/Android; partial unified compatibility (2.0.x).",
+  "type": "module",
+  "bin": {
+    "reverse": "dist/cli-main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "server.json",
+    "docs"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test dist-tests/*.test.js",
+    "start:mcp": "node dist/mcp-server.js",
+    "dev": "tsx src/cli-main.ts",
+    "prepare": "npm run build",
+    "verify": "npm run build && npm run docs:mcp:check && npm run quality:static && tsc -p tsconfig.tests.json && node --test --test-concurrency=1 --test-reporter=spec --test-timeout=240000 dist-tests/capabilities.check.js && node tests/capability-report.mjs dist-tests/capability-report.json",
+    "test:coverage": "npm run build && tsc -p tsconfig.tests.json && node --experimental-test-coverage --test dist-tests/*.test.js",
+    "format:check": "node tests/format-check.mjs",
+    "size:check": "node tests/size-gate.mjs",
+    "quality:static": "node tests/quality-static.mjs",
+    "quality": "npm run build && npm run format:check && npm run size:check && npm run quality:static && npm run lint && npm run dup:check && npm run unused:check && tsc -p tsconfig.tests.json",
+    "ci:summary": "node tests/ci-ai-summary.mjs",
+    "ci:summary:test": "node --test tests/ci-ai-summary.test.mjs",
+    "docs:mcp:write": "npm run build && node tests/mcp-docs.mjs --write",
+    "docs:mcp:check": "node tests/mcp-docs.mjs",
+    "lint": "biome lint --error-on-warnings",
+    "dup:check": "jscpd",
+    "unused:check": "knip",
+    "mutation": "npm run build && tsc -p tsconfig.tests.json && stryker run",
+    "mutation:summary": "node tests/mutation-summary.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@stryker-mutator/core": "^10.1.1",
+    "@types/node": "^26.6.11",
+    "fast-check": "^4.10.2",
+    "jscpd": "^5.4.3",
+    "knip": "^6.51.1",
+    "tsx": "^4.19.3",
+    "typescript": "^7.0.2",
+    "typescript-api": "npm:typescript@~5.9.3"
+  },
+  "keywords": [
+    "reverse-engineering",
+    "binary-analysis",
+    "compatibility",
+    "legacy-windows",
+    "MCP"
+  ]
+}

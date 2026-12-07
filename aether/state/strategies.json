@@ -1,0 +1,4 @@
+{
+  "evolution_enabled": false,
+  "rules": ["Never modify protected Aether kernel paths.", "Treat model output as a hypothesis until verified.", "Do not change Reverse source without isolated validation and rollback."]
+}

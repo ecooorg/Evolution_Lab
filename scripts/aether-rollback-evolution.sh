@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${EVOLUTION_SHA:?EVOLUTION_SHA is required}"
+if [[ ! "$EVOLUTION_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Invalid evolution commit SHA" >&2
+  exit 2
+fi
+
+for attempt in 1 2 3; do
+  git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+  git checkout -B main origin/main
+
+  if git log --format=%B origin/main | grep -Fq "This reverts commit $EVOLUTION_SHA."; then
+    echo "Evolution commit is already reverted."
+    exit 0
+  fi
+
+  git cat-file -e "$EVOLUTION_SHA^{commit}"
+  subject="$(git show -s --format=%s "$EVOLUTION_SHA")"
+  case "$subject" in
+    "evo(reverse):"*) ;;
+    *) echo "Refusing rollback: commit is not an Aether evolution commit." >&2; exit 3 ;;
+  esac
+
+  parent_line="$(git rev-list --parents -n 1 "$EVOLUTION_SHA")"
+  if [ "$(wc -w <<< "$parent_line")" -ne 2 ]; then
+    echo "Refusing rollback: evolution commit must have exactly one parent." >&2
+    exit 4
+  fi
+
+  changed="$(git diff-tree --no-commit-id --name-only -r "$EVOLUTION_SHA")"
+  count="$(printf '%s\n' "$changed" | sed '/^$/d' | wc -l)"
+  if [ "$count" -ne 1 ]; then
+    echo "Refusing rollback: expected exactly one changed file." >&2
+    exit 5
+  fi
+  case "$changed" in
+    src/analysis-*.ts|src/benchmark-*.ts|src/providers-*.ts) ;;
+    *) echo "Refusing rollback outside evolution allowlist." >&2; exit 6 ;;
+  esac
+
+  git merge-base --is-ancestor "$EVOLUTION_SHA" origin/main
+  if ! git revert --no-edit "$EVOLUTION_SHA"; then
+    git revert --abort || true
+    echo "Rollback conflict; refusing to rewrite or force-push main." >&2
+    exit 7
+  fi
+
+  if git push origin HEAD:refs/heads/main; then
+    git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+    if git log --format=%B origin/main | grep -Fq "This reverts commit $EVOLUTION_SHA."; then
+      echo "Remote rollback verified on origin/main."
+      exit 0
+    fi
+    echo "Push returned success but remote rollback marker was not found." >&2
+    exit 8
+  fi
+
+  echo "main moved during rollback attempt $attempt; retrying against latest origin/main." >&2
+  git revert --abort || true
+  sleep "$attempt"
+done
+
+echo "Rollback push failed after three attempts; manual intervention is required." >&2
+exit 9

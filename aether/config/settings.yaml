@@ -1,0 +1,34 @@
+runtime:
+  python: "3.12"
+  fast_model: gemini-3.5-flash-lite
+  deep_model: gemini-3.5-flash-lite
+  max_api_calls_per_pulse: 8
+  max_tokens_per_pulse: 12000
+  workspace_token_limit: 1500
+  global_workspace_capacity: 3
+  issue_context_comments: 10
+  web_search_enabled: true
+  jina_reader_base_url: https://r.jina.ai
+security:
+  protected_paths:
+    - aether/core/
+    - aether/llm/
+    - aether/storage/
+    - aether/comms/
+    - aether/config/
+    - aether/state/
+    - aether/memory/
+    - .github/workflows/
+    - tests/aether/
+  allowed_evolution_paths:
+    - src/analysis-*.ts
+    - src/benchmark-*.ts
+    - src/providers-*.ts
+  critic_min_score: 0.70
+  remote_checks_timeout_seconds: 720
+  evolution_enabled: false
+  max_changed_files: 1
+reverse:
+  node_command: node
+  cli_path: dist/cli-main.js
+  timeout_seconds: 45

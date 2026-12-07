@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="description" content="Личный чат с Aether"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css"><title>Aether — Чат</title></head>
+<body><div class="app">
+<header class="topbar"><a class="brand" href="./" aria-label="Aether"><span class="logo">A</span><span><b>AETHER</b><small>ЛИЧНЫЙ ЧАТ</small></span></a><div class="top-actions"><a id="auth-action" class="text-button" href="#" hidden>Войти через GitHub</a><span id="connection" class="connection">Подключение…</span><button id="refresh" class="icon-button" aria-label="Обновить сообщения" title="Обновить">↻</button></div></header>
+<main class="workspace">
+<section id="chat-view" class="chat-screen">
+<div class="chat-heading"><div><h1>Диалог с Aether</h1><p id="channel-detail">Подключаем личный канал…</p></div><button id="open-channel" class="text-button" hidden>Открыть канал ↗</button></div>
+<div id="notice" class="notice" role="status">Загружаем переписку…</div><a id="github-send-link" class="text-button github-send-link" hidden target="_blank" rel="noopener">Открыть форму отправки ↗</a>
+<div id="messages" class="messages" aria-live="polite"><div class="welcome"><div class="welcome-mark">A</div><b>Aether</b><p>Привет! Напиши мне сообщение ниже.</p></div></div>
+<div id="empty" class="empty" hidden><p>Канал общения ещё не создан.</p><a class="primary" href="https://github.com/ecooorg/reverse/issues/new?title=Aether%20Direct%20Channel&body=%2Fstatus" target="_blank" rel="noreferrer">Создать канал ↗</a></div>
+<form id="composer" class="composer">
+<textarea id="message" rows="1" maxlength="6000" placeholder="Напиши сообщение…" aria-label="Твоё сообщение"></textarea>
+<button id="send" class="send-button" type="submit" aria-label="Отправить">➤</button>
+<div class="composer-foot"><span>Enter — отправить · Shift+Enter — новая строка</span><span id="draft-state"></span></div>
+</form>
+<p id="privacy" class="privacy">До включения защищённого API старый канал GitHub Issues публичен. Не отправляй секреты.</p>
+</section>
+<section id="activity-view" class="activity-screen" hidden><div class="activity-head"><button id="back-chat" class="text-button">← Назад в чат</button><h2>Активность Aether</h2></div><div id="runs" class="runs">Загрузка…</div></section>
+</main></div><script src="./config.js"></script><script src="./app.js" defer></script></body></html>
