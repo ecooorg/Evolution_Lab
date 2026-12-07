@@ -63,6 +63,18 @@ jobs:
               expected_effect="Document the existing public function without changing behavior.",
               risk_factors=["Documentation-only source change."],
           )
+          original_run = evolution._run
+          def traced_run(command, cwd, timeout=300):
+              outcome = original_run(command, cwd, timeout=timeout)
+              print("AETHER_SANDBOX_RESULT=" + json.dumps({
+                  "command": command,
+                  "ok": outcome.get("ok"),
+                  "exit_code": outcome.get("exit_code"),
+                  "stdout_tail": outcome.get("stdout", "")[-1200:],
+                  "stderr_tail": outcome.get("stderr", "")[-1200:],
+              }, ensure_ascii=False))
+              return outcome
+          evolution._run = traced_run
           original_generate = evolution.generate
           def traced_generate(prompt, deep=False, response_schema=None):
               response = original_generate(prompt, deep=deep, response_schema=response_schema)
