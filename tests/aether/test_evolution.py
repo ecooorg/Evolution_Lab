@@ -1,7 +1,7 @@
 import pytest
 import subprocess
 from aether.config_loader import load_settings
-from aether.core.evolution import _patch_paths,_run,run_evolution
+from aether.core.evolution import _normalize_unified_diff_headers,_patch_paths,_run,run_evolution
 from aether.core.git_sync import EvolutionPublishedError,commit_evolution,dispatch_required_checks,rollback_evolution,validate_changed_paths
 from aether.storage.schemas import ConsciousHypothesis
 
@@ -170,6 +170,18 @@ def test_patch_parser_rejects_cross_file_and_path_traversal():
         _patch_paths("--- a/src/analysis-a.ts\n+++ b/src/analysis-b.ts\n")
     with pytest.raises(ValueError):
         _patch_paths("--- a/src/analysis-a.ts\n+++ b/../aether/core/loop.py\n")
+
+
+def test_unprefixed_diff_headers_are_normalized_for_git_apply():
+    patch = (
+        "--- src/analysis-demo.ts\n"
+        "+++ src/analysis-demo.ts\n"
+        "@@ -1 +1 @@\n"
+        "-old\n"
+        "+new\n"
+    )
+    normalized = _normalize_unified_diff_headers(patch, "src/analysis-demo.ts")
+    assert normalized.startswith("--- a/src/analysis-demo.ts\n+++ b/src/analysis-demo.ts\n")
 
 
 def test_patch_parser_accepts_unprefixed_unified_diff_headers():
