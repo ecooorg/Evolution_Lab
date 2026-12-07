@@ -63,6 +63,17 @@ jobs:
               expected_effect="Document the existing public function without changing behavior.",
               risk_factors=["Documentation-only source change."],
           )
+          original_generate = evolution.generate
+          def traced_generate(prompt, deep=False, response_schema=None):
+              response = original_generate(prompt, deep=deep, response_schema=response_schema)
+              try:
+                  patch = json.loads(response).get("patch", "")
+                  headers = [line for line in patch.splitlines() if line.startswith(("--- ", "+++ "))]
+                  print("AETHER_CANDIDATE_DIFF_HEADERS=" + json.dumps(headers))
+              except Exception:
+                  print("AETHER_CANDIDATE_DIFF_HEADERS=unparseable")
+              return response
+          evolution.generate = traced_generate
           result = evolution.run_evolution(
               hypothesis,
               {"approved": True, "approval_score": 1.0},
