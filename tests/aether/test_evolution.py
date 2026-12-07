@@ -27,6 +27,8 @@ def test_candidate_commands_run_in_networkless_credential_free_docker(monkeypatc
         assert flag in command
     assert "--mount" in command and any(x==f"type=bind,src={tmp_path.resolve()},dst=/input,readonly" for x in command)
     assert "--tmpfs" in command and any(x.startswith("/workspace:rw,nosuid,nodev,size=1g,uid=") and "mode=1777" in x for x in command)
+    assert "--env" in command and "TMPDIR=/workspace/tmp" in command
+    assert "mkdir -p /workspace/tmp" in command[-1]
     assert captured["kwargs"]["timeout"]==47
     assert "must-not-enter-container" not in str(command)
     assert "github-token-must-not-enter-container" not in str(command)
