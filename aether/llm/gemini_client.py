@@ -1,4 +1,5 @@
 import os
+import time
 from aether.config_loader import load_settings
 from aether.storage.db import record_api_call,record_tokens
 
@@ -91,21 +92,29 @@ def generate(prompt,deep=False,response_schema=None):
             failures.append(f"key{key_index}:{_safe_error_code(exc)}")
             continue
         for model in models:
-            if _CALLS_THIS_PULSE>=runtime["max_api_calls_per_pulse"]:
-                budget_exhausted=True
-                failures.append("budget:EXHAUSTED")
-                break
-            _CALLS_THIS_PULSE+=1
-            record_api_call()
-            try:
-                response=client.models.generate_content(model=model,contents=prompt,config=config)
-                break
-            except Exception as exc:
-                code=_safe_error_code(exc)
-                failures.append(f"{model}:{code}")
-                # Auth/permission failures cannot be repaired by changing model.
-                if code in {"AUTH","401","403"}:
+            for attempt in range(2):
+                if _CALLS_THIS_PULSE>=runtime["max_api_calls_per_pulse"]:
+                    budget_exhausted=True
+                    failures.append("budget:EXHAUSTED")
                     break
+                _CALLS_THIS_PULSE+=1
+                record_api_call()
+                try:
+                    response=client.models.generate_content(model=model,contents=prompt,config=config)
+                    break
+                except Exception as exc:
+                    code=_safe_error_code(exc)
+                    failures.append(f"{model}:{code}")
+                    # Retry transient service/quota responses once within the pulse budget.
+                    if code in {"429","500","502","503","504"} and attempt == 0:
+                        time.sleep(1.0)
+                        continue
+                    # Auth/permission failures cannot be repaired by changing model.
+                    if code in {"AUTH","401","403"}:
+                        break
+                    break
+            if response is not None or budget_exhausted:
+                break
         if response is not None or budget_exhausted:
             break
     if response is None:
