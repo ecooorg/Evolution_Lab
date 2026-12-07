@@ -172,6 +172,18 @@ def test_patch_parser_rejects_cross_file_and_path_traversal():
         _patch_paths("--- a/src/analysis-a.ts\n+++ b/../aether/core/loop.py\n")
 
 
+def test_patch_parser_accepts_unprefixed_unified_diff_headers():
+    patch = (
+        "--- src/analysis-demo.ts\n"
+        "+++ src/analysis-demo.ts\n"
+        "@@ -1 +1 @@\n"
+        "-export const value = 1;\n"
+        "+/** Source inventory helper. */\n"
+        "+export const value = 1;\n"
+    )
+    assert _patch_paths(patch) == ["src/analysis-demo.ts"]
+
+
 def test_patch_parser_rejects_oversized_candidate():
     with pytest.raises(ValueError,match="100 KB"):
         _patch_paths("x" * 100_001)
