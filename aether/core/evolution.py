@@ -94,6 +94,27 @@ def _patch_paths(patch):
     return new_paths
 
 
+def _normalize_unified_diff_headers(patch,target):
+    """Normalize standard unprefixed headers to git-apply's a/ and b/ form."""
+    lines=[]
+    for line in patch.splitlines():
+        if line.startswith("--- ") and not line.startswith("--- a/"):
+            suffix=line[4:]
+            path=suffix.split("\t",1)[0]
+            if path!=target:
+                raise ValueError("Unprefixed old-file header does not match the candidate target")
+            line="--- a/"+suffix
+        elif line.startswith("+++ ") and not line.startswith("+++ b/"):
+            suffix=line[4:]
+            path=suffix.split("\t",1)[0]
+            if path!=target:
+                raise ValueError("Unprefixed new-file header does not match the candidate target")
+            line="+++ b/"+suffix
+        lines.append(line)
+    normalized="\n".join(lines)
+    return normalized+("\n" if patch.endswith("\n") else "")
+
+
 def _log(target,hypothesis,status,details):
     with connect() as db:
         db.execute("INSERT INTO evolution_log(target,hypothesis,status,details) VALUES(?,?,?,?)",
@@ -166,6 +187,7 @@ def run_evolution(hypothesis,critic_result):
             raise RuntimeError("Generated patch paths rejected: "+str(decision))
         if len(paths)>int(security.get("max_changed_files",1)):
             raise RuntimeError("Generated patch exceeds max_changed_files")
+        patch=_normalize_unified_diff_headers(patch,target)
         head=subprocess.run(["git","rev-parse","HEAD"],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
 
         temp_root=Path(tempfile.mkdtemp(prefix="aether-evolution-"))
