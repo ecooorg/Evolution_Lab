@@ -40,6 +40,7 @@ def _run(command,cwd,timeout=300):
         "t.join(); sys.stdout.buffer.write(b); sys.exit(r)"
     )
     shell_command=("cp -R /input/. /workspace/ && rm -rf /workspace/.git && "
+                   "mkdir -p /workspace/tmp && "
                    "ln -s /opt/aether/node_modules /workspace/node_modules && exec python -c "+
                    shlex.quote(output_limiter)+" "+str(int(timeout))+" "+shlex.join(command))
     uid=os.getuid() if hasattr(os,"getuid") else 1000
@@ -51,7 +52,7 @@ def _run(command,cwd,timeout=300):
         "--tmpfs",f"/workspace:rw,nosuid,nodev,size=1g,uid={uid},gid={gid},mode=1777",
         "--ipc=private","--user",f"{uid}:{gid}",
         "--mount",f"type=bind,src={workspace},dst=/input,readonly",
-        "--workdir","/workspace","--env","HOME=/tmp/aether-home",
+        "--workdir","/workspace","--env","HOME=/tmp/aether-home","--env","TMPDIR=/workspace/tmp",
         "--env","CI=true","--env","PYTHONPATH=/workspace",
         image,"/bin/sh","-lc",shell_command
     ]
