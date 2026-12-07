@@ -75,9 +75,13 @@ def _patch_paths(patch):
     for line in patch.splitlines():
         if line.startswith("+++ /dev/null") or line.startswith("--- /dev/null"):
             raise ValueError("File creation/deletion is not allowed")
-        if line.startswith("--- a/"): old_paths.append(line[6:])
-        if line.startswith("+++ b/"):
-            path=line[6:]
+        if line.startswith("--- "):
+            path=line[4:].split("\t",1)[0]
+            if path.startswith("a/"): path=path[2:]
+            old_paths.append(path)
+        if line.startswith("+++ "):
+            path=line[4:].split("\t",1)[0]
+            if path.startswith("b/"): path=path[2:]
             if path not in new_paths: new_paths.append(path)
     if old_paths and old_paths!=new_paths:
         raise ValueError("Renames and cross-file diffs are rejected")
