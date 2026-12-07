@@ -3,6 +3,7 @@ name: Bootstrap isolated AETHER test environment
 on:
   push:
     branches: [main]
+    paths: [".github/workflows/bootstrap.yml"]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +50,17 @@ jobs:
             sleep 2
           done
           test "${status:-}" = "completed" && test "${conclusion:-}" = "success"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/aether_remote_dispatch_test.yml/dispatches" -f ref=main -f inputs[commit_sha]="$TEST_SHA"
+          for remote_attempt in $(seq 1 900); do
+            remote_run="$(gh run list --workflow aether_remote_dispatch_test.yml --branch main --event workflow_dispatch --json databaseId,headSha,status,conclusion,createdAt --limit 30 | jq -c --arg sha "$TEST_SHA" --arg started "$started" '[.[] | select(.headSha == $sha and .createdAt >= $started)][0] // empty')"
+            if [ -n "$remote_run" ]; then
+              remote_status="$(jq -r '.status' <<< "$remote_run")"
+              remote_conclusion="$(jq -r '.conclusion // empty' <<< "$remote_run")"
+              if [ "$remote_status" = "completed" ]; then test "$remote_conclusion" = "success"; break; fi
+            fi
+            sleep 2
+          done
+          test "${remote_status:-}" = "completed" && test "${remote_conclusion:-}" = "success"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/aether_gemini_smoke.yml/dispatches" -f ref=main
           for attempt in $(seq 1 180); do
             smoke="$(gh run list --workflow aether_gemini_smoke.yml --branch main --event workflow_dispatch --json databaseId,headSha,status,conclusion,createdAt --limit 30 | jq -c --arg sha "$TEST_SHA" --arg started "$started" '[.[] | select(.headSha == $sha and .createdAt >= $started)][0] // empty')"
