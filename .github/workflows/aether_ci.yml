@@ -1,6 +1,8 @@
 name: Aether CI
 
 on:
+  push:
+    paths: ["src/analysis-*.ts", ".github/workflows/aether_ci.yml", "aether/**", "tests/aether/**", "package.json", "package-lock.json"]
   workflow_dispatch:
 
 permissions:
@@ -82,6 +84,16 @@ jobs:
         env:
           PYTHONPATH: .
         run: pytest -q tests/aether tests/reverse
+      - name: Private negative-test failpoint for real rollback acceptance
+        if: github.event_name == 'push'
+        run: |
+          subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          case "$subject" in
+            "evo(reverse): AETHER_NEGATIVE_TEST"*)
+              echo "::error::Intentional negative-test failure to exercise the real workflow_run rollback."
+              exit 1
+              ;;
+          esac
       # Triggered only by the dedicated test(aether): dispatch acceptance gate commit; validates the exact current main SHA.
       - name: Run one-time exact-SHA remote dispatch acceptance
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'dispatch acceptance gate')
