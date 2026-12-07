@@ -57,6 +57,37 @@ def test_generate_falls_back_to_second_key(monkeypatch):
     assert len(recorded)==2
 
 
+
+def test_generate_retries_transient_503_once(monkeypatch):
+    calls=[]
+    class BusyError(Exception):
+        status_code=503
+    class FakeClient:
+        def __init__(self,api_key):
+            self.models=self
+        def generate_content(self,**kwargs):
+            calls.append(kwargs["model"])
+            if len(calls)==1:
+                raise BusyError("temporarily unavailable")
+            return SimpleNamespace(text="recovered",usage_metadata=None)
+    monkeypatch.setenv("GEMINI_API_KEY_7","project-seven")
+    monkeypatch.delenv("GEMINI_API_KEY_8",raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_9",raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY",raising=False)
+    monkeypatch.setenv("AETHER_GEMINI_DIRECT_MODE","true")
+    monkeypatch.setenv("MODEL_CASCADE_LIGHT","gemini-test")
+    monkeypatch.setattr(gemini_client,"load_settings",lambda:{"runtime":{
+        "max_api_calls_per_pulse":8,"max_tokens_per_pulse":100,
+        "fast_model":"fast","deep_model":"deep"}})
+    monkeypatch.setattr("google.genai.Client",FakeClient)
+    monkeypatch.setattr(gemini_client.time,"sleep",lambda seconds:None)
+    monkeypatch.setattr(gemini_client,"record_api_call",lambda:None)
+    monkeypatch.setattr(gemini_client,"record_tokens",lambda count:None)
+    gemini_client.reset_pulse_budget()
+    assert gemini_client.generate("hello")=="recovered"
+    assert calls==["gemini-test","gemini-test"]
+    assert gemini_client._CALLS_THIS_PULSE==2
+
 def test_generate_fails_clearly_when_no_key_configured(monkeypatch):
     for name in ("GEMINI_API_KEY_8","GEMINI_API_KEY_9","GEMINI_API_KEY"):
         monkeypatch.delenv(name,raising=False)
