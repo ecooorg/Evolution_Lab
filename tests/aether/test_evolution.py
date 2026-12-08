@@ -279,6 +279,8 @@ def test_remote_rollback_script_reverts_failed_evolution_on_bare_remote(tmp_path
     _git(["commit","-m","evo(reverse): test rollback"],cwd=repo)
     evolution_sha=_git(["rev-parse","HEAD"],cwd=repo)
     _git(["push","origin","main"],cwd=repo)
+    _git(["config","--unset","user.name"],cwd=repo)
+    _git(["config","--unset","user.email"],cwd=repo)
     script=Path(__file__).resolve().parents[2]/"scripts"/"aether-rollback-evolution.sh"
     result=subprocess.run(["bash",str(script)],cwd=repo,capture_output=True,text=True,
                           env={**os.environ,"EVOLUTION_SHA":evolution_sha},timeout=30)

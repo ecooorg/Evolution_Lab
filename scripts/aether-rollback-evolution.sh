@@ -57,6 +57,8 @@ for attempt in 1 2 3; do
   done <<< "$changed"
 
   git merge-base --is-ancestor "$EVOLUTION_SHA" origin/main
+  git config user.name "github-actions[bot]"
+  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   if ! git revert --no-edit "$EVOLUTION_SHA"; then
     git revert --abort || true
     echo "Rollback conflict; refusing to rewrite or force-push main." >&2

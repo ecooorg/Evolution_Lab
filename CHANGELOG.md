@@ -1,3 +1,9 @@
+## 2.0.48 — Set the GitHub Actions rollback identity
+
+- Configure the Actions bot name and email before `git revert` so a workflow-run rollback can create its commit from a clean checkout.
+- Extend the disposable rollback integration test to unset local committer identity before invoking the script.
+- Remove the first failed negative-test candidate before retrying the real workflow drill.
+
 ## 2.0.47 — Make the rollback harness fixture-safe
 
 - Fall back to the checked-out repository settings when a disposable bare-repository fixture does not contain a settings file.
