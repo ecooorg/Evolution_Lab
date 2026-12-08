@@ -1,3 +1,8 @@
+## 2.0.47 — Make the rollback harness fixture-safe
+
+- Fall back to the checked-out repository settings when a disposable bare-repository fixture does not contain a settings file.
+- Keep this legacy test repository's Critic allowlist flat; nested `**` parity is tested and enforced in the current production repository.
+
 ## 2.0.46 — Sync the rollback test harness with the shared path policy
 
 - Read the evolution allowlist and maximum changed-file count from repository settings in the real rollback workflow.

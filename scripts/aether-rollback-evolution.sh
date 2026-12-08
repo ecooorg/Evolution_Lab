@@ -3,7 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/aether-evolution-path-policy.sh"
-SETTINGS_FILE="${AETHER_POLICY_SETTINGS:-$PWD/aether/config/settings.yaml}"
+DEFAULT_SETTINGS_FILE="$PWD/aether/config/settings.yaml"
+if [[ ! -f "$DEFAULT_SETTINGS_FILE" ]]; then
+  DEFAULT_SETTINGS_FILE="$SCRIPT_DIR/../aether/config/settings.yaml"
+fi
+SETTINGS_FILE="${AETHER_POLICY_SETTINGS:-$DEFAULT_SETTINGS_FILE}"
 
 : "${EVOLUTION_SHA:?EVOLUTION_SHA is required}"
 if [[ ! "$EVOLUTION_SHA" =~ ^[0-9a-f]{40}$ ]]; then
