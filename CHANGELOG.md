@@ -1,3 +1,9 @@
+## 2.0.49 — Verify rollback by exact remote ancestry
+
+- Confirm the pushed revert commit contains the expected revert marker locally.
+- Fetch remote main and verify the exact revert commit is an ancestor of the remote branch, tolerating a later concurrent commit without relying on a log grep over the tracking ref.
+- Assert the verification message in the real rollback integration test.
+
 ## 2.0.48 — Set the GitHub Actions rollback identity
 
 - Configure the Actions bot name and email before `git revert` so a workflow-run rollback can create its commit from a clean checkout.

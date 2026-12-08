@@ -285,6 +285,7 @@ def test_remote_rollback_script_reverts_failed_evolution_on_bare_remote(tmp_path
     result=subprocess.run(["bash",str(script)],cwd=repo,capture_output=True,text=True,
                           env={**os.environ,"EVOLUTION_SHA":evolution_sha},timeout=30)
     assert result.returncode==0,result.stderr
+    assert "Remote rollback verified on origin/main." in result.stdout
     remote_sha=_git(["--git-dir",str(bare),"rev-parse","refs/heads/main"])
     remote_tree=_git(["--git-dir",str(bare),"rev-parse",f"{remote_sha}^{{tree}}"])
     baseline_tree=_git(["--git-dir",str(bare),"rev-parse",f"{baseline_sha}^{{tree}}"])

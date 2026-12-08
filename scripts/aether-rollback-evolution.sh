@@ -19,7 +19,8 @@ for attempt in 1 2 3; do
   git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
   git checkout -B main origin/main
 
-  if git log --format=%B origin/main | grep -Fq "This reverts commit $EVOLUTION_SHA."; then
+  existing_revert="$(git log --fixed-strings --grep="This reverts commit $EVOLUTION_SHA." --format=%H origin/main)"
+  if [ -n "$existing_revert" ]; then
     echo "Evolution commit is already reverted."
     exit 0
   fi
@@ -66,12 +67,17 @@ for attempt in 1 2 3; do
   fi
 
   if git push origin HEAD:refs/heads/main; then
+    rollback_sha="$(git rev-parse HEAD)"
+    if ! git show -s --format=%B "$rollback_sha" | grep -Fq "This reverts commit $EVOLUTION_SHA."; then
+      echo "Local revert commit does not contain the expected rollback marker." >&2
+      exit 8
+    fi
     git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-    if git log --format=%B origin/main | grep -Fq "This reverts commit $EVOLUTION_SHA."; then
+    if git merge-base --is-ancestor "$rollback_sha" origin/main; then
       echo "Remote rollback verified on origin/main."
       exit 0
     fi
-    echo "Push returned success but remote rollback marker was not found." >&2
+    echo "Push returned success but the exact revert commit is not an ancestor of origin/main." >&2
     exit 8
   fi
 
