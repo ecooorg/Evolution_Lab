@@ -18,13 +18,13 @@ This file is the single source of truth for **what is done, what is not done and
 
 ## Status at a glance
 
-State as of **2.0.45** (Q partial; Aether Gemini cascades, explicit Jina web research, memory/hypergraph grounding and authenticated Cloudflare chat Worker deployed; owner-confirmed OAuth sign-in, private chat request/reply and conversation persistence after reload; live Gemini authentication verified by Actions; autonomous evolution safeguards implemented, production evolution remains disabled pending live acceptance; 2026-12-07).
+State as of **2.0.46** (Q partial; Aether Gemini cascades, explicit Jina web research, memory/hypergraph grounding and authenticated Cloudflare chat Worker deployed; owner-confirmed OAuth sign-in, private chat request/reply and conversation persistence after reload; live Gemini authentication verified by Actions; autonomous evolution safeguards implemented, production evolution remains disabled pending live acceptance; 2026-12-07).
 
 **Verification.** For 2.0.45 commit `8cb0bb7ee192d02dfb825f7a5d6a626ac5efd3d9`: Aether CI push run **47871773248** passed, including the Docker sandbox build/smoke test, **60 Aether/Reverse tests**, the live workflow-token child probe and the one-time remote dispatch acceptance. The acceptance workflow **47872074165** explicitly dispatched and awaited all four required workflows for that exact SHA: Aether CI **47872128813**, Capabilities **47872135169**, Structure **47872141040** and Supply chain **47872146525** — all succeeded. The Capabilities acceptance included Ubuntu package job plus Node 22 and Node 24 capability jobs. This still does not imply Windows/macOS package-matrix coverage. Aether CI **47873925900** also passed on commit `681846053c35d2b0b01dc536bf16226c89ead516`, including the live GitHub rollback-guard acceptance wrapper **47874202217**; the child rollback workflow correctly refused the non-evolution SHA and `main` remained unchanged. The final documentation sync on commit `7e22441d2498f330c3ab45f943a9ba2f85ff8d28` also passed Capabilities **47874520620**, Structure **47874520616** and Supply chain **47874520586**. Historical 2.0.44 checks also passed. Cloudflare Worker deploy 47840314710 and Pages deploy 47840485101 succeeded. Live Gemini direct authentication and configured model cascade passed in smoke run 47848371504 on `eb30c02821c76a3c9d051204357fe967f1ed84c9`. The owner confirmed GitHub OAuth sign-in, protected chat request/reply and persistence after page reload (2026-12-07). Reverse Doctor reported Node.js v22.23.5, writable storage, active memory/orchestration and 26 registered analysis providers. Owner-observed runtime checks are not CI assertions.
 
 | Question | Answer |
 |---|---|
-| What is the product version? | **2.0.45** (Q **partial**; Aether Gemini cascade, explicit web research and owner-verified authenticated persistent private chat) |
+| What is the product version? | **2.0.46** (Q **partial**; Aether Gemini cascade, explicit web research and owner-verified authenticated persistent private chat) |
 | What is finished? | Foundation A–L; product **M** (Windows), **N** (Linux), **O** (Mac), **P** (Android). Optional Aether cognitive subsystem integrated (memory, attention, graph, owner Issues channel, Gemini-backed free-text responses, guarded CoreMemory actions, sleep reflection and Critic-scored experiment hypotheses); autonomous source evolution remains disabled by default until a controlled end-to-end trial succeeds. **Q partial**: unified report envelope + newer-gen inventory + MCP/CLI surface; residual Q checklist is signed-off limitation until deepened. |
 | What is being built? | Product patches **A–Q complete**. Post-2.0 work is maintenance only. |
 | What has not started? | None of the roadmap product patches A–Q remain open. Residual items are explicit CAPABILITIES limitations. |
@@ -1332,6 +1332,7 @@ Closed the MCP documentation generation contract (R-07), implemented the persist
 Sequencing principle: do not start with Ghidra and do not try to implement every external analyzer at once. First strengthen Reverse's ability to investigate running programs, detect real performance problems and collect evidence, because the main job of Reverse is to help an AI agent find the causes of excessive resource use and objectively verify optimization results. Linux is the first fully supported profiling environment, with interfaces for Windows and macOS designed in from the start.
 
 ### Version index
+| 2.0.46 | Sync the rollback test harness with the shared nested-path policy |
 
 One line per release, oldest first. Details are in the patch records above and the release sections below.
 

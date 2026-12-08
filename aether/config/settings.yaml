@@ -21,9 +21,9 @@ security:
     - .github/workflows/
     - tests/aether/
   allowed_evolution_paths:
-    - src/analysis-*.ts
-    - src/benchmark-*.ts
-    - src/providers-*.ts
+    - src/**/analysis-*.ts
+    - src/**/benchmark-*.ts
+    - src/**/providers-*.ts
   critic_min_score: 0.70
   remote_checks_timeout_seconds: 720
   evolution_enabled: false

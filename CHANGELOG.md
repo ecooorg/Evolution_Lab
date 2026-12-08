@@ -1,3 +1,9 @@
+## 2.0.46 — Sync the rollback test harness with the shared path policy
+
+- Read the evolution allowlist and maximum changed-file count from repository settings in the real rollback workflow.
+- Add the shared segment-aware `**` matcher and include script changes in Aether CI path triggers.
+- Prepare the disposable repository for a real workflow-run rollback drill; production evolution remains disabled.
+
 ## 2.0.45 — Harden Aether autonomous evolution gates
 
 - Execute baseline and candidate validation only in a disposable Docker sandbox with Node 22 / Python 3.12, no network, no host secrets, read-only source input, 1 GiB writable tmpfs, resource limits and bounded output/time.

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/aether-evolution-path-policy.sh"
+SETTINGS_FILE="${AETHER_POLICY_SETTINGS:-$PWD/aether/config/settings.yaml}"
+
 : "${EVOLUTION_SHA:?EVOLUTION_SHA is required}"
 if [[ ! "$EVOLUTION_SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Invalid evolution commit SHA" >&2
@@ -31,14 +35,22 @@ for attempt in 1 2 3; do
 
   changed="$(git diff-tree --no-commit-id --name-only -r "$EVOLUTION_SHA")"
   count="$(printf '%s\n' "$changed" | sed '/^$/d' | wc -l)"
-  if [ "$count" -ne 1 ]; then
-    echo "Refusing rollback: expected exactly one changed file." >&2
+  max_changed_files="$(aether_evolution_max_changed_files "$SETTINGS_FILE")"
+  if ! [[ "$max_changed_files" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Refusing rollback: invalid max_changed_files policy." >&2
     exit 5
   fi
-  case "$changed" in
-    src/analysis-*.ts|src/benchmark-*.ts|src/providers-*.ts) ;;
-    *) echo "Refusing rollback outside evolution allowlist." >&2; exit 6 ;;
-  esac
+  if [ "$count" -lt 1 ] || [ "$count" -gt "$max_changed_files" ]; then
+    echo "Refusing rollback: expected 1..$max_changed_files changed files, found $count." >&2
+    exit 5
+  fi
+  while IFS= read -r changed_path; do
+    [ -n "$changed_path" ] || continue
+    if ! aether_evolution_path_allowed "$changed_path" "$SETTINGS_FILE"; then
+      echo "Refusing rollback outside evolution allowlist: $changed_path" >&2
+      exit 6
+    fi
+  done <<< "$changed"
 
   git merge-base --is-ancestor "$EVOLUTION_SHA" origin/main
   if ! git revert --no-edit "$EVOLUTION_SHA"; then

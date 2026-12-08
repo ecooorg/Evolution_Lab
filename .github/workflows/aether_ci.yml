@@ -2,7 +2,7 @@ name: Aether CI
 
 on:
   push:
-    paths: ["src/analysis-*.ts", ".github/workflows/aether_ci.yml", "aether/**", "tests/aether/**", "package.json", "package-lock.json"]
+    paths: ["src/analysis-*.ts", ".github/workflows/aether_ci.yml", "aether/**", "tests/aether/**", "scripts/**", "package.json", "package-lock.json"]
   workflow_dispatch:
 
 permissions:
