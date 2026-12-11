@@ -43,6 +43,12 @@ def propose_source(current_source: str, task: str) -> str:
         "You are Aether, a cautious software-evolution agent. Return only a complete Python source file. "
         "Preserve the public function unique_sorted(values: list[int]) -> list[int]. "
         "Do not use subprocesses, filesystem access, network access, eval, or exec. "
+        "The candidate is evaluated by a deliberately strict AST allowlist. Use only one function "
+        "named unique_sorted with the single parameter values. Allowed identifiers are exactly "
+        "unique_sorted, values, result, value, sorted, set, list, and int. Do not add helper "
+        "functions, imports, aliases, extra local variable names, or attribute access. The only "
+        "permitted attributes are result.append and result.sort. Use ordinary return/call/list/set/"
+        "sorted syntax only. A valid minimal implementation is return sorted(set(values)). "
         f"Research objective: {task}\nCurrent source:\n{current_source}"
     )
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
