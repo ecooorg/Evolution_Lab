@@ -455,3 +455,10 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - 4.9.0 replaces `paths-ignore` with a `route` job and a job-level lock (see CHANGELOG 4.9). WF-01 stays pending verification until a sleep-path push shows sleep, measurement and exactly one chained attempt without cancellation.
 - Attempt 56 (`48763989905`, workflow_run, base `01f1165`): `rolled_back` at `baseline_validation` with `phase_timings` recorded (CG-11 observed: generation 1.296 s, 1 generation attempt, application 0.116 s, formatting 0.474 s, baseline 32.498 s). Cause: a 4.7.0 defect — the sandbox completeness set omitted `format_check`, so a fully passing baseline was reported failed. Fixed in 4.9.0 (`SANDBOX_VALIDATION_STEPS`). A2/CG-11 is observed on a live attempt.
 
+
+## CG-09 E4 producer, shadow — 2026-12-11 (4.10.0)
+
+- Implemented the measurement half of B1/CG-09: `aether/core/e4_producer.py` (interleaved A/B/A' schedule, recording runner, deterministic summary producing publication-gate measurements and E4 items). 12 offline tests, including one that passes the real publication gate on a strong synthetic effect.
+- Not done: wiring the producer to real sandbox runs of the built candidate and observing it in the test lane. Production publication remains fail-closed; B1 stays `in progress`.
+- 4.9.0 on `9b93aac`: Aether CI `48765395618`, Capabilities `48765395373`, Structure `48765395372`, Supply chain `48765395700` PASS. WF-01 verified: sleep `48765395505` and measurement `48765395575` both succeeded (no cancellation); the push route job skipped the attempt (`48765395803`) and exactly one attempt ran after sleep.
+- Attempt 57 (`48765468788`, base `7627784`): `rolled_back` at `baseline_validation`. The four-step completeness fix worked (build, format check and Node tests passed); one Python test failed in the sandbox: the 4.9.0 route test used an executable stub in `/tmp`, which the sandbox mounts `noexec`. Fixed in 4.10.0 (in-process stub). Lesson recorded: tests under `tests/aether` must not execute files they create in temporary directories.

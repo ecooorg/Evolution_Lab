@@ -130,3 +130,13 @@ The static ELG-1…ELG-9 manifest validator verifies canonical evidence-payload 
 ## Candidate generation and early applicability check (assistant patch, pending CI verification)
 
 The controlled lane asks the model for bounded SEARCH/REPLACE edits (`aether/core/candidate_generation.py`) instead of a hand-written unified diff. Each search text must occur exactly once; the diff is built locally with `difflib` and validated by `extract_candidate_patch`. Up to two repairs may follow, each receiving only a fixed error category. The patch is applied to a disposable worktree before the baseline sandbox build and tests, so an unusable patch no longer costs a full baseline run. All downstream gates (path policy, single target, Critic, sandbox, rollback) are unchanged, and global `evolution_enabled=false` remains in force.
+
+## E4 evidence producer (CG-09, shadow; 4.10.0)
+
+`aether/core/e4_producer.py` turns repeated measurements of an executed candidate into the `measurements` dictionary and E4 evidence items that `aether/core/publication_gate.py` reads. It is deterministic and dependency-free:
+
+- `interleaved_schedule(n)` runs baseline (A), candidate (B) and a same-code control (A') in counterbalanced blocks (A B A' then A' B A), so warm-up and drift do not favour one arm.
+- `run_interleaved(measure, pairs=7)` calls a caller-supplied measurement function in that order and records every observation; an exception becomes a failed observation, never a dropped one.
+- `summarize_measurements(...)` computes paired relative effects (candidate versus baseline, in the preregistered direction), the median effect, a noise floor (90th-percentile absolute A versus A' difference), an exact one-sided sign test (with 7 pairs only 7/7 wins reach p ≤ 0.05) and a two-sided sign test plus median-bias check on the control. E4 items are emitted only when the effect exceeds both the minimum and the noise floor with all tests green and identical correctness fingerprints, the sign test passes and the control shows no systematic direction.
+
+The module is not wired into `evolution.py`: production publication still calls `evaluate_publication_gate(None, None)` and fails closed. Wiring it to the sandbox (real interleaved runs of the built candidate) is a separate change that must first be observed in the isolated test lane. No threshold, allowlist or `evolution_enabled` setting changed.

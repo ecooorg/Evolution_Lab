@@ -1,8 +1,6 @@
 from repo_role import production_workflow_only
 import json
-import os
 import subprocess
-import sys
 
 import yaml
 from pathlib import Path
@@ -303,33 +301,42 @@ def _route_script() -> str:
     return script[script.index("<<'PY'\n") + len("<<'PY'\n"):script.rindex("PY")]
 
 
-def _route(tmp_path, event, changed=None, before="a" * 40):
-    fake = tmp_path / "bin"
-    fake.mkdir(exist_ok=True)
-    gh = fake / "gh"
-    if changed is None:
-        gh.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    else:
-        gh.write_text("#!/bin/sh\necho '" + json.dumps(changed) + "'\n", encoding="utf-8")
-    gh.chmod(0o755)
-    output = tmp_path / "out"
+def _route(monkeypatch, tmp_path, event, changed=None, before="a" * 40):
+    """Execute the embedded route script in-process with a stubbed ``gh`` call.
+
+    The evolution sandbox mounts /tmp noexec, so the stub must not be an executable file.
+    """
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv)
+        if changed is None:
+            raise FileNotFoundError("gh")
+        return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(changed), stderr="")
+
+    output = tmp_path / f"out-{len(list(tmp_path.iterdir()))}"
     output.write_text("", encoding="utf-8")
-    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "EVENT_NAME": event, "BEFORE": before,
-           "AFTER": "b" * 40, "GITHUB_REPOSITORY": "ecooorg/Aether_Reverse", "GITHUB_OUTPUT": str(output)}
-    subprocess.run([sys.executable, "-c", _route_script()], cwd=ROOT, env=env, check=True, capture_output=True)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    for key, value in {"EVENT_NAME": event, "BEFORE": before, "AFTER": "b" * 40,
+                       "GITHUB_REPOSITORY": "ecooorg/Aether_Reverse", "GITHUB_OUTPUT": str(output)}.items():
+        monkeypatch.setenv(key, value)
+    exec(compile(_route_script(), "route", "exec"), {"__name__": "__main__"})
+    monkeypatch.undo()
+    assert all(argv[:2] == ["gh", "api"] for argv in calls)
     return output.read_text(encoding="utf-8").strip()
 
 
 @production_workflow_only
-def test_controlled_evolution_route_skips_pushes_that_already_queue_sleep(tmp_path):
+def test_controlled_evolution_route_skips_pushes_that_already_queue_sleep(monkeypatch, tmp_path):
     """WF-01: such pushes chain the attempt after sleep instead of a third lock arrival."""
-    assert _route(tmp_path, "push", ["docs/ROADMAP.md", "package.json"]) == "run=true"
-    assert _route(tmp_path, "push", ["docs/ROADMAP.md", "aether/core/evolution.py"]) == "run=false"
-    assert _route(tmp_path, "push", [".github/workflows/aether_sleep.yml"]) == "run=false"
-    assert _route(tmp_path, "push", None) == "run=false"
-    assert _route(tmp_path, "push", ["README.md"], before="0" * 40) == "run=false"
+    assert _route(monkeypatch, tmp_path, "push", ["docs/ROADMAP.md", "package.json"]) == "run=true"
+    assert _route(monkeypatch, tmp_path, "push", ["docs/ROADMAP.md", "aether/core/evolution.py"]) == "run=false"
+    assert _route(monkeypatch, tmp_path, "push", [".github/workflows/aether_sleep.yml"]) == "run=false"
+    assert _route(monkeypatch, tmp_path, "push", None) == "run=false"
+    assert _route(monkeypatch, tmp_path, "push", ["README.md"], before="0" * 40) == "run=false"
     for event in ("workflow_run", "schedule", "workflow_dispatch"):
-        assert _route(tmp_path, event, None) == "run=true"
+        assert _route(monkeypatch, tmp_path, event, None) == "run=true"
 
 
 @production_workflow_only

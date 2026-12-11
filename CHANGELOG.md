@@ -1,3 +1,11 @@
+## 4.10 — E4 evidence producer in shadow mode (CG-09) and a sandbox-safe WF-01 route test
+
+- Owner instruction (quoted): "делай, проверяй, и вноси правки и новые алгоритмы если считаешь это полезным для проекта."
+- New `aether/core/e4_producer.py`: counterbalanced interleaved baseline/candidate/same-code-control schedule, a runner that records every observation (exceptions become failed observations), and a deterministic summary that produces exactly the `measurements` keys `evaluate_publication_gate` reads plus up to three E4 items (`interleaved_paired_effect`, `exact_sign_test`, `same_code_control`). Statistics: median paired relative effect, noise floor from the A versus A' control (nearest-rank 90th percentile), exact one-sided sign test for the candidate, two-sided sign test and median-bias check for the control. Any failed test, changed correctness fingerprint, incomplete or duplicate pair, non-finite metric or fewer than 7 pairs yields no evidence.
+- Shadow only: not imported by `evolution.py`; production publication still fails closed (`evaluate_publication_gate(None,None)`), and a test enforces that. No gate threshold, allowlist, protected path or `evolution_enabled` changed; no dependency added.
+- Sandbox fix: attempt 57 (`48765468788`) was refused at `baseline_validation` because the 4.9.0 route test wrote an executable `gh` stub into `/tmp`, which the evolution sandbox mounts `noexec`. The test now runs the embedded route script in-process with `subprocess.run` stubbed (same assertions, no executable file), and the route script treats an `OSError` from `gh` as an unknown file list (skip, fail closed) instead of crashing.
+- New tests `tests/aether/test_e4_producer.py` (12), including a strong synthetic improvement that passes the real publication gate and rejections for no effect, failing tests, a biased control, changed correctness, wrong direction and malformed input. Documented in `docs/AETHER_EVOLUTION.md`. Not CI-verified at the time of writing.
+
 ## 4.9 — Correct the WF-01 trigger routing and the sandbox completeness check
 
 - Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
