@@ -641,6 +641,18 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         candidate_seconds=candidate_validation["seconds"]
         if candidate_seconds>max(30.0,baseline_seconds*2.0):
             raise RuntimeError("Candidate validation runtime regressed by more than 2x")
+        e4_shadow=None
+        if test_mode:
+            # B1 (4.24): measure baseline versus candidate with the E4 producer, shadow only; never changes
+            # the outcome of this attempt and is not read by any gate.
+            phase_started=time.monotonic()
+            try:
+                from aether.core.e4_sandbox import measure_candidate_e4
+                e4_shadow=measure_candidate_e4(baseline_root,worktree,temp_root,_run,
+                                               min_effect=float(hypothesis.min_effect or 0.0))
+            except Exception as exc:
+                e4_shadow={"mode":"shadow","status":"unavailable","reason":type(exc).__name__}
+            phase_timings["e4_shadow_seconds"]=round(time.monotonic()-phase_started,3)
         if test_mode:
             test_branch="aether-test-evolution/"+uuid.uuid4().hex
             test_publication=publish_test_candidate(worktree,preview_commit_sha,head,test_branch)
@@ -676,7 +688,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                  "independent_critic":independent_gate,"verification_cycle":phase_timings,
                  "last_completed_phase":_last_completed_phase(phase_timings),
                  "remote_checks":remote_checks,"test_evolution":test_mode,
-                 "test_branch":test_branch,"test_publication":test_publication,
+                 "test_branch":test_branch,"test_publication":test_publication,"e4_shadow":e4_shadow,
                  "global_evolution_enabled":bool(security.get("evolution_enabled",False))}
         if test_mode:
             cleanup=delete_test_candidate_branch(worktree,test_branch)

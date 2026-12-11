@@ -1,3 +1,12 @@
+## 4.24 — B1: E4 producer measures real sandbox trees in the test lane (shadow)
+
+- Owner queue item (quoted): "B1: подключить E4-производитель к реальным запускам песочницы в shadow-режиме (измерение, не публикация)."
+- New `aether/core/e4_sandbox.py`: after a test-lane candidate passes sandbox validation, the baseline and candidate trees are copied side by side into one networkless sandbox container (same `_run` limits), both are built once, and `reverse benchmark` on the fixed grounding corpus runs in the counterbalanced baseline/candidate/control order (7 pairs, 21 runs). Wall time is the metric (`cli_bench_wall_ms`); exit code and CLI status are the correctness fingerprint. `e4_producer.summarize_measurements` produces the publication-gate measurements; the result is stored as `details.e4_shadow` with `e4_shadow_seconds` in the phase timings.
+- Shadow: no decision reads `e4_shadow`; the production publication gate still fails closed; every failure returns `status=unavailable` with a reason instead of raising.
+- Local verification (emulated sandbox, not Docker): same code -> `rejected`; baseline with a seeded 30 ms startup delay versus normal candidate -> `e4_produced` (effect 0.295, noise floor 0.118, 7/7 wins); reverse order -> `rejected` (effect -0.346). Not yet observed on GitHub: needs an attempt that passes T2-03 and candidate validation.
+- Tests: new `tests/aether/test_e4_sandbox.py`. No existing test expectation changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.23 — EV-02 admission prefilter in the test lane; G4 seeded-control noise (G4-FLAKE)
 
 - Owner instruction (quoted): "EV-02: когда набрано достаточно совпадений прогноза и гейта, предложить планировщику только цели, допущенные прогнозом".
@@ -123,13 +132,8 @@
 - Add `tests/aether/repo_role.py`: `IS_LAB` is true only when `lab-session-worker.yml` exists and `aether_test_evolution.yml` is absent. Twenty tests that assert the exact text of production-only workflows (15 in `test_workflow_safety.py`, 4 in `test_chat_api_contract.py`, 1 in `test_accelerated_acceptance.py`) carry `@production_workflow_only` and are skipped with an explicit reason only in the lab. In production the condition is false, so all of them still run; `test_repo_role.py` guards this.
 - No workflow, threshold, allowlist, protected path or `evolution_enabled` …
 
-## 4.2 — Fix state-size test in the evolution sandbox
-
-- Production controlled attempt 49 (ecooorg/Aether_Reverse, run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`, version 4.1) was rolled back at the sandbox baseline: `tests/aether/test_state_size_budget.py` required `aether/memory/memory.db`, which the sandbox copy omits by design. No candidate was produced and main was not modified by it.
-- The test now skips with an explicit reason when the committed state files are absent (sandbox copy only) and still enforces the budget in every real checkout and CI. Nothing else was weakened; the sandbox exclusion of `aether/memory` and …
-
 ## Older releases
 
-Releases before 4.2 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.4 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23, 4.2 in 4.24; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.
