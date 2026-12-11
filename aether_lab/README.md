@@ -25,20 +25,20 @@ The adapter uses only Python's standard library. No credentials or generated can
 
 ## Configurable autonomous sessions
 
-Start a session from GitHub: **Actions → Start Aether Lab Session → Run workflow**.
+Start a session from GitHub: **Actions → Start Aether Lab Session → Run workflow**. To end a session early, use **Actions → Stop Aether Lab Session → Run workflow**.
 
 Only two settings are required:
 
 - `interval_minutes`: 5–300 minutes between experiments (default 15).
 - `duration_hours`: 1–24 hours for the whole session (default 24).
 
-The starter workflow launches a worker chain. Each worker runs the regression suite, downloads the previous worker's evidence, chooses the next task from the previous report, runs exactly one bounded Gemini experiment, and uploads its report, candidate, task decision and diagnostics. It then waits the configured interval and dispatches the next worker until the session duration is reached. The interval is measured from the end of one experiment to the next worker start, so actual start-to-start spacing also includes experiment and runner startup time. GitHub runner availability can add further delay.
+The starter workflow stores the session settings in a single GitHub Actions repository variable and immediately triggers the first worker. A lightweight scheduled poll runs every five minutes, but it starts an experiment only when a session is active and its configured `next_at` time has arrived. This avoids holding a hosted runner idle between experiments. GitHub's scheduled events can be delayed, so the interval is a minimum target rather than a precise real-time guarantee. A session can be stopped early from **Actions → Stop Aether Lab Session → Run workflow**.
 
-The task planner is deliberately bounded to the current `unique_sorted` research target. It chooses among: retry a contract-compliant candidate if no report exists; prioritize correctness after a correctness failure; change optimization strategy after a performance failure; or explore a different implementation after an accepted result. It does not invent arbitrary new targets, modify the baseline, or promote candidates.
+Each due worker runs the regression suite, downloads the previous cycle's evidence, chooses the next task from the previous report, runs exactly one bounded Gemini experiment, and uploads its report, candidate, task decision and diagnostics. The task planner is deliberately bounded to the current `unique_sorted` research target. It chooses among: retry a contract-compliant candidate if no report exists; prioritize correctness after a correctness failure; change optimization strategy after a performance failure; or explore a different implementation after an accepted result. It does not invent arbitrary new targets, modify the baseline, or promote candidates.
 
-Each worker has a separate Actions run and artifact named `aether-evolution-lab-session-<run-id>`; artifacts are retained for 90 days. Session metadata records the start time, interval, duration, cycle number and exact source SHA. The seven Gemini keys are read only from GitHub Actions secrets, exposed only to proposal generation, and cleared before candidate evaluation. No credentials are written to logs or artifacts.
+Each experiment has a separate Actions run and artifact named `aether-evolution-lab-session-<run-id>`; artifacts are retained for 90 days. Session metadata records the start time, interval, duration, cycle number and exact source SHA. The seven Gemini keys are read only from GitHub Actions secrets, exposed only to proposal generation, and cleared before candidate evaluation. No credentials are written to logs or artifacts.
 
-The worker uses only `contents: read` and `actions: write` permissions to dispatch the next worker and download evidence. It cannot commit, create branches, edit the source target, or write to `ecooorg/Aether_Reverse`. Production evolution remains disabled. The separate `lab-automation.yml` workflow now runs regression tests only; there is no daily experiment schedule.
+The workflows use `contents: read` and `actions: write` to download evidence and update the session-state variable. They cannot commit, create branches, edit the source target, or write to `ecooorg/Aether_Reverse`. Production evolution remains disabled. The separate `lab-automation.yml` workflow runs regression tests only; experiments run only during an explicitly started session.
 
 ## Candidate promotion policy
 
