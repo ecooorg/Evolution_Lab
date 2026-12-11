@@ -1,0 +1,29 @@
+name: Stop Aether Lab Session
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Disable the active session
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state="$(gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value')"
+          python - "$state" > /tmp/stopped-state.json <<'PY'
+          import json, sys
+          state = json.loads(sys.argv[1])
+          state["active"] = False
+          state["stop_reason"] = "manually_stopped"
+          print(json.dumps(state, separators=(",", ":")))
+          PY
+          gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat /tmp/stopped-state.json)" >/dev/null
+          echo "Lab session stopped. No further experiments will be scheduled."
