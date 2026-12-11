@@ -36,9 +36,14 @@ jobs:
           python -c "import yaml; [yaml.safe_load(open(p, encoding='utf-8')) for p in ['aether/config/settings.yaml', '.github/workflows/aether_pulse.yml', '.github/workflows/aether_sleep.yml', '.github/workflows/aether_ci.yml', '.github/workflows/aether_rollback.yml', '.github/workflows/aether_pages.yml', '.github/workflows/aether_api_deploy.yml', '.github/workflows/aether_gemini_smoke.yml', '.github/workflows/aether_dispatch_probe.yml', '.github/workflows/aether_remote_dispatch_test.yml', '.github/workflows/aether_rollback_guard_test.yml']]"
       - name: Build credential-free Aether evolution sandbox image
         run: |
-          tar -cf - package.json package-lock.json aether/requirements.txt .github/docker/aether-evolution-sandbox.Dockerfile \
-            | docker build --pull --tag aether-evolution-sandbox:node22-python312 \
-                --file .github/docker/aether-evolution-sandbox.Dockerfile -
+          context_dir="$(mktemp -d)"
+          trap 'rm -rf "$context_dir"' EXIT
+          mkdir -p "$context_dir/aether" "$context_dir/.github/docker"
+          cp package.json package-lock.json "$context_dir/"
+          cp aether/requirements.lock "$context_dir/aether/"
+          cp .github/docker/aether-evolution-sandbox.Dockerfile "$context_dir/.github/docker/"
+          docker build --pull --tag aether-evolution-sandbox:node22-python312 \
+            --file "$context_dir/.github/docker/aether-evolution-sandbox.Dockerfile" "$context_dir"
       - name: Exercise isolated candidate sandbox
         env:
           PYTHONPATH: .
