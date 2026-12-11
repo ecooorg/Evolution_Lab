@@ -23,17 +23,22 @@ A run writes `aether-lab-output/candidate.py`, `evolution-report.json`, and appe
 
 The adapter uses only Python's standard library. No credentials or generated candidates are committed.
 
-## Automated operation
+## Configurable autonomous sessions
 
-The GitHub Actions workflow `.github/workflows/lab-automation.yml` runs the laboratory automatically:
+Start a session from GitHub: **Actions → Start Aether Lab Session → Run workflow**.
 
-- on pushes to `main` that change `aether_lab/**`, `tests/aether_lab/**`, or the automation workflow;
-- once daily at 04:17 UTC;
-- manually through `workflow_dispatch`, when an ad-hoc run is useful.
+Only two settings are required:
 
-Each run executes the offline unittest suite first. Only if all tests pass does it make one bounded Gemini-backed experiment. The run uploads its report, candidate and append-only diagnostics as a uniquely named Actions artifact, including partial diagnostics on failure. The seven Gemini keys are read only from GitHub Actions secrets; values are never written to logs or artifacts.
+- `interval_minutes`: 5–300 minutes between experiments (default 15).
+- `duration_hours`: 1–24 hours for the whole session (default 24).
 
-The workflow has `contents: read` permission. Gemini credentials are exposed only to the proposal step and are removed from the process environment before candidate evaluation. The workflow cannot commit, create branches, edit the source target, or promote a candidate. Candidates remain evidence-only. Each artifact also contains `run-metadata.json` with the repository, exact source SHA, run ID/attempt, trigger, ref and model name (never credentials). The daily schedule is an execution trigger, not proof of readiness or correctness. Production evolution remains disabled and no workflow in this repository writes to `ecooorg/Aether_Reverse`.
+The starter workflow launches a worker chain. Each worker runs the regression suite, downloads the previous worker's evidence, chooses the next task from the previous report, runs exactly one bounded Gemini experiment, and uploads its report, candidate, task decision and diagnostics. It then waits the configured interval and dispatches the next worker until the session duration is reached. The interval is measured from the end of one experiment to the next worker start, so actual start-to-start spacing also includes experiment and runner startup time. GitHub runner availability can add further delay.
+
+The task planner is deliberately bounded to the current `unique_sorted` research target. It chooses among: retry a contract-compliant candidate if no report exists; prioritize correctness after a correctness failure; change optimization strategy after a performance failure; or explore a different implementation after an accepted result. It does not invent arbitrary new targets, modify the baseline, or promote candidates.
+
+Each worker has a separate Actions run and artifact named `aether-evolution-lab-session-<run-id>`; artifacts are retained for 90 days. Session metadata records the start time, interval, duration, cycle number and exact source SHA. The seven Gemini keys are read only from GitHub Actions secrets, exposed only to proposal generation, and cleared before candidate evaluation. No credentials are written to logs or artifacts.
+
+The worker uses only `contents: read` and `actions: write` permissions to dispatch the next worker and download evidence. It cannot commit, create branches, edit the source target, or write to `ecooorg/Aether_Reverse`. Production evolution remains disabled. The separate `lab-automation.yml` workflow now runs regression tests only; there is no daily experiment schedule.
 
 ## Candidate promotion policy
 
