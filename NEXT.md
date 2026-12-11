@@ -331,4 +331,9 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - EV-02 record: forecast true positive 1/1 (attempt 71), true negatives 7/7 (64–70). Attempt 72 (`48796800546`, base `96b9fc3`): forecast admitted, candidate failed to compile (TS2451 redeclare in `src/analysis-binary.ts`) after a 58.6 s baseline.
 - [x] CG-13 (new, Wave B) — host-side `tsc --noEmit` of the edited target before the sandbox; target diagnostics go back to the model as untrusted data within the existing repair budget (`MAX_REPAIRS`=2). Evidence contract: attempts record `candidate_type_check_repairs`; a compile failure in sandbox validation after 4.25 is a CG-13 defect.
 - [ ] B1 — 4.25 measures the hypothesis metric (M-03 benchmark, M-04 binary on the node executable, M-05 source, M-06 dependencies; same input for every arm, findings digest as correctness); M-01/M-02 and correctness metrics return `metric_not_sandbox_measurable`.
+- Attempt 73 (`48798195182`, base `b50225e`, 4.25.0): second `test_validated`; `src/benchmark-engine.ts`, metric M-01; remote checks `48798764278`, `48798767462`, `48798770540`, `48798774159` success; cycle 278 s; `candidate_type_check_repairs`=0; `e4_shadow` = `metric_not_sandbox_measurable` (M-01). EV-02 true positives 2/2.
+
+## 4.26 — EV-03 E4-relevant targets
+
+- [x] EV-03 (new, Wave B) — in the test lane, when any forecast-admitted pair has a sandbox-measurable metric (M-03…M-06) and a target that metric exercises (`E4_METRIC_SCOPE`), only those pairs are offered, so validated candidates can be measured by B1. Evidence contract: the next attempts record `admission_forecast` with an M-03…M-06 metric and a non-`unavailable` `e4_shadow`.
 

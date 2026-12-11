@@ -143,4 +143,4 @@ B1 (4.24): in the isolated test lane only, after candidate validation, `aether/c
 
 CG-13 (4.25): before any sandbox run the edited TypeScript target is type-checked on the host (`tsc --noEmit`, nothing executed); target diagnostics go back to the model as untrusted data within the existing repair budget. No decision reads it; production publication still calls `evaluate_publication_gate(None, None)` and fails closed.
 
-EV-02 (4.23): with `grounding.admission_prefilter: test_lane` the test-lane planner sees only (metric, target) pairs that `admission_forecast.forecast_admitted_pairs` predicts the T2-03 admission gate will admit; the gate itself still runs on every candidate.
+EV-02 (4.23): with `grounding.admission_prefilter: test_lane` the test-lane planner sees only (metric, target) pairs that `admission_forecast.forecast_admitted_pairs` predicts the T2-03 admission gate will admit; the gate itself still runs on every candidate. EV-03 (4.26): when any admitted pair has an E4-measurable metric (M-03…M-06) and a target that metric exercises, only those pairs are offered.

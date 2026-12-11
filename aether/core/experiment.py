@@ -73,15 +73,46 @@ def admission_prefilter_mode(settings):
     return mode if mode in ADMISSION_PREFILTER_MODES else "shadow"
 
 
+# EV-03 (4.26): metrics the B1 sandbox can measure per run, and the source files whose code each one exercises.
+E4_METRIC_SCOPE = {
+    "M-03": ("src/benchmark-",),
+    "M-04": ("src/analysis-binary",),
+    "M-05": ("src/analysis-source",),
+    "M-06": ("src/analysis-dependencies",),
+}
+
+
+def e4_relevant_pairs(pairs):
+    """Keep only admitted pairs whose metric is sandbox-measurable and whose target that metric exercises."""
+    relevant = {}
+    for metric_id, targets in sorted((pairs or {}).items()):
+        prefixes = E4_METRIC_SCOPE.get(metric_id)
+        if prefixes:
+            kept = sorted(target for target in targets if target.startswith(prefixes))
+            if kept:
+                relevant[metric_id] = kept
+    return relevant
+
+
 def _test_lane_prefilter(settings, eligible_targets, metric_ids):
-    """Forecast-admitted (metric, target) pairs for the isolated test lane, or None when inactive."""
+    """Forecast-admitted (metric, target) pairs for the isolated test lane, or None when inactive.
+
+    When at least one admitted pair can also produce E4 evidence (EV-03), only those pairs are offered, so a
+    validated candidate can be measured by the B1 sandbox; otherwise all admitted pairs remain.
+    """
     security = settings.get("security", {})
     test_lane = security.get("test_evolution_enabled") is True and security.get("evolution_enabled") is not True
     if not test_lane or admission_prefilter_mode(settings) != "test_lane":
         return None
     from aether.core.admission_forecast import forecast_admitted_pairs
 
-    return forecast_admitted_pairs(eligible_targets, metric_ids)
+    report = forecast_admitted_pairs(eligible_targets, metric_ids)
+    relevant = e4_relevant_pairs(report.get("pairs"))
+    report["admitted_pairs"] = report.get("pairs", {})
+    report["e4_relevant_only"] = bool(relevant)
+    if relevant:
+        report["pairs"] = relevant
+    return report
 
 
 def propose_hypothesis(goal, dry_run=False, reset_budget=True):

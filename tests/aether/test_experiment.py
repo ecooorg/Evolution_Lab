@@ -191,3 +191,36 @@ def test_prefilter_is_shadow_when_setting_missing_or_production(monkeypatch):
         assert experiment._test_lane_prefilter(settings, ["src/a.ts"], ["M-03"]) is None
     assert experiment.admission_prefilter_mode(missing) == "shadow"
     assert experiment.admission_prefilter_mode(unknown) == "shadow"
+
+
+def test_e4_relevant_pairs_keep_measurable_metric_and_matching_target():
+    import aether.core.experiment as experiment
+
+    pairs = {"M-01": ["src/analysis-binary.ts"], "M-04": ["src/analysis-binary.ts", "src/benchmark-engine.ts"],
+             "M-06": ["src/providers-detect-tools.ts"], "M-03": ["src/benchmark-engine.ts"]}
+    assert experiment.e4_relevant_pairs(pairs) == {"M-03": ["src/benchmark-engine.ts"],
+                                                   "M-04": ["src/analysis-binary.ts"]}
+    assert experiment.e4_relevant_pairs({"M-01": ["src/analysis-binary.ts"]}) == {}
+    assert experiment.e4_relevant_pairs(None) == {}
+
+
+def test_prefilter_offers_e4_relevant_pairs_when_any_exist(monkeypatch):
+    import aether.core.admission_forecast as forecast
+    import aether.core.experiment as experiment
+
+    admitted = {"M-01": ["src/analysis-binary.ts"], "M-04": ["src/analysis-binary.ts"]}
+    monkeypatch.setattr(forecast, "forecast_admitted_pairs", lambda targets, metrics: {"pairs": dict(admitted)})
+    report = experiment._test_lane_prefilter(TEST_LANE, ["src/analysis-binary.ts"], ["M-01", "M-04"])
+    assert report["pairs"] == {"M-04": ["src/analysis-binary.ts"]} and report["e4_relevant_only"] is True
+    assert report["admitted_pairs"] == admitted
+    monkeypatch.setattr(forecast, "forecast_admitted_pairs",
+                        lambda targets, metrics: {"pairs": {"M-01": ["src/analysis-binary.ts"]}})
+    fallback = experiment._test_lane_prefilter(TEST_LANE, ["src/analysis-binary.ts"], ["M-01"])
+    assert fallback["pairs"] == {"M-01": ["src/analysis-binary.ts"]} and fallback["e4_relevant_only"] is False
+
+
+def test_e4_scope_matches_the_metrics_the_sandbox_can_measure():
+    import aether.core.experiment as experiment
+    from aether.core.e4_sandbox import METRIC_NAMES
+
+    assert set(experiment.E4_METRIC_SCOPE) == set(METRIC_NAMES)
