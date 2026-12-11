@@ -21,7 +21,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          echo "Seeding from production repository ecooorg/Aether_Reverse."
+          echo "Seeding from production repository ecooorg/Aether_Reverse (production 4.0 line)."
           git clone --depth 1 --branch main https://github.com/ecooorg/Aether_Reverse.git source
           git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" testrepo
           SOURCE_SHA="$(git -C source rev-parse HEAD)"
@@ -32,6 +32,7 @@ jobs:
           from pathlib import Path
           readme = Path("README.md")
           content = readme.read_text(encoding="utf-8")
+          content = content.replace(chr(92) + "n", chr(10), 4)
           content = content.replace(
               "https://github.com/ecooorg/Aether_Reverse.git",
               "https://github.com/ecooorg/Evolution_Lab.git",
