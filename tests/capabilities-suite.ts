@@ -2872,7 +2872,8 @@ check('Roadmap', 'product version follows decimal 4.x release policy', () => {
 check('Roadmap', 'Patch O is recorded closed at 1.4.0', () => {
     const roadmap = readFileSync(path.join(ROOT, 'docs/ROADMAP.md'), 'utf8');
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    // Product versions advance only as 4.0, 4.1, 4.2, etc.; npm metadata keeps the SemVer patch component at .0. Historical patch milestones stay unchanged.
+    // Product versions advance only as 4.0, 4.1, 4.2, etc.; npm metadata keeps .0 as the patch component.
+    // Historical patch milestones stay unchanged.
     assert.match(pkg.version, /^4\.\d+\.0$/);
     assert.match(roadmap, /Patch O.*done|closed at \*\*1\.4\.0\*\*/i);
     assert.match(roadmap, /1\.4\.0 — Patch O closed/i);
