@@ -1,0 +1,60 @@
+name: Aether Evolution Lab Automation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aether_lab/**"
+      - "tests/aether_lab/**"
+      - ".github/workflows/lab-automation.yml"
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-evolution-lab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    name: Test and run isolated experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+      GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+      GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+      GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+      GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+      GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+    steps:
+      - name: Check out isolated laboratory
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare evidence directory
+        run: mkdir -p aether-lab-output
+
+      - name: Run laboratory regression tests
+        run: python -m unittest discover -s tests/aether_lab -v
+
+      - name: Run one bounded Gemini experiment
+        run: python -m aether_lab.run
+
+      - name: Upload experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-evolution-lab-evidence-${{ github.run_id }}
+          path: aether-lab-output/
+          if-no-files-found: warn
+          retention-days: 30
