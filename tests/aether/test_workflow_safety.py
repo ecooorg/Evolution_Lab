@@ -1,9 +1,11 @@
+from repo_role import production_workflow_only
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@production_workflow_only
 def test_push_runs_are_non_persistent_for_sleep_and_measurement():
     sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
     measure = (ROOT / ".github/workflows/aether_measure.yml").read_text(encoding="utf-8")
@@ -14,6 +16,7 @@ def test_push_runs_are_non_persistent_for_sleep_and_measurement():
     assert "schedule:" in measure and "workflow_dispatch:" in measure
 
 
+@production_workflow_only
 def test_six_hourly_digest_never_queries_the_private_evolution_repository():
     digest = (ROOT / ".github/workflows/aether_six_hourly_digest.yml").read_text(encoding="utf-8")
     assert "ecooorg/Evolution_Lab" not in digest
@@ -24,6 +27,7 @@ def test_six_hourly_digest_never_queries_the_private_evolution_repository():
     assert "if: github.event_name != 'pull_request'" in digest
 
 
+@production_workflow_only
 def test_g5_activation_waits_for_full_nightly_acceptance_and_has_legacy_rollback():
     sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
     assert "id: nightly-acceptance" in sleep
@@ -46,6 +50,7 @@ def test_g5_activation_waits_for_full_nightly_acceptance_and_has_legacy_rollback
     assert "G5_OWNER_AUTHORIZATION_VERIFIED" in sleep
 
 
+@production_workflow_only
 def test_exact_sha_sleep_acceptance_dispatch_remains_available():
     ci = (ROOT / ".github/workflows/aether_ci.yml").read_text(encoding="utf-8")
     assert "sleep acceptance dispatch" in ci
@@ -59,6 +64,7 @@ def test_exact_sha_sleep_acceptance_dispatch_remains_available():
 
 
 
+@production_workflow_only
 def test_preflight_is_the_aether_ci_python_and_repository_gate():
     workflow = (ROOT / ".github/workflows/aether_ci.yml").read_text(encoding="utf-8")
     script = (ROOT / "scripts/preflight.sh").read_text(encoding="utf-8")
@@ -69,6 +75,7 @@ def test_preflight_is_the_aether_ci_python_and_repository_gate():
 
 
 
+@production_workflow_only
 def test_candidate_sandbox_excludes_private_state_and_host_dependencies():
     runner = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_ci.yml").read_text(encoding="utf-8")
@@ -82,6 +89,7 @@ def test_candidate_sandbox_excludes_private_state_and_host_dependencies():
 
 
 
+@production_workflow_only
 def test_g5_finalizer_binds_one_report_to_the_exact_workflow_run_and_sha():
     sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
     assert "RUN_ID: ${{ github.run_id }}" in sleep
@@ -143,6 +151,7 @@ def test_g5_iteration_report_carries_the_exact_source_sha():
 
 
 
+@production_workflow_only
 def test_readiness_dashboard_harness_is_in_preflight_and_ci_syntax_checks():
     preflight = (ROOT / "scripts/preflight.sh").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_ci.yml").read_text(encoding="utf-8")
@@ -188,6 +197,7 @@ def test_package_one_documentation_matches_owner_acceptance_and_signing_state():
     assert "source workflows do not yet emit the required `iteration-evidence.json` batches" in operations
 
 
+@production_workflow_only
 def test_controlled_test_evolution_keeps_history_and_uses_extended_bounded_cap():
     runner = (ROOT / "aether/scripts/run_test_evolution.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
@@ -198,6 +208,7 @@ def test_controlled_test_evolution_keeps_history_and_uses_extended_bounded_cap()
     assert '"global_evolution_enabled": False' in runner
 
 
+@production_workflow_only
 def test_sleep_pipeline_propagates_python_failures_and_only_counts_dispatch_failures():
     sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
     assert "set -o pipefail" in sleep
@@ -205,12 +216,14 @@ def test_sleep_pipeline_propagates_python_failures_and_only_counts_dispatch_fail
     assert '.conclusion == "cancelled"' not in sleep
 
 
+@production_workflow_only
 def test_controlled_trial_guard_allows_only_remaining_cumulative_attempts():
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
     assert "run_trial = attempts < 147" in workflow
     assert "complete = state.get(\"complete\") is True" not in workflow
 
 
+@production_workflow_only
 def test_evolution_sandbox_installs_the_python_test_dependencies_it_executes():
     dockerfile = (ROOT / ".github/docker/aether-evolution-sandbox.Dockerfile").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
@@ -219,6 +232,7 @@ def test_evolution_sandbox_installs_the_python_test_dependencies_it_executes():
     assert "pip install --no-cache-dir -r /tmp/aether-requirements.txt pytest==9.0.2" in dockerfile
 
 
+@production_workflow_only
 def test_evolution_trial_builds_cli_and_seeds_seven_real_baseline_observations():
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
     assert "npm run build" in workflow
@@ -228,6 +242,7 @@ def test_evolution_trial_builds_cli_and_seeds_seven_real_baseline_observations()
     assert "aether/memory/memory.db" in workflow
 
 
+@production_workflow_only
 def test_controlled_baseline_steps_disable_bytecode_worktree_noise():
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
     assert "PYTHONDONTWRITEBYTECODE: \"1\"" in workflow
@@ -245,6 +260,7 @@ def test_evolution_sandbox_runs_build_and_test_suites_in_one_container():
     assert "candidate_validation=_validate_sandbox_tree(worktree)" in source
 
 
+@production_workflow_only
 def test_gemini_workflows_inject_primary_and_all_six_fallback_secrets():
     evolution = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
     smoke = (ROOT / ".github/workflows/aether_gemini_smoke.yml").read_text(encoding="utf-8")

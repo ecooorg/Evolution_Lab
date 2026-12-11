@@ -1,3 +1,9 @@
+## 4.4 — Lab-aware test skips for production-only workflow assertions
+
+- Add `tests/aether/repo_role.py`: `IS_LAB` is true only when `lab-session-worker.yml` exists and `aether_test_evolution.yml` is absent. Twenty tests that assert the exact text of production-only workflows (15 in `test_workflow_safety.py`, 4 in `test_chat_api_contract.py`, 1 in `test_accelerated_acceptance.py`) carry `@production_workflow_only` and are skipped with an explicit reason only in the lab. In production the condition is false, so all of them still run; `test_repo_role.py` guards this.
+- No workflow, threshold, allowlist, protected path or `evolution_enabled` changed. Applied here in Evolution_Lab; the same files are used in both repositories.
+- Owner instruction (quoted): "сделай всё так как ты рекомендуешь". Not CI-verified at the time of writing.
+
 ## 4.2 — Fix state-size test in the evolution sandbox
 
 - Production controlled attempt 49 (ecooorg/Aether_Reverse, run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`, version 4.1) was rolled back at the sandbox baseline: `tests/aether/test_state_size_budget.py` required `aether/memory/memory.db`, which the sandbox copy omits by design. No candidate was produced and main was not modified by it.

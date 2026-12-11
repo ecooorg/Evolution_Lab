@@ -1,3 +1,4 @@
+from repo_role import production_workflow_only
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -95,11 +96,13 @@ def test_runtime_config_is_valid_javascript_and_worker_webhook_requires_configur
     assert '!env.AETHER_WORKFLOW_SECRET||!constantTimeEqual' in WORKER
 
 
+@production_workflow_only
 def test_pages_console_redirects_to_the_private_worker_by_default():
     assert 'process.env.AETHER_CHAT_URL || "https://aether-chat-api.ecooorg.workers.dev"' in PAGES
     assert 'location.replace(CHAT_URL)' in APP
 
 
+@production_workflow_only
 def test_worker_deployment_smoke_checks_public_assets_and_protected_api():
     assert 'html=$(curl --fail --silent --show-error "$url/")' in DEPLOY
     assert 'config=$(curl --fail --silent --show-error "$url/config.js")' in DEPLOY
@@ -107,6 +110,7 @@ def test_worker_deployment_smoke_checks_public_assets_and_protected_api():
     assert "grep -F 'authentication_required'" in DEPLOY
 
 
+@production_workflow_only
 def test_private_chat_workflow_uses_the_deployed_worker_when_no_url_variable_is_set():
     assert "vars.AETHER_API_URL || vars.AETHER_CHAT_URL || 'https://aether-chat-api.ecooorg.workers.dev'" in PULSE
 
@@ -116,6 +120,7 @@ def test_deploy_worker_url_parser_uses_a_single_regex_escape():
     assert "workers\\.dev" in DEPLOY
 
 
+@production_workflow_only
 def test_worker_smoke_probes_private_messages_endpoint_not_public_session_status():
     assert '"$url/api/messages"' in DEPLOY
     assert 'test "$api_status" = "401"' in DEPLOY
