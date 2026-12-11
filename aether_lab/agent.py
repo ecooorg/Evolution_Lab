@@ -48,7 +48,7 @@ def _load_source(source: str):
         ):
             raise ValueError("candidate uses a disallowed attribute")
         if isinstance(node, ast.Call) and not (
-            isinstance(node.func, ast.Name) and node.func.id in {"sorted", "set"}
+            isinstance(node.func, ast.Name) and node.func.id in {"sorted", "set", "list"}
             or isinstance(node.func, ast.Attribute) and node.func.attr in {"append", "sort"}
         ):
             raise ValueError("candidate uses a disallowed call")
