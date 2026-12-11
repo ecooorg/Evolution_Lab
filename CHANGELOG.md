@@ -1,3 +1,11 @@
+## 4.29 — B3/CG-06: several candidates per hypothesis, chosen by an E4 pre-screen (test lane)
+
+- Evidence: attempts 71-77 produced five `test_validated` cycles, but no candidate was measurably faster (attempt 77, `48803461438`: in-process noise floor 0.060, effect 0.004). One candidate per hypothesis leaves no choice.
+- New `aether/core/candidate_prescreen.py`; `evolution.py` calls it only in the test lane, when `grounding.candidate_prescreen_count` (new, 3; missing means 1 = off) is above 1 and the metric is E4-measurable. Up to two alternative edits are generated (each with CG-13 type-check repair; earlier diffs reach the model only as untrusted data), each alternative is written into a copy of the baseline tree and measured with `measure_candidate_e4`, and the best (E4 evidence first, then effect; ties and unmeasured keep the first) continues. Every later gate is unchanged; `generate_candidate_patch` now also returns the updated text for search/replace edits.
+- Local end-to-end check (emulated sandbox, M-06): a slower first candidate lost to a faster alternative (effect 0.924, E4).
+- Tests: new `tests/aether/test_candidate_prescreen.py`; one new case in `test_candidate_generation.py`. No expectation changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.28 — EV-05: time the analysis functions in-process for M-04…M-06
 
 - Evidence: attempt 76 (`48801520758`) was the fourth `test_validated` cycle; its E4 measurement (M-03 CLI wall time) had noise floor 0.067 and effect 0.001. A whole-process wall time is mostly node start-up and module loading, so edits to an analysis file cannot reach the noise floor.
@@ -107,18 +115,8 @@
 - Owner instruction (quoted): "Новые алгоритмы приветствуются, если они улучшают качество генерации кандидатов, отбор или измерение доказательств." (relayed in this conversation; shadow by default).
 - Attempt 62 (`48771521395`, base `d36058b`): with the 4.14.0 fixture fix the sandbox baseline passed all five steps (54.2 s). The candidate (target chosen by the planner) was then rejected by the T2-03 admission gate: two evidence items, PSI 0.166, confidence 0.956, robustness 0.834 < 0.90; the most influential item `ev_a4b6782fabb0b03bb96ad579` moved the nominal confidence by 0.166 …
 
-## 4.14 — Capability suite fixtures fit the sandbox descriptor limit
-
-- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
-- Attempt 61 (`48770338798`, base `23c8818`): the compact result line from 4.13.0 worked and showed the real baseline failure: the capability suite failed 4 of 192 checks inside the sandbox (`Source — scan is capped at 5000 files…`, `Source — files above the size cap…(AUDIT F-09)`, `Docs — ARCHITECTURE.md…(AUDIT F-15)`, `Docs — every finding and recommendation ID of docs/AUDIT.md…`). Reproduced locally with `ulimit -n 1024` (the sandbox limit): two fixtures created 5100 files with one …
-
-## 4.13 — Sandbox result line fits the output caps
-
-- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
-- Attempt 60 (`48769122582`, base `da9b7ef`) was refused at `baseline_validation` with `steps: {}` although Node tests (233) and Python tests (563) passed. Cause: the in-container script printed one result line containing a 500-character stdout and stderr tail for every step; with the fifth step from 4.12.0 that line (about 9.7 KB in a reproduction) exceeded what is kept (the sandbox output limiter keeps the first 8 KiB, `_run` keeps the last 2500 characters), so the `AETHER_VALIDATION_RESULT=` marker …
-
 ## Older releases
 
-Releases before 4.13 were removed from this file (before 4.0 in 4.19, 4.1-4.12 in 4.23-4.28; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.15 were removed from this file (before 4.0 in 4.19, 4.1-4.14 in 4.23-4.29; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.

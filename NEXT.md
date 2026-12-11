@@ -62,7 +62,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 |---|---|---|---|---|
 | B1 | CG-09 | E4 producer: benchmark the executed candidate in the sandbox (≥ 7 interleaved runs, same-code control, effect versus noise floor) and emit E4 evidence plus the measurements the publication gate requires. **Required …
 | B2 | CG-05 | Cache the baseline sandbox result per exact base SHA (Actions cache; hit only if SHA and sandbox image digest are identical). Worth doing only if A2 shows the baseline is a large share of the cycle. | not started | …
-| B3 | CG-06 | Several candidates per hypothesis (≤ 3) with cheap filters first (apply, compile) and independent selection; archive the best. | not started | A5 |
+| B3 | CG-06 | Several candidates per hypothesis (≤ 3) with cheap filters first (apply, compile) and independent selection; archive the best. | in progress (4.29, test lane) | A5 |
 | B4 | CG-07 | Fitness metric from the calibration corpus. | not started | A5 |
 | B5 | CG-08 | Expected information gain in `planner.py`, shadow mode only, compared with the current `WEIGHTS` ranking. | not started | — |
 | B6 | CG-12 | Retention/compaction of `memory.db` through the sleep engine only (G7 target ≤ 1 MiB/week, 8 MiB ceiling; about 3.3 MiB now). State files are never hand-edited. | not started | — |
@@ -331,4 +331,6 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - [x] EV-04 (4.27) — planner and edit prompts state what the metric times and what E4 needs. Evidence contract: record the first attempt with `e4_shadow.status=e4_produced`.
 - Attempt 76 (`48801520758`, base `2fefb30`, 4.27.0, EV-04 context): `test_validated` (4th); (M-03, `src/benchmark-engine.ts`); remote `48802089628`, `48802095068`, `48802099268`, `48802104381`; E4 noise floor 0.067, effect 0.001 → no E4. The CLI wall time is dominated by node start-up, so a source edit barely moves it.
 - [x] EV-05 (4.28) — M-04…M-06 are timed in-process (warm-up call, then 3/3/10 calls of `analyzeBinary`/`analyzeSource`/`analyzeDependencies` from the arm's `dist/`), findings digest unchanged as correctness. Local emulation, seeded 25 ms per call: M-06 faster → E4 (effect 0.95, floor 0.076); M-04/M-05 direction correct but inside this VM's I/O noise floor. M-03 keeps the CLI measurement.
+- Attempt 77 (`48803461438`, base `4ede8db`, 4.28.0): `test_validated` (5th); (M-04, `src/analysis-binary.ts`); remote `48804118230`, `48804122093`, `48804125478`, `48804128844`; in-process E4 on GitHub: noise floor 0.060, effect 0.004, 1/7 wins → no E4 (14.1 s).
+- [x] B3/CG-06 (4.29) — with `grounding.candidate_prescreen_count: 3` and an E4-measurable metric, the test lane generates up to two alternative edits (earlier diffs shown as untrusted data), measures every candidate against the baseline with the E4 harness and continues with the best (E4 first, then effect; ties keep the first). All later gates unchanged. Local end-to-end check (emulated sandbox, M-06): the genuinely faster alternative was chosen (effect 0.924, E4). Evidence contract: attempts record `candidate_prescreen` and `candidate_prescreen_seconds`.
 

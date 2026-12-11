@@ -218,7 +218,10 @@ def generate_candidate_patch(target, hypothesis, source_text, generate_fn, max_r
             categories.append("invalid_patch")
             feedback = _FEEDBACK["invalid_response"]
         else:
-            return {"patch": patch, "attempts": attempt, "mode": mode, "repair_categories": categories}
+            result = {"patch": patch, "attempts": attempt, "mode": mode, "repair_categories": categories}
+            if mode == "search_replace":
+                result["updated"] = updated
+            return result
     error = CandidateGenerationError(
         f"Candidate generation failed after {len(categories)} attempt(s): " + ", ".join(categories),
         categories,

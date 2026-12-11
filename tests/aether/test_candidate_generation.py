@@ -236,3 +236,9 @@ def test_measurement_context_reaches_the_edit_prompt():
     assert "Measurement:" not in prompts[1]
     assert all(measurement_context(metric) for metric in METRIC_NAMES)
     assert measurement_context("M-01") is None
+
+
+def test_search_replace_generation_returns_the_updated_text():
+    result = generate_candidate_patch("src/x.ts", {}, "a\n", lambda *a, **k: json.dumps(
+        {"edits": [{"search": "a\n", "replace": "b\n"}]}))
+    assert result["updated"] == "b\n" and result["mode"] == "search_replace"

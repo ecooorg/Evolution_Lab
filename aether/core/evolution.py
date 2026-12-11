@@ -208,6 +208,47 @@ def _typecheck_candidate(worktree, target, updated_text):
     return diagnostics or None
 
 
+def _prescreen_count(settings, metric_id):
+    """B3: number of candidates to pre-screen in the test lane; 1 (off) unless configured and E4-measurable."""
+    from aether.core.candidate_prescreen import MAX_CANDIDATES
+    from aether.core.e4_sandbox import METRIC_NAMES
+    grounding=settings.get("grounding") if isinstance(settings.get("grounding"),dict) else {}
+    count=grounding.get("candidate_prescreen_count",1)
+    if isinstance(count,bool) or not isinstance(count,int) or metric_id not in METRIC_NAMES:
+        return 1
+    return max(1,min(MAX_CANDIDATES,count))
+
+
+def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root,head,count):
+    """Generate alternative edits and keep the one the shadow E4 pre-screen measures best (never raises)."""
+    from aether.core.candidate_prescreen import alternative_context, prescreen_candidates
+    from aether.core.e4_sandbox import measurement_context
+    generations=[first]
+    base_context=measurement_context(hypothesis.metric_id)
+    for index in range(1,count):
+        try:
+            generations.append(generate_candidate_patch(
+                target,hypothesis.model_dump(),source_text,generate,verify_fn=verify,
+                context=alternative_context(base_context,[item["patch"] for item in generations],index,count)))
+        except Exception:
+            continue
+    if len(generations)<2:
+        return first,{"mode":"test_lane","chosen":0,"candidates":[],"reason":"no_alternative_generated"}
+    base=temp_root/"prescreen-base"
+    try:
+        base.mkdir()
+        archive=subprocess.run(["git","archive",head],cwd=ROOT,capture_output=True,check=True,timeout=60)
+        subprocess.run(["tar","-xf","-","-C",str(base)],input=archive.stdout,capture_output=True,check=True,timeout=60)
+        report=prescreen_candidates(generations,base,target,temp_root,_run,metric_id=hypothesis.metric_id,
+                                    min_effect=float(hypothesis.min_effect or 0.0))
+    except Exception as exc:
+        report={"mode":"test_lane","chosen":0,"candidates":[],"reason":"prescreen_failed:"+type(exc).__name__}
+    finally:
+        shutil.rmtree(base,ignore_errors=True)
+    report["generated"]=len(generations)
+    return generations[report["chosen"]],report
+
+
 def _apply_candidate_patch(worktree, patch, target):
     """Apply a validated single-file patch from inside the disposable worktree."""
     root = Path(worktree).resolve()
@@ -586,6 +627,13 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         phase_timings["candidate_generation_seconds"]=round(time.monotonic()-phase_started,3)
         phase_timings["candidate_generation_attempts"]=generation["attempts"]
         phase_timings["candidate_type_check_repairs"]=generation["repair_categories"].count("type_check_failed")
+        prescreen=None
+        if test_mode and _prescreen_count(settings,hypothesis.metric_id)>1:
+            phase_started=time.monotonic()
+            generation,prescreen=_prescreen_alternatives(
+                generation,target,hypothesis,source_text,verify,temp_root,head,_prescreen_count(settings,hypothesis.metric_id))
+            phase_timings["candidate_prescreen_seconds"]=round(time.monotonic()-phase_started,3)
+            rejection_context["candidate_prescreen"]=prescreen
         patch=generation["patch"]
         paths=_patch_paths(patch, target)
         decision=validate_changed_paths(paths,settings)
@@ -745,6 +793,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                  "last_completed_phase":_last_completed_phase(phase_timings),
                  "remote_checks":remote_checks,"test_evolution":test_mode,
                  "test_branch":test_branch,"test_publication":test_publication,"e4_shadow":e4_shadow,
+                 "candidate_prescreen":prescreen,
                  "global_evolution_enabled":bool(security.get("evolution_enabled",False))}
         if test_mode:
             cleanup=delete_test_candidate_branch(worktree,test_branch)
