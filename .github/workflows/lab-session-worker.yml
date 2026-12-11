@@ -58,16 +58,18 @@ jobs:
           now = datetime.now(timezone.utc)
           started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
           deadline = started.timestamp() + int(os.environ["DURATION_HOURS"]) * 3600
-          active = bool(state.get("active")) and now.timestamp() < deadline
-          if not active:
+          same_session = state.get("started_at") == os.environ["SESSION_STARTED_AT"]
+          active = same_session and bool(state.get("active")) and now.timestamp() < deadline
+          if same_session and not active:
               state["active"] = False
               state["stop_reason"] = state.get("stop_reason") or "duration_elapsed_or_manually_stopped"
               json.dump(state, open(path, "w", encoding="utf-8"), separators=(",", ":"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"active={'true' if active else 'false'}\n")
-          print(f"Session active: {active}")
+              stream.write(f"active={'true' if active else 'false'}\\n")
+              stream.write(f"persist={'true' if same_session and not active else 'false'}\\n")
+          print(f"Session active: {active}; state belongs to this run: {same_session}")
           PY
-          if [ "$(cat "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "false" ]; then
+          if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
             gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/session-state.json")" >/dev/null
           fi
 
