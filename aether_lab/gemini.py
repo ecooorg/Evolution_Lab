@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 
 
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 KEY_ENV_NAMES = (
     "GEMINI_API_KEY",
     "GEMINI_API_KEY_4",
@@ -36,7 +37,7 @@ def propose_source(current_source: str, task: str) -> str:
             "No Gemini key is configured; set GEMINI_API_KEY or GEMINI_API_KEY_4 through GEMINI_API_KEY_9"
         )
 
-    model = os.environ.get("AETHER_LAB_MODEL", "gemini-2.5-flash")
+    model = os.environ.get("AETHER_LAB_MODEL", DEFAULT_MODEL)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     prompt = (
         "You are Aether, a cautious software-evolution agent. Return only a complete Python source file. "
