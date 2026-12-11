@@ -1,3 +1,9 @@
+## Unreleased — Add isolated Aether Evolution Lab
+
+- Add a small Aether research loop with Gemini proposal adapter, bounded candidate syntax, deterministic output checks, median runtime measurement, Critic decision and retained JSON evidence.
+- Keep the experiment target separate from the production Reverse source; candidate promotion and Git writes are disabled.
+- Add credential-free unit tests and a manual Actions workflow for optional model-backed trials.
+
 ## 2.0.49 — Verify rollback by exact remote ancestry
 
 - Confirm the pushed revert commit contains the expected revert marker locally.
