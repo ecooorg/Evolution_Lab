@@ -215,7 +215,7 @@ Rules:
 
 ## 12. Naming
 
-The product is **Reverse**: CLI command `reverse`, npm package `aether_reverse`, environment variables `REVERSE_*`, local store `~/.reverse`, MCP server name `reverse`. The cognitive subsystem is **Aether** (Python package `aether`, state under `aether/`). Stage names are **GROUND** and **TRACE**; their identifiers are `G0–G7`, `T0–T8`, `GR-xx`, `TR-xx`. The R&A 3.0 label is a strategic/documentation baseline, not product semver; see `docs/AETHER_MOTIVATION.md`. Finding IDs `R-xx`, `F-xx`, `N-xx` belong to audits and are unrelated to stage IDs. Provenance labels in Aether code are `ANCHORED`, `DERIVED`, `SIMULATED` and `COUNTERFACTUAL`; they are a different axis from the evidence classes `E0–E4` and must not be confused with them.
+The product is **Reverse**: CLI command `reverse`, npm package `reverse-compact`, environment variables `REVERSE_*`, local store `~/.reverse`, MCP server name `reverse`. The cognitive subsystem is **Aether** (Python package `aether`, state under `aether/`). Stage names are **GROUND** and **TRACE**; their identifiers are `G0–G7`, `T0–T8`, `GR-xx`, `TR-xx`. The R&A 3.0 label is a strategic/documentation baseline, not product semver; see `docs/AETHER_MOTIVATION.md`. Finding IDs `R-xx`, `F-xx`, `N-xx` belong to audits and are unrelated to stage IDs. Provenance labels in Aether code are `ANCHORED`, `DERIVED`, `SIMULATED` and `COUNTERFACTUAL`; they are a different axis from the evidence classes `E0–E4` and must not be confused with them.
 
 ## 13. Working with the user
 

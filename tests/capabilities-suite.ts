@@ -2865,15 +2865,15 @@ check('Roadmap', 'README Project status matches ROADMAP finished/partial wording
     assert.ok(!/\*\*In progress:\*\*\s*\*\*Patch P\*\*/.test(readme), 'README must not say P in progress');
     assert.match(roadmap, /Q partial|partial.*Q/i);
 });
-check('Roadmap', 'product version follows owner-approved 3.1.x baseline', () => {
+check('Roadmap', 'product version follows decimal 4.x release policy', () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.match(pkg.version, /^3\.1\.\d+$/);
+    assert.match(pkg.version, /^4\.\d+\.0$/);
 });
 check('Roadmap', 'Patch O is recorded closed at 1.4.0', () => {
     const roadmap = readFileSync(path.join(ROOT, 'docs/ROADMAP.md'), 'utf8');
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    // Product semver follows the owner's 3.1.x instruction; historical patch milestones stay unchanged.
-    assert.match(pkg.version, /^3\.1\.\d+$/);
+    // Product versions advance only as 4.0, 4.1, 4.2, etc.; npm metadata keeps the SemVer patch component at .0. Historical patch milestones stay unchanged.
+    assert.match(pkg.version, /^4\.\d+\.0$/);
     assert.match(roadmap, /Patch O.*done|closed at \*\*1\.4\.0\*\*/i);
     assert.match(roadmap, /1\.4\.0 — Patch O closed/i);
 });
