@@ -433,3 +433,9 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - State-file change: `run_test_evolution.py` now records `phase_timings` and `last_completed_phase`, and `authorization_basis` names the 2026-12-11 standing authorization.
 - Not done and why: B1–B6 and C1–C2 are queued in the Execution order above; they need live attempt data (A3) or are separate changes. Exact-SHA CI for 4.6.0 is pending.
 
+
+## Controlled attempt 54 findings and fixes — 2026-12-11 (4.7.0)
+
+- Evidence: run `48759780662` (base `e7e3928`) was the first candidate to pass admission, the independent Critic and sandbox validation and to be published to a disposable test ref. Remote Supply chain and Structure passed; Aether CI and Capabilities failed only on the recursive format gate. The ledger update then failed on the `evolution_ledger.status` CHECK constraint. A manual rollback run (`48760368489`) failed because a test ref was routed to the main-branch rollback.
+- Fixes (4.7.0): test-lane ledger statuses mapped to allowed values; canonical TypeScript formatting before baseline and `format_check` in the sandbox; test refs are deleted (not main-rolled-back) on failed or timed-out remote checks. Pending verification: next controlled attempts must show the candidate passing remote format checks (CG-01/CG-02 stay open until observed).
+- No safeguard loosened; `evolution_enabled=false` unchanged.

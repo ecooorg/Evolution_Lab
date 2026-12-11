@@ -1,3 +1,10 @@
+## 4.7 — Fixes from controlled attempt 54
+
+- Owner instruction (quoted): "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции." and "исправляй всё что считаешь полезным в интересах проекта."
+- Attempt 54 (run 48759780662) was the first candidate to pass admission, the independent Critic and sandbox validation and to be published to a disposable test ref. Remote Aether CI and Capabilities failed only on the recursive format gate; the ledger update then crashed on the `evolution_ledger.status` CHECK constraint.
+- Fixed: test-lane statuses are mapped to allowed ledger statuses (original status kept in details); candidates get canonical TypeScript formatting before the baseline and the sandbox now runs `tests/format-check.mjs`; failed or timed-out remote checks on a test ref now delete that ref instead of dispatching the main-branch rollback (main behaviour unchanged).
+- No safeguard was loosened: Critic threshold, allowlist, protected paths, remote required checks and `evolution_enabled=false` are unchanged. New tests in `test_candidate_gates.py`. Not CI-verified at the time of writing.
+
 ## 4.6 — Two-stage T2-03 gate, phase timings and rewritten NEXT.md
 
 - Owner instruction (quoted): "Гейт по таблице: допуск PSI 0,30, публикация PSI 0,15 с E4"; "полностью переделай файл NEXT.md"; "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции."

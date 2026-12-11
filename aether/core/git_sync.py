@@ -284,12 +284,12 @@ def dispatch_required_checks(commit_sha,settings=None,ref="main"):
             failures={name:data for name,data in completed.items() if data.get("conclusion")!="success"}
             if not failures:
                 return {"ok":True,"commit":commit_sha,"ref":ref,"checks":completed}
-            rollback=_dispatch_rollback(commit_sha,repo,token)
+            rollback=rollback_candidate()
             return {"ok":False,"reason":"One or more remote required checks failed","checks":completed,
                     "failures":failures,"rollback":rollback}
         time.sleep(8)
 
-    rollback=_dispatch_rollback(commit_sha,repo,token)
+    rollback=rollback_candidate()
     return {"ok":False,"reason":"Timed out or could not observe every required remote check",
             "checks":completed,"last_error":locals().get("last_error"),"rollback":rollback}
 

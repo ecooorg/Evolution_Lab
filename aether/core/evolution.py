@@ -134,6 +134,35 @@ def _patch_paths(patch, expected_target=None):
     return new_paths
 
 
+_CANONICAL_TS_SCRIPT = (
+    "import ts from 'typescript-api'; import fs from 'node:fs';"
+    "const file = process.argv[1]; const text = fs.readFileSync(file, 'utf8');"
+    "const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);"
+    "const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, removeComments: false });"
+    "let out = printer.printFile(source); if (!out.endsWith('\\n')) out += '\\n';"
+    "if (out !== text) { fs.writeFileSync(file, out, 'utf8'); console.log('changed'); }"
+    "else { console.log('same'); }"
+)
+
+
+def _canonicalize_typescript_target(worktree, target):
+    """Rewrite the single TypeScript target to the repository's canonical printer output.
+
+    The repository's format gate accepts only that output, so a semantically valid candidate must not be
+    rejected for whitespace. Only the already prevalidated target inside the disposable worktree is touched.
+    """
+    if not str(target).endswith(".ts"):
+        return {"changed": False, "reason": "not_typescript"}
+    file = (Path(worktree)/target).resolve()
+    if Path(worktree).resolve() not in file.parents or not file.is_file() or file.is_symlink():
+        raise RuntimeError("Canonical formatting target is outside the disposable worktree")
+    done = subprocess.run(["node", "--input-type=module", "-e", _CANONICAL_TS_SCRIPT, str(file)],
+                          cwd=ROOT, capture_output=True, text=True, timeout=60, check=False)
+    if done.returncode != 0:
+        raise RuntimeError("Canonical TypeScript formatting failed: " + done.stderr[-500:])
+    return {"changed": done.stdout.strip() == "changed"}
+
+
 def _apply_candidate_patch(worktree, patch, target):
     """Apply a validated single-file patch from inside the disposable worktree."""
     root = Path(worktree).resolve()
@@ -190,9 +219,28 @@ def _record_safety_ledger(prediction_id, candidate_hash, target, diff_digest, ve
     return ledger_id
 
 
+# The ledger CHECK constraint predates the isolated test lane. Test-lane outcomes are stored under the
+# nearest non-authoritative status and keep their own name in the verdict; the test lane never uses
+# "accepted" or "applied", so a test result cannot be mistaken for a production acceptance.
+_TEST_LANE_LEDGER_STATUS = {
+    "test_candidate_published": "shadow_validated",
+    "test_validated": "shadow_validated",
+    "test_rolled_back": "rolled_back",
+    "test_candidate_unverified": "rejected",
+}
+
+
+def _ledger_status_and_verdict(status, verdict):
+    mapped = _TEST_LANE_LEDGER_STATUS.get(status)
+    if mapped is None:
+        return status, verdict
+    return mapped, {"test_lane_status": status, "verdict": verdict}
+
+
 def _update_safety_ledger(ledger_id, status, verdict, pushed_sha=None, close=False):
     if not ledger_id:
         return
+    status, verdict = _ledger_status_and_verdict(status, verdict)
     with connect() as db:
         db.execute(
             """UPDATE evolution_ledger SET status=?,pushed_sha=COALESCE(?,pushed_sha),
@@ -211,6 +259,7 @@ import time
 
 commands = {
     "build": ["npm", "run", "build"],
+    "format_check": ["node", "tests/format-check.mjs"],
     "node_tests": ["npm", "test"],
     "python_tests": ["python", "-m", "pytest", "-q", "tests/aether", "tests/reverse"],
 }
@@ -437,6 +486,12 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
         if changed!=[target]: raise RuntimeError("Candidate changed unexpected paths: "+str(changed))
         phase_timings["candidate_application_seconds"]=round(time.monotonic()-phase_started,3)
+        phase_started=time.monotonic()
+        formatting=_canonicalize_typescript_target(worktree,target)
+        phase_timings["candidate_formatting_seconds"]=round(time.monotonic()-phase_started,3)
+        phase_timings["candidate_formatting_changed"]=formatting["changed"]
+        changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
+        if changed!=[target]: raise RuntimeError("Candidate has no effective change after canonical formatting: "+str(changed))
         baseline_root=temp_root/"baseline"
         baseline_root.mkdir()
         archive=subprocess.run(["git","archive",head],cwd=ROOT,capture_output=True,check=True)

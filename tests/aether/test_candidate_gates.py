@@ -112,3 +112,101 @@ def test_trial_state_records_phase_timings_and_current_authorization():
     assert "2026-12-11-standing-authorization" in runner
     evolution = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
     assert '"phase_timings":dict(phase_timings)' in evolution
+
+
+def test_every_ledger_status_written_by_evolution_satisfies_the_schema_check():
+    import re
+
+    from aether.core.evolution import _ledger_status_and_verdict
+
+    schema = (ROOT / "aether/storage/db.py").read_text(encoding="utf-8")
+    block = schema[schema.index("CREATE TABLE IF NOT EXISTS evolution_ledger"):]
+    allowed = set(re.findall(r"'([a-z_]+)'", block[block.index("CHECK(status IN"):block.index(")),")]))
+    source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
+    written = set(re.findall(r'_update_safety_ledger\(\s*ledger_id,\s*"([a-z_]+)"', source))
+    assert {"test_candidate_published", "test_validated", "test_rolled_back"} <= written
+    for status in written:
+        stored, verdict = _ledger_status_and_verdict(status, {"k": 1})
+        assert stored in allowed, status
+        if stored != status:
+            assert verdict["test_lane_status"] == status and verdict["verdict"] == {"k": 1}
+    for production in ("accepted", "applied", "probation"):
+        assert _ledger_status_and_verdict(production, {})[0] == production
+    assert all(_ledger_status_and_verdict(s, {})[0] not in {"accepted", "applied"}
+               for s in ("test_candidate_published", "test_validated", "test_rolled_back",
+                         "test_candidate_unverified"))
+
+
+def test_canonical_typescript_formatting_is_idempotent_and_scoped(tmp_path):
+    import shutil
+
+    import pytest
+
+    from aether.core.evolution import _canonicalize_typescript_target
+
+    if shutil.which("node") is None or not (ROOT / "node_modules/typescript-api").exists():
+        pytest.skip("Node and the typescript-api package are required (absent in the evolution sandbox copy)")
+    (tmp_path / "src").mkdir()
+    messy = tmp_path / "src/analysis-demo.ts"
+    messy.write_text("export const a   =  1\nexport function f( x:number ){return x+1}\n", encoding="utf-8")
+    assert _canonicalize_typescript_target(tmp_path, "src/analysis-demo.ts") == {"changed": True}
+    formatted = messy.read_text(encoding="utf-8")
+    assert "export const a = 1;" in formatted and formatted.endswith("\n")
+    assert _canonicalize_typescript_target(tmp_path, "src/analysis-demo.ts") == {"changed": False}
+    assert messy.read_text(encoding="utf-8") == formatted
+    assert _canonicalize_typescript_target(tmp_path, "README.md")["reason"] == "not_typescript"
+    outside = tmp_path.parent / "outside.ts"
+    outside.write_text("export const x   = 1\n", encoding="utf-8")
+    link = tmp_path / "src/link.ts"
+    link.symlink_to(outside)
+    with pytest.raises(RuntimeError):
+        _canonicalize_typescript_target(tmp_path, "src/link.ts")
+    assert outside.read_text(encoding="utf-8") == "export const x   = 1\n"
+
+
+def test_sandbox_runs_the_repository_format_gate_and_evolution_formats_before_baseline():
+    source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
+    assert '"format_check": ["node", "tests/format-check.mjs"]' in source
+    assert source.index("_canonicalize_typescript_target(worktree,target)") < source.index(
+        "baseline_validation=_validate_sandbox_tree(baseline_root)")
+
+
+def _remote_check_failure(monkeypatch, ref):
+    from types import SimpleNamespace
+
+    from aether.core import git_sync
+
+    calls = {"main_rollback": 0, "ref_delete": 0}
+    monkeypatch.setenv("GITHUB_REPOSITORY", "ecooorg/Aether_Reverse")
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    monkeypatch.setattr(git_sync, "_gh", lambda *_a, **_k: SimpleNamespace(returncode=0, stdout="", stderr=""))
+    monkeypatch.setattr(git_sync, "time", SimpleNamespace(monotonic=lambda: 0.0, sleep=lambda _s: None))
+    sha = "c" * 40
+    monkeypatch.setattr(
+        git_sync, "_list_dispatch_runs",
+        lambda *_a, **_k: [{"headSha": sha, "status": "completed", "conclusion": "failure", "databaseId": 1}],
+    )
+
+    def main_rollback(*_a, **_k):
+        calls["main_rollback"] += 1
+        return {"verified": False}
+
+    def ref_delete(*_a, **_k):
+        calls["ref_delete"] += 1
+        return {"verified": True}
+
+    monkeypatch.setattr(git_sync, "_dispatch_rollback", main_rollback)
+    monkeypatch.setattr(git_sync, "_delete_test_candidate_ref", ref_delete)
+    return git_sync.dispatch_required_checks(sha, {"security": {"remote_checks_timeout_seconds": 5}}, ref=ref), calls
+
+
+def test_failed_checks_on_a_test_ref_delete_that_ref_instead_of_rolling_back_main(monkeypatch):
+    result, calls = _remote_check_failure(monkeypatch, "aether-test-evolution/" + "a" * 32)
+    assert result["ok"] is False and result["rollback"] == {"verified": True}
+    assert calls == {"main_rollback": 0, "ref_delete": 1}
+
+
+def test_failed_checks_on_main_still_use_the_main_rollback(monkeypatch):
+    result, calls = _remote_check_failure(monkeypatch, "main")
+    assert result["ok"] is False and result["rollback"] == {"verified": False}
+    assert calls == {"main_rollback": 1, "ref_delete": 0}
