@@ -16,7 +16,7 @@ def test_push_runs_are_non_persistent_for_sleep_and_measurement():
 
 def test_six_hourly_digest_never_queries_the_private_evolution_repository():
     digest = (ROOT / ".github/workflows/aether_six_hourly_digest.yml").read_text(encoding="utf-8")
-    assert "ecooorg/reverse-evolution-test" not in digest
+    assert "ecooorg/Evolution_Lab" not in digest
     assert "repos = [" not in digest
     assert "docs/ROADMAP.md" in digest
     assert "pull_request:" in digest
@@ -190,8 +190,8 @@ def test_package_one_documentation_matches_owner_acceptance_and_signing_state():
 def test_controlled_test_evolution_keeps_history_and_uses_extended_bounded_cap():
     runner = (ROOT / "aether/scripts/run_test_evolution.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
-    assert "MAX_ATTEMPTS = 21" in runner
-    assert "run_trial = attempts < 21" in workflow
+    assert "MAX_ATTEMPTS = 147" in runner
+    assert "run_trial = attempts < 147" in workflow
     assert '"attempt_history": history[-MAX_ATTEMPTS:]' in runner
     assert '"global_evolution_enabled": False' in runner
 
