@@ -94,6 +94,14 @@ def e4_relevant_pairs(pairs):
     return relevant
 
 
+def exact_ops_pairs(pairs):
+    """EV-07: when any pair has an exact operation count (M-04..M-06), offer only those; else keep ``pairs``."""
+    from aether.core.e4_sandbox import OPS_METRIC_NAMES
+
+    exact = {metric_id: targets for metric_id, targets in (pairs or {}).items() if metric_id in OPS_METRIC_NAMES}
+    return exact or dict(pairs or {})
+
+
 def _shadow_outcome_forecast(prefilter, metric_id, target):
     """B5 shadow: the attempt-archive predictor's view of the chosen pair; never changes the choice."""
     if prefilter is None:
@@ -125,7 +133,8 @@ def _test_lane_prefilter(settings, eligible_targets, metric_ids):
     report["admitted_pairs"] = report.get("pairs", {})
     report["e4_relevant_only"] = bool(relevant)
     if relevant:
-        report["pairs"] = relevant
+        report["pairs"] = exact_ops_pairs(relevant)
+    report["exact_ops_only"] = bool(relevant) and set(report["pairs"]) <= {"M-04", "M-05", "M-06"}
     return report
 
 

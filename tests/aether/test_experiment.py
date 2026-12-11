@@ -235,3 +235,12 @@ def test_e4_relevant_prefilter_adds_measurement_context_to_the_planner_prompt(mo
         "pairs": {"M-03": ["src/analysis-good.ts"]}, "e4_relevant_only": True})
     experiment_module.propose_hypothesis("reduce latency", reset_budget=False)
     assert "M-03 is measured as the wall time of one `reverse benchmark" in prompts[0][0]
+
+
+def test_ev07_prefilter_prefers_pairs_with_an_exact_operation_count():
+    import aether.core.experiment as experiment
+
+    pairs = {"M-03": ["src/benchmark-engine.ts"], "M-04": ["src/analysis-binary.ts"], "M-01": ["src/x.ts"]}
+    assert experiment.exact_ops_pairs(experiment.e4_relevant_pairs(pairs)) == {"M-04": ["src/analysis-binary.ts"]}
+    only_wall = {"M-03": ["src/benchmark-engine.ts"]}
+    assert experiment.exact_ops_pairs(only_wall) == only_wall and experiment.exact_ops_pairs(None) == {}

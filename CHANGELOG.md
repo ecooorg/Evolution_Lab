@@ -1,3 +1,9 @@
+## 4.33 — Test lane offers pairs with an exact operation count first
+
+- Attempt 81 (`48820902066`, base `cc6cf32`, 4.32.0) chose M-03 (CLI wall time), which has no exact count, so `ops` was `unavailable`: `e4_shadow` rejected (effect -0.002, floor 0.029). The 88 forecast-admitted pairs included M-03.
+- `experiment.exact_ops_pairs`: when any E4-relevant pair uses M-04, M-05 or M-06, only those are offered (`exact_ops_only` in the prefilter report); with only M-03 left, nothing changes. New test in `test_experiment.py`; no test changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.32 — Exact operation-count E4, fitness score, shadow outcome predictor, improved path
 
 - Owner agreed (2026-12-11) to change course: wall-time E4 is bound by a 4-8% noise floor while edits give 1-2%, so the plan now removes noise first (NEXT.md Wave G, EV-07..EV-11).
@@ -98,17 +104,8 @@
 - Verification: new test `test_evidence_commit_keeps_state_every_attempt_but_the_database_only_sometimes`; the step logic was run locally on a scratch repository (attempt 69 staged only the state JSON, attempt 70 staged both). Not verified on GitHub until the next attempt runs.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.20 — Maximum documentation condensation; originals in archive/
-
-- Owner instruction (quoted): "все большие документы нужно максимально сжать для того чтобы ускорить разработку и чтобы ии ассистенты не тратили время на прочтение всего большого документа. если в документе много исторических данных которые сейчас не нужны Но удалять их нельзя, то создай в репозитории папку archive и положим туда оригиналы этих документов а в работе будем использовать их сжатые версии."
-- New `archive/`: frozen originals of every condensed document (`archive/README_arch.md` explains when to read them: almost never), the full changelog to 4.18 and the text removed in 4.19.
-- Condensed (bytes before to after): `docs/AUDIT.md` 183K to 41K (recent audits, one-line finding register for all 128 F/G/R/H ids, titles of older audits); `docs/ROADMAP.md` 171K to 88K; `docs/CAPABILITIES.md` 73K to 33K; `docs/ARCHITECTURE.md` 68K to 32K; GROUND and TRACE specifications and roadmaps 200K to 100K; `NEXT.md` 85K to 60K. Each condensed section ends with a pointer to its archive original. Whole-repo documentation under `docs/` went from about 1.3 MB to about 0.5 MB.
-- Test-bound content was kept: the six NEXT.md package headings and every phrase and task id the tests assert, the ROADMAP patch table A-Q, sections A-D with their checkbox rules, the 0.2 and 0.3 sections and the audit backlog id rows, the AUDIT finding ids and the F-18/F-24/F-29 status lines, the CAPABILITIES provider and Linux support facts. No test expectation was changed or weakened.
-- One check was adjusted on purpose: `tests/check-structure.mjs` now skips `archive/` when it verifies Markdown links, because frozen originals keep their old relative links. Everything else it verifies is unchanged.
-- Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
-
 ## Older releases
 
-Releases before 4.20 were removed from this file (before 4.0 in 4.19, 4.1-4.19 in 4.23-4.32; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.21 were removed from this file (before 4.0 in 4.19, 4.1-4.20 in 4.23-4.33; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
