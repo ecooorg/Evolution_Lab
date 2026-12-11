@@ -68,4 +68,9 @@ jobs:
             gh api --method POST "/repos/$REPOSITORY/actions/variables" -f name=LAB_SESSION_STATE -f value="$(cat /tmp/session-state.json)" >/dev/null
           fi
           echo "Session configured: every $MINUTES minutes for $DURATION_HOURS hours (started $started_at)."
-          gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main
+          gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
+            -f interval_minutes="$MINUTES" \
+            -f duration_hours="$DURATION_HOURS" \
+            -f session_started_at="$started_at" \
+            -f cycle_number=1 \
+            -f previous_run_id=""
