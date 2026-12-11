@@ -1,4 +1,4 @@
-name: Aether Evolution Lab Automation
+name: Aether Lab Regression Tests
 
 on:
   push:
@@ -7,26 +7,24 @@ on:
       - "aether_lab/**"
       - "tests/aether_lab/**"
       - ".github/workflows/lab-automation.yml"
-  schedule:
-    - cron: "17 4 * * *"
+      - ".github/workflows/lab-session-start.yml"
+      - ".github/workflows/lab-session-worker.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: aether-evolution-lab-${{ github.ref }}
+  group: aether-lab-regression-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  experiment:
-    name: Test and run isolated experiment
+  tests:
+    name: Deterministic laboratory tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
+    timeout-minutes: 10
     steps:
-      - name: Check out isolated laboratory
+      - name: Check out laboratory
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -34,38 +32,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Prepare evidence directory
-        run: mkdir -p aether-lab-output
-
-      - name: Record non-secret run metadata
-        run: |
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          keys = ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_EVENT_NAME", "GITHUB_REF", "AETHER_LAB_MODEL")
-          metadata = {key.lower(): os.environ.get(key, "") for key in keys}
-          Path("aether-lab-output/run-metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-          PY
-
       - name: Run laboratory regression tests
         run: python -m unittest discover -s tests/aether_lab -v
-
-      - name: Run one bounded Gemini experiment
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
-          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
-          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
-          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
-          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
-          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
-        run: python -m aether_lab.run
-
-      - name: Upload experiment evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aether-evolution-lab-evidence-${{ github.run_id }}
-          path: aether-lab-output/
-          if-no-files-found: warn
-          retention-days: 90
