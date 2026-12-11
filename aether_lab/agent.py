@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 import statistics
 import time
 import traceback
@@ -113,6 +114,19 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
 
         stage = diagnostics.stage_start("generate_candidate")
         candidate_source = proposer(baseline_source, task)
+        # Model credentials are needed only for proposal generation. Remove them
+        # before parsing or executing any model-generated candidate code.
+        credential_names = (
+            "GEMINI_API_KEY",
+            "GEMINI_API_KEY_4",
+            "GEMINI_API_KEY_5",
+            "GEMINI_API_KEY_6",
+            "GEMINI_API_KEY_7",
+            "GEMINI_API_KEY_8",
+            "GEMINI_API_KEY_9",
+        )
+        cleared_credentials = sum(1 for name in credential_names if os.environ.pop(name, None))
+        diagnostics.emit("model_credentials_cleared", configured_key_count=cleared_credentials)
         diagnostics.stage_end(
             "generate_candidate", stage,
             candidate_sha256=hashlib.sha256(candidate_source.encode()).hexdigest(),
