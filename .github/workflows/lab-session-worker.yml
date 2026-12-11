@@ -158,6 +158,8 @@ jobs:
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
+          current_state="$(gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value')"
+          export CURRENT_STATE="$current_state"
           python - <<'PY' > "$RUNNER_TEMP/next-session-state.json"
           import json, os, sys
           from datetime import datetime, timedelta, timezone
@@ -167,8 +169,10 @@ jobs:
           deadline = started + timedelta(hours=int(os.environ["DURATION_HOURS"]))
           tests_ok = os.environ.get("TESTS_OUTCOME") == "success"
           upload_ok = os.environ.get("UPLOAD_OUTCOME") == "success"
-          active = tests_ok and upload_ok and now + timedelta(minutes=interval) < deadline
-          reason = "" if active else ("regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
+          current_state = json.loads(os.environ["CURRENT_STATE"])
+          not_stopped = bool(current_state.get("active"))
+          active = not_stopped and tests_ok and upload_ok and now + timedelta(minutes=interval) < deadline
+          reason = "" if active else (current_state.get("stop_reason") or "manually_stopped" if not not_stopped else "regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
           state = {
               "active": active,
               "started_at": started.isoformat().replace("+00:00", "Z"),
