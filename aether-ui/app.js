@@ -1,4 +1,4 @@
-const API="https://api.github.com/repos/ecooorg/reverse";
+const API="https://api.github.com/repos/ecooorg/Aether_Reverse";
 const CHAT_API=(window.AETHER_API_URL||"").replace(/\/$/,"");
 const CHAT_URL=(window.AETHER_CHAT_URL||"").replace(/\/$/,"");
 if(CHAT_URL&&location.origin!==new URL(CHAT_URL).origin)location.replace(CHAT_URL);

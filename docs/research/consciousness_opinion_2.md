@@ -25,7 +25,7 @@ An important point: the `consciousness_opinion.md` document was written at an ea
 | Critic v2 | Implemented in shadow mode | Evaluates hypotheses using the graph and metrics |
 | Evolution | Technically implemented | Disabled; full launch has not yet been accepted |
 
-Sources: [README](https://github.com/ecooorg/reverse/blob/main/README.md), [ROADMAP](https://github.com/ecooorg/reverse/blob/main/docs/ROADMAP.md).
+Sources: [README](https://github.com/ecooorg/Aether_Reverse/blob/main/README.md), [ROADMAP](https://github.com/ecooorg/Aether_Reverse/blob/main/docs/ROADMAP.md).
 
 ### What matters most
 
@@ -484,7 +484,7 @@ This is a transition from an agent that performs assigned tasks to an agent capa
 
 The sequence is consistent with the existing TRACE roadmap.
 
-Source: [AETHER TRACE ROADMAP](https://github.com/ecooorg/reverse/blob/main/docs/AETHER_TRACE_ROADMAP.md).
+Source: [AETHER TRACE ROADMAP](https://github.com/ecooorg/Aether_Reverse/blob/main/docs/AETHER_TRACE_ROADMAP.md).
 
 ---
 

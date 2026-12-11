@@ -3,7 +3,7 @@
   "owner_context": "The repository owner communicates through GitHub Issues. Owner messages are highest priority. Changes are recorded in CHANGELOG.md and package version metadata.",
   "active_focus": [
     "Maintain awareness of session-scoped pytest isolation and state-integrity guards in tests/aether/conftest.py",
-    "Private reverse-evolution-test repository and TEST_REPO_TOKEN integration are excluded from digests to preserve privacy.",
+    "Private Evolution_Lab repository and TEST_REPO_TOKEN integration are excluded from digests to preserve privacy.",
     "Monitor G5 follow-up status on main, keeping grounding.codelets in shadow until qualification gates pass."
   ]
 }

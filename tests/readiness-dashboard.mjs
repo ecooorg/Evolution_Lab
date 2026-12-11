@@ -26,8 +26,8 @@ const document = {
   createElement(tag) { return new FakeElement(tag); },
 };
 
-const repo = "https://api.github.com/repos/ecooorg/reverse";
-const raw = "https://raw.githubusercontent.com/ecooorg/reverse/main";
+const repo = "https://api.github.com/repos/ecooorg/Aether_Reverse";
+const raw = "https://raw.githubusercontent.com/ecooorg/Aether_Reverse/main";
 const headSha = "a".repeat(40);
 const roadmap = [
   "| GROUND G2–G4 | <img src=x onerror=alert(1)>",

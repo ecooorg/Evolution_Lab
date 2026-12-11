@@ -1,5 +1,5 @@
-const REPO="https://api.github.com/repos/ecooorg/reverse";
-const RAW="https://raw.githubusercontent.com/ecooorg/reverse/main";
+const REPO="https://api.github.com/repos/ecooorg/Aether_Reverse";
+const RAW="https://raw.githubusercontent.com/ecooorg/Aether_Reverse/main";
 const $=id=>document.getElementById(id);
 function card(title,status,detail,meta=""){
  const el=document.createElement("section");el.className="readiness-card";

@@ -87,7 +87,7 @@ def _mock_gh(monkeypatch, commit_sha, capabilities_result="success", candidate_s
 def test_remote_check_dispatch_requires_all_four_workflows(monkeypatch,tmp_path):
     sha="a"*40
     _mock_gh(monkeypatch, sha)
-    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
+    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/Aether_Reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
     result=dispatch_required_checks(sha,{"security":{"remote_checks_timeout_seconds":3}})
     assert result["ok"] is True
@@ -98,9 +98,9 @@ def test_remote_rollback_refuses_non_evolution_sha_before_dispatch(monkeypatch,t
     import aether.core.git_sync as git_sync
     sha="c"*40
     calls=_mock_gh(monkeypatch, sha, candidate_subject="ordinary maintenance")
-    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
+    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/Aether_Reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
-    result=git_sync._dispatch_rollback(sha,"ecooorg/reverse","test-token")
+    result=git_sync._dispatch_rollback(sha,"ecooorg/Aether_Reverse","test-token")
     assert result["verified"] is False
     assert "not an Aether evolution commit" in result["reason"]
     assert not any("--method" in args for args in calls)
@@ -109,7 +109,7 @@ def test_remote_rollback_refuses_non_evolution_sha_before_dispatch(monkeypatch,t
 def test_failed_remote_check_dispatches_and_verifies_rollback(monkeypatch,tmp_path):
     sha="b"*40
     calls=_mock_gh(monkeypatch, sha, capabilities_result="failure")
-    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
+    monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/Aether_Reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
     result=dispatch_required_checks(sha,{"security":{"remote_checks_timeout_seconds":3}})
     assert result["ok"] is False
@@ -647,7 +647,7 @@ def test_test_evolution_branch_cleanup_is_verified_without_touching_main(monkeyp
 
 def test_remote_checks_reject_non_test_non_main_refs(monkeypatch):
     import aether.core.git_sync as git_sync
-    monkeypatch.setenv("GITHUB_REPOSITORY", "ecooorg/reverse")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "ecooorg/Aether_Reverse")
     monkeypatch.setenv("GH_TOKEN", "test-token")
     result = git_sync.dispatch_required_checks("a" * 40, ref="feature/untrusted")
     assert result["ok"] is False

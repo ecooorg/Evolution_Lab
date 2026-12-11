@@ -1,6 +1,6 @@
 # Aether evolution protocol
 
-Production repository: [`ecooorg/Aether_Reverse`](https://github.com/ecooorg/Aether_Reverse). Isolated research and model-backed experiment repository: [`ecooorg/Evolution_Lab`](https://github.com/ecooorg/Evolution_Lab). The lab is not a production deployment path and cannot authorize production source mutation.
+Production repository: [`ecooorg/Aether_Reverse`](https://github.com/ecooorg/Aether_Reverse). Isolated research and model-backed experiment repository: [`ecooorg/Evolution_Lab`](https://github.com/ecooorg/Evolution_Lab). The lab is not a production deployment path and cannot authorize production source mutation. The controlled test-evolution ceiling is 147 cumulative attempts, with per-pulse ceilings of 98 API calls and 84,000 tokens. Production evolution remains disabled; trials use disposable refs and the existing safety gates.
 
 ## Current release safety posture
 

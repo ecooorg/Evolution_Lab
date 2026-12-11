@@ -41,7 +41,7 @@ After the first Worker deployment, copy its `workers.dev` URL and create a GitHu
 
 `https://<your-worker-host>/auth/callback`
 
-Configure the GitHub App with repository permission **Actions: Read and write**, enable user authorization, and install it only on `ecooorg/reverse`. Add its Client ID as repository Secret `APP_CLIENT_ID` and Client Secret as repository Secret `APP_CLIENT_SECRET`; the deploy workflow maps them to the Worker bindings. The Worker uses PKCE (`S256`) and includes repository ID `1405636802` in the token exchange, restricting the user access token to this repository. Only the `ecooorg` login is accepted.
+Configure the GitHub App with repository permission **Actions: Read and write**, enable user authorization, and install it only on `ecooorg/Aether_Reverse`. Add its Client ID as repository Secret `APP_CLIENT_ID` and Client Secret as repository Secret `APP_CLIENT_SECRET`; the deploy workflow maps them to the Worker bindings. The Worker uses PKCE (`S256`) and includes repository ID `1405636802` in the token exchange, restricting the user access token to this repository. Only the `ecooorg` login is accepted.
 
 ## Deploy
 

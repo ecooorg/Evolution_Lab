@@ -1,6 +1,6 @@
 # Product and Verification Iteration Plan
 
-**Repository:** `ecooorg/reverse`  
+**Repository:** `ecooorg/Aether_Reverse`  
 **Delivery branch:** `main`  
 **Authoritative queue:** [root NEXT.md](../NEXT.md)  
 **Product scope:** Reverse maintenance and Patch Q residuals; Aether GROUND and TRACE.  

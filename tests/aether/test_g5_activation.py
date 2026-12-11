@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from aether.core.g5_activation import apply_g5_activation, load_g5_activation_state
 
 
-OWNER_REF = "https://github.com/ecooorg/reverse/issues/55#issuecomment-123456789"
+OWNER_REF = "https://github.com/ecooorg/Aether_Reverse/issues/55#issuecomment-123456789"
 
 
 def _settings(path, mode="shadow"):
@@ -29,7 +29,7 @@ def _eligible():
     return {
         "status": "passed", "iterations_required": 8, "iterations_completed": 8,
         "iterations_remaining": 0, "missing_scenarios": [],
-        "run_ref": "https://github.com/ecooorg/reverse/actions/runs/1",
+        "run_ref": "https://github.com/ecooorg/Aether_Reverse/actions/runs/1",
     }
 
 
@@ -115,8 +115,8 @@ def test_owner_authorization_comment_must_exist_and_be_from_repository_owner(mon
             "body": "I authorize AETHER G5 codelet activation",
         }), stderr="")
     monkeypatch.setattr("aether.core.g5_activation.subprocess.run", fake_run)
-    assert verify_owner_authorization_ref(reference, "ecooorg/reverse", "ecooorg") is True
-    assert calls and calls[0][-1] == "repos/ecooorg/reverse/issues/comments/123456789"
+    assert verify_owner_authorization_ref(reference, "ecooorg/Aether_Reverse", "ecooorg") is True
+    assert calls and calls[0][-1] == "repos/ecooorg/Aether_Reverse/issues/comments/123456789"
 
     def wrong_owner(command, **kwargs):
         return SimpleNamespace(returncode=0, stdout=json.dumps({
@@ -124,7 +124,7 @@ def test_owner_authorization_comment_must_exist_and_be_from_repository_owner(mon
             "body": "I authorize AETHER G5 codelet activation",
         }), stderr="")
     monkeypatch.setattr("aether.core.g5_activation.subprocess.run", wrong_owner)
-    assert verify_owner_authorization_ref(reference, "ecooorg/reverse", "ecooorg") is False
+    assert verify_owner_authorization_ref(reference, "ecooorg/Aether_Reverse", "ecooorg") is False
 
 
 

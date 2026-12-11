@@ -72,7 +72,7 @@ def _manifest(gate, scenarios):
             for index, scenario in enumerate(scenarios)
         ],
         "owner_verified": True,
-        "run_ref": "https://github.com/ecooorg/reverse/actions/runs/1",
+        "run_ref": "https://github.com/ecooorg/Aether_Reverse/actions/runs/1",
     }
 
 

@@ -1,3 +1,12 @@
+# Audit
+
+## 4.0 owner-directed evolution budget extension — 2026-12-11
+
+- Production repository: `ecooorg/Aether_Reverse`; isolated experiment repository: `ecooorg/Evolution_Lab`.
+- The prior 21-attempt controlled-evolution ceiling remains historical evidence; the new cumulative ceiling is 147 attempts. Per-pulse budgets are 98 Gemini API calls and 84,000 tokens.
+- Gemini rotation uses `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `GEMINI_API_KEY_9`, in deterministic order with duplicate values removed.
+- Production evolution remains disabled. The extension does not relax candidate allowlists, one-file change limits, Critic thresholds, sandbox isolation, rollback, or remote-check requirements.
+
 ## Audit 97 — 2026-12-10 — M–P reference-trial golden acceptance gap
 
 **Version:** 3.1.71. **Inspection base SHA:** `c24f145b0cb7b64c548b383e0c40184b35c5e1c3`.
@@ -174,7 +183,7 @@ Patch Q remains partial: persistent environment lifecycle, image-content provena
 | #49 | Closed, not merged | Superseded by session-scoped pytest isolation in `tests/aether/conftest.py` and tracked-state integrity checks. |
 | #50 | Closed, not merged | Superseded by structural indexer v3, which maps compiled tests and actual MCP/CLI registrations and has contract tests. |
 | #51 | Merged | Push-triggered sleep writes are disabled and telemetry is separated/compacted. |
-| #52 | Closed, not merged | Superseded by the main documentation/digest privacy remediation; private `reverse-evolution-test` repository access is intentionally excluded from the digest. |
+| #52 | Closed, not merged | Superseded by the main documentation/digest privacy remediation; private `ecooorg/Evolution_Lab` repository access is intentionally excluded from the digest. |
 | #53 | Closed, not merged | Cycle readiness is present in `evaluate_trace_cycle_gate` with duplicate/conflict, provenance, nominal-drift and malformed-input tests; it remains shadow-only. |
 
 Closed-but-unmerged PRs are not counted as merged. Their applicable replacement behavior was checked on main; no stale PR branch was merged.
@@ -420,7 +429,7 @@ The state assessment identified six areas requiring remediation. The working bra
 3. **Ledger growth:** the scheduled compaction path and v8 telemetry separation already exist in the current baseline; this fix-forward adds schema v9 to deduplicate historical identical reflections and a unique index to prevent duplicate outcome/content rows under concurrent writes. Push-triggered sleep/measurement jobs are guarded as non-persistent and regression-tested.
 4. **TRACE T0:** `AETHER_TRACE_DECISIONS.md` records origin mapping, prior family, PSI classes/thresholds, DI/EIG proxies and the integration definition. T0-05 runner-cost measurement remains open; no owner decision or safety threshold is silently changed.
 5. **Documentation drift:** README now points to ROADMAP as the sole status source; EXECUTION_STATE is reduced to a roadmap pointer; stale consciousness/audit notes move to `docs/research/` with a non-normative banner; obsolete `aether/aether_test.md` is removed; GROUND/TRACE phase headers are reconciled.
-6. **Private digest access:** the six-hour digest reads only `ecooorg/reverse`; it no longer requests the private `reverse-evolution-test` repository with this repository's token.
+6. **Private digest access:** the six-hour digest reads only `ecooorg/Aether_Reverse`; it no longer requests the private `ecooorg/Evolution_Lab` repository with this repository's token.
 
 No protected-path policy, evolution allowlist, Critic threshold, autonomy level or workflow write permission was relaxed. `evolution_enabled` remains false.
 
