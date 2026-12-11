@@ -125,3 +125,33 @@ def test_in_process_harness_is_used_for_analysis_metrics():
     assert '"benchmark", "--command", "node"' in script
     assert "in-process" in e4_sandbox.measurement_context("M-04")
     assert "process (CLI start" in e4_sandbox.measurement_context("M-03")
+
+
+def test_baseline_profile_parses_marker_and_builds_untrusted_context(tmp_path):
+    """EV-06: the baseline CPU profile reaches the edit prompt only as bounded untrusted data."""
+    baseline, _candidate = _trees(tmp_path)
+    rows = [["update", "node:internal/crypto/hash", 0.31], ["analyzeBinary", "analysis-binary.js", 0.2]]
+    seen = {}
+
+    def run(command, cwd, timeout):
+        seen.update({"metric": json.loads(command[-1])["metric_id"], "a": (Path(cwd) / "a").is_dir()})
+        return {"stdout": e4_sandbox.PROFILE_MARKER + json.dumps({"status": "completed", "top": rows + [["x"]]})}
+
+    profile = e4_sandbox.profile_baseline(baseline, tmp_path / "w", run, metric_id="M-04")
+    assert profile["status"] == "completed" and profile["top"] == rows and seen == {"metric": "M-04", "a": True}
+    assert not (tmp_path / "w" / "e4-profile").exists()
+    context = e4_sandbox.profile_context(profile)
+    assert '<untrusted_data source="baseline cpu profile">' in context
+    assert "31.0% update (node:internal/crypto/hash)" in context and context.endswith("</untrusted_data>")
+    assert e4_sandbox.profile_context({"status": "unavailable", "top": rows}) is None
+    assert e4_sandbox.profile_baseline(baseline, tmp_path / "w", run, metric_id="M-01")["top"] == []
+    broken = e4_sandbox.profile_baseline(baseline, tmp_path / "w", lambda *a, **k: 1 / 0, metric_id="M-04")
+    assert broken["status"] == "unavailable" and broken["reason"].startswith("setup_failed:")
+    assert e4_sandbox.profile_baseline(baseline, tmp_path / "w", lambda *a, **k: {"stdout": "x"},
+                                       metric_id="M-04")["reason"] == "marker_missing"
+
+
+def test_correctness_digest_covers_evidence_without_run_specific_fields():
+    script = e4_sandbox.E4_MEASURE_SCRIPT
+    assert "evidence: ev" in script and "k !== 'artifactPath'" in script
+    assert "sha256: e.sha256" in script and "observedAt" not in script

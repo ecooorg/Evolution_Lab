@@ -219,12 +219,36 @@ def _prescreen_count(settings, metric_id):
     return max(1,min(MAX_CANDIDATES,count))
 
 
-def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root,head,count):
+def _archive_head(head,destination):
+    destination.mkdir(parents=True)
+    archive=subprocess.run(["git","archive",head],cwd=ROOT,capture_output=True,check=True,timeout=60)
+    subprocess.run(["tar","-xf","-","-C",str(destination)],input=archive.stdout,capture_output=True,check=True,timeout=60)
+
+
+def _edit_context(test_mode,metric_id,temp_root,head):
+    """EV-04/EV-06: measurement sentence plus, in the test lane, the baseline CPU profile (never raises)."""
+    from aether.core.e4_sandbox import measurement_context, profile_baseline, profile_context
+    context=measurement_context(metric_id)
+    if not test_mode or context is None:
+        return context,None
+    base=temp_root/"profile-base"
+    try:
+        _archive_head(head,base)
+        profile=profile_baseline(base,temp_root,_run,metric_id=metric_id)
+    except Exception as exc:
+        profile={"status":"unavailable","reason":"profile_failed:"+type(exc).__name__,"top":[]}
+    finally:
+        shutil.rmtree(base,ignore_errors=True)
+    extra=profile_context(profile)
+    return (context+"\n"+extra if extra else context),profile
+
+
+def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root,head,count,base_context=None):
     """Generate alternative edits and keep the one the shadow E4 pre-screen measures best (never raises)."""
     from aether.core.candidate_prescreen import alternative_context, prescreen_candidates
     from aether.core.e4_sandbox import measurement_context
     generations=[first]
-    base_context=measurement_context(hypothesis.metric_id)
+    base_context=base_context or measurement_context(hypothesis.metric_id)
     for index in range(1,count):
         try:
             generations.append(generate_candidate_patch(
@@ -236,9 +260,7 @@ def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root
         return first,{"mode":"test_lane","chosen":0,"candidates":[],"reason":"no_alternative_generated"}
     base=temp_root/"prescreen-base"
     try:
-        base.mkdir()
-        archive=subprocess.run(["git","archive",head],cwd=ROOT,capture_output=True,check=True,timeout=60)
-        subprocess.run(["tar","-xf","-","-C",str(base)],input=archive.stdout,capture_output=True,check=True,timeout=60)
+        _archive_head(head,base)
         report=prescreen_candidates(generations,base,target,temp_root,_run,metric_id=hypothesis.metric_id,
                                     min_effect=float(hypothesis.min_effect or 0.0))
     except Exception as exc:
@@ -616,10 +638,14 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         phase_started=time.monotonic()
         # CG-13: a candidate that does not type-check gets a bounded repair before any sandbox run.
         verify=lambda text: _typecheck_candidate(worktree,target,text)  # noqa: E731
+        profile_started=time.monotonic()
+        edit_context,baseline_profile=_edit_context(test_mode,hypothesis.metric_id,temp_root,head)
+        phase_timings["baseline_profile_seconds"]=round(time.monotonic()-profile_started,3)
+        rejection_context["baseline_profile"]=baseline_profile
+        phase_started=time.monotonic()
         try:
-            from aether.core.e4_sandbox import measurement_context
             generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate,verify_fn=verify,
-                                                context=measurement_context(hypothesis.metric_id))
+                                                context=edit_context)
         except CandidateGenerationError as exc:
             if getattr(exc,"diagnostics",None):
                 rejection_context["type_check"]={"diagnostics":exc.diagnostics,"categories":exc.categories}
@@ -631,7 +657,8 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         if test_mode and _prescreen_count(settings,hypothesis.metric_id)>1:
             phase_started=time.monotonic()
             generation,prescreen=_prescreen_alternatives(
-                generation,target,hypothesis,source_text,verify,temp_root,head,_prescreen_count(settings,hypothesis.metric_id))
+                generation,target,hypothesis,source_text,verify,temp_root,head,_prescreen_count(settings,hypothesis.metric_id),
+                base_context=edit_context)
             phase_timings["candidate_prescreen_seconds"]=round(time.monotonic()-phase_started,3)
             rejection_context["candidate_prescreen"]=prescreen
         patch=generation["patch"]
@@ -793,7 +820,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                  "last_completed_phase":_last_completed_phase(phase_timings),
                  "remote_checks":remote_checks,"test_evolution":test_mode,
                  "test_branch":test_branch,"test_publication":test_publication,"e4_shadow":e4_shadow,
-                 "candidate_prescreen":prescreen,
+                 "candidate_prescreen":prescreen,"baseline_profile":baseline_profile,
                  "global_evolution_enabled":bool(security.get("evolution_enabled",False))}
         if test_mode:
             cleanup=delete_test_candidate_branch(worktree,test_branch)

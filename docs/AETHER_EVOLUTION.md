@@ -141,6 +141,8 @@ The controlled lane asks the model for bounded SEARCH/REPLACE edits (`aether/cor
 
 B1 (4.24): in the isolated test lane only, after candidate validation, `aether/core/e4_sandbox.py` copies the baseline and candidate trees into one sandbox container, builds both, measures the hypothesis metric on the same input for every arm (M-03: the benchmark CLI process; M-04…M-06 since 4.28: in-process calls of `analyzeBinary`, `analyzeSource`, `analyzeDependencies`) 7×3 times in the interleaved order and records `summarize_measurements` as `details.e4_shadow`; other metrics are `metric_not_sandbox_measurable`.
 
+EV-06 (4.30): the test lane CPU-profiles the baseline for the hypothesis metric in the sandbox and gives the top self-time entries to the edit prompt as untrusted data; the E4 correctness digest covers findings and evidence.
+
 B3 (4.29): with `grounding.candidate_prescreen_count` above 1 and an E4-measurable metric, the test lane generates up to two alternative edits and keeps the one the E4 harness measures best; every later gate is unchanged.
 
 CG-13 (4.25): before any sandbox run the edited TypeScript target is type-checked on the host (`tsc --noEmit`, nothing executed); target diagnostics go back to the model as untrusted data within the existing repair budget. No decision reads it; production publication still calls `evaluate_publication_gate(None, None)` and fails closed.
