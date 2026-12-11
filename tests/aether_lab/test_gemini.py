@@ -14,6 +14,10 @@ KEY_NAMES = gemini.KEY_ENV_NAMES
 
 
 class GeminiCarouselTests(unittest.TestCase):
+    def setUp(self):
+        for name in KEY_NAMES:
+            os.environ.pop(name, None)
+
     def tearDown(self):
         for name in KEY_NAMES:
             os.environ.pop(name, None)
