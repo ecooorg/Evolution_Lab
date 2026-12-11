@@ -3,13 +3,13 @@ name: Start Aether Lab Session
 on:
   workflow_dispatch:
     inputs:
-      interval_minutes:
-        description: "Minutes between experiments (5-300)"
+      minutes:
+        description: "Минуты между экспериментами (от 5 до 300)"
         required: true
         default: "15"
         type: string
       duration_hours:
-        description: "Total session duration in hours (1-24)"
+        description: "Продолжительность сессии в часах (от 1 до 24)"
         required: true
         default: "24"
         type: string
@@ -26,7 +26,7 @@ jobs:
       - name: Validate settings and start the first worker
         env:
           GH_TOKEN: ${{ github.token }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          INTERVAL_MINUTES: ${{ inputs.minutes }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
           REPOSITORY: ${{ github.repository }}
         run: |
