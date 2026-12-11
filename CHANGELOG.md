@@ -1,3 +1,10 @@
+## 4.22 — ROADMAP and NEXT condensed again
+
+- Owner instruction (quoted): "теперь ужимай ROADMAP и NEXT с правкой связанных тестов."
+- `docs/ROADMAP.md` 88K to 49K: the version index keeps 4.x rows only (older releases are in the archive), Patches A-D and the 0.2 section shrink to a paragraph, backlog and debt rows are clipped to their id, title and status. `NEXT.md` 60K to 36K: Package 6 lines lost their repeated blocker text (the shared blocker is stated once), the per-attempt notes of attempts 1-52 and the 4.7-4.16 attempt sections became a short outcome log; open tasks, owner decisions, test-bound phrases and all task ids are kept. Frozen copies: `archive/docs/ROADMAP_pre_4.22.md` and `archive/NEXT_pre_4.22.md`.
+- Tests: none had to change. Every ROADMAP and NEXT assertion (patch table A-Q, A-D checkbox rule, 0.2/0.3 markers, audit id rows, package headings, phrases and task ids) still passes as written, so no expectation was altered or weakened. Document size limits in `tests/aether/test_docs_budget.py` were lowered to the new sizes.
+- Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
+
 ## 4.21 — Evidence commit no longer rewrites memory.db after every attempt
 
 - Owner decision (quoted): "делай вариант 1" (answer to: commit only the state JSON after every attempt and `memory.db` less often).

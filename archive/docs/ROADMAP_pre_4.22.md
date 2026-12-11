@@ -1,0 +1,828 @@
+# Roadmap
+
+Production repository: `ecooorg/Aether_Reverse`. Isolated evolution research and experiment repository: `ecooorg/Evolution_Lab`. Older repository names in historical CI/run links below are retained as provenance for those past runs.
+
+The design behind each item is described in [ARCHITECTURE.md](ARCHITECTURE.md). Rules for assistants are in [AGENTS.md](../AGENTS.md); the reasons behind accepted tasks are in [AUDIT.md](AUDIT.md).
+
+Aether stage references: [GROUND specification](AETHER_GROUNDING_SPEC.md) and [roadmap](AETHER_GROUNDING_ROADMAP.md); [TRACE concept](TRACE.md), [specification](AETHER_TRACE_SPEC.md), [decisions](AETHER_TRACE_DECISIONS.md) and [roadmap](AETHER_TRACE_ROADMAP.md); approved cross-stage [motivation and Research Goals specification](AETHER_MOTIVATION.md).
+
+## How to read this file
+
+This file is the single source of truth for **what is done, what is not done and what to do next**. Read it in this order:
+
+1. [Status at a glance](#status-at-a-glance): the current version, the active patch and the next concrete step.
+2. [Delivery plan](#delivery-plan-foundation-al-and-product-patches-mq): the one ordered table of all patches A–Q, how progress is measured and what "done" means.
+3. [Active work: product patches M–Q](#active-work-product-patches-mq): the scope and delivery rules, historical M–P checklists (closed) and the [Q plan](#detailed-plans-for-patches-n-o-p-and-q) (partial). New product work is maintenance or scoped Q residual deepening.
+4. [Carry-over debt register](#carry-over-debt-register): approved tasks that are still open although their patch is closed or that have no recorded closure, and the [debt closure schedule](#debt-closure-schedule) that fixes when each one must be closed (none may remain open past Q).
+5. Reference material, in this order: [completed foundation A–L](#completed-foundation-patches-al) (historical records, do not re-open), [approved audit backlog](#approved-audit-backlog-audit-1-approved-2026-11-09) (every finding and recommendation with its status), [coverage table](#coverage-of-the-roadmap), [release history](#release-history) and the original [core readiness criteria](#core-development-order-and-completion-criteria).
+
+**Status vocabulary** used everywhere in this file: **done** (code, automated check and documentation are in place, and the capability gate was run), **in progress** (some items delivered, acceptance criteria still open), **not started**, **open** (an approved task without delivery), **partial** (delivered in part; the remainder is named), **pending verification** (delivered and tested locally, but a run that only GitHub Actions can provide is not recorded). Checkboxes: `[x]` delivered and proven, `[ ]` not delivered. Nothing is marked done without code and a passing check (AGENTS.md section 5).
+
+**When you finish work, update in the same change:** the [status dashboard](#status-at-a-glance), the checklist of the patch, the [version index](#version-index), the affected backlog rows here and in AUDIT.md, the [debt register](#carry-over-debt-register), `ARCHITECTURE.md` (*planned* to *implemented*), `CAPABILITIES.md` and `MCP.md`.
+
+## Development execution policy — parallel by default
+
+The owner-approved execution model is continuous parallel development. Roadmap order expresses dependencies and readiness, not a rule that implementation must wait for the previous item to finish testing. Assistants must maintain a broad plan across GROUND, TRACE and approved Reverse maintenance; implement independent current- and later-stage components in parallel; and run tests/Actions continuously in the background. Tests decide when a component may be connected to a higher-level runtime, not whether unrelated implementation may proceed. Unverified components remain isolated, disabled, proposal-only or shadowed. A failing check blocks activation of the affected component, while independent work continues. See the mandatory assistant protocol in [AGENTS.md §2](../AGENTS.md).
+
+## Readiness measurement model
+
+AETHER development progress is reported as remaining tasks and evidence-based verification iterations. Scheduled workflow frequency is an execution trigger, never a readiness unit. See [Iteration Readiness](ITERATION_READINESS.md) and the [Product and Verification Iteration Plan](PRODUCT_AND_ITERATION_PLAN.md).
+
+## Status at a glance
+
+State as of **4.21.0** (2026-12-11). Product patches A–P are complete; Q is partial. GROUND G0–G2 are done; G3–G7 are in progress and their acceptance gates are open. TRACE T0–T2 are in progress; T3–T8 are not started. Autonomous source evolution is disabled (`evolution_enabled=false`) and G5 is shadow. T2-04+ residual safety work is decomposed into nine read-only scenarios; this is a scenario decomposition, not probation acceptance. Controlled test evolution runs up to 147 attempts; live usage is in `aether/state/test_evolution_trial.json`. Per-task status, evidence run ids and open work are in [NEXT.md](../NEXT.md); per-release changes are in [CHANGELOG.md](../CHANGELOG.md).
+
+
+| Area | Status | Next evidence / gate |
+|---|---|---|
+| What is the product version? | **4.21.0** | CI run ids for each release are in CHANGELOG.md and NEXT.md; a version is verified only when named exact-SHA runs are recorded there |
+| Product | A–P done; Q partial | Continue only approved Q residuals and maintenance |
+| GROUND G2–G4 | In progress | G3 accelerated 7/7 shadow checks passed (latest run 48490179256); seven signed scenario iterations remain. pinned-runner G4 run 48518198484 passed all eight metric calibrations and same-code controls at unchanged `max_cv=0.10`. Details: NEXT.md. |
+| G5-06/07 | Implementation delivered; iteration acceptance open | Exact-SHA sleep acceptance 48490837769 completed G5 evidence and read-only comparisons; owner reference remains null, eight independent shadow scenario iterations still gate activation; mode stays shadow |
+| G6/G7 | In progress |
+| Owner chat | In progress | Worker serves PWA/config before session auth; composer is private-API-only and has no public Issues fallback; deployment smoke run 48506711446 and Pages redirect run 48505858379 passed. Details: NEXT.md. | G6 trust/coverage card deployed; registered coverage/trust scenarios remain open. G7 exact-SHA sleep acceptance 48490837769 recorded two reproducibility windows and five read-only profiles; G7 retention and recovery scenario iterations remain open |
+| TRACE T0 | In progress | T0-05 200-history probe measured (artifact 48351150085); T0-07 full candidate-cycle phase instrumentation/reporting added, but no real end-to-end candidate sample exists: the first 14-attempt tranche ended unavailable due Gemini HTTP 503. Details: NEXT.md. |
+| TRACE T1/T2 | In progress, shadow/preparation | T1-11 cycle gate and T2-01/02 immutable Safety Ledger + preregistration foundations implemented. Details: NEXT.md. |
+| TRACE T3–T8 | Not started | T4-04 read-only Git-history `/why` adapter delivered as preparation; attribution remains undetermined without registered benchmark observations. Preserve phase launch gates |
+| Evolution | Disabled | Keep `evolution_enabled=false`; no launch authorization |
+| Audit v2 | Implementation delivered; exact-SHA remote checks passed | Audit 74 records exact-SHA run IDs; macOS full-matrix rerun remains pending |
+
+
+**Safety invariant:** no protected-path policy, evolution allowlist, Critic threshold or autonomy level was relaxed. G5 stays in shadow until the iteration gate and a verifiable owner-comment permalink are present.
+
+## Delivery plan: foundation A–L and product patches M–Q
+
+This plan closes **every** item listed in the release sections below (0.2, 0.3, 0.4 and Later), so that Reverse can analyze a program, reverse-engineer it, find the cause of excessive resource use, apply an optimization and prove the result, and then diagnose and restore old software. Each patch is a large, independently releasable unit: it ends in a merged, tested change set, not in a partially working branch. The patches are ordered by dependency; the release sections further down describe the same work item by item. Current assistant execution is package-based: see [NEXT.md](../NEXT.md), which divides all remaining approved work into five append-only packages.
+
+### How progress is measured
+
+The capability verification workflow (`.github/workflows/capabilities.yml`, locally `npm run verify`) is the burn-down chart. Today it reports ✅ verified, 🚧 confirmed limitation, ⚠️ drift and ❌ failed for every check on Linux, macOS and Windows. A patch is **done** only when all of the following hold:
+
+1. Every roadmap item it claims is implemented and has an automated test.
+2. Every 🚧 check the patch targets is rewritten so it asserts the new behavior and shows ✅ on all three operating systems; new capabilities get new checks.
+3. No ⚠️ drift remains for the area it touches, and no ❌ appears anywhere.
+4. Existing MCP tools and CLI commands keep working (backward compatible); new tools are listed in [MCP.md](MCP.md) and the tool table matches `tools/list`.
+5. [ARCHITECTURE.md](ARCHITECTURE.md) marks the section as implemented instead of planned.
+6. Every row of the [approved audit backlog](#approved-audit-backlog-audit-1-approved-2026-11-09) assigned to the patch is closed, and the matching findings in [AUDIT.md](AUDIT.md) say `Status: closed in <version>`.
+
+Version 1.0 is reached when patches A–K are done and the capability matrix contains no 🚧 for an in-scope capability.
+
+### Order and dependencies
+
+One table for every patch. Patches A–L are the completed 1.0 foundation; M–Q are the only future product patches (see [Active work](#active-work-product-patches-mq)).
+
+| Patch | Name | Milestone / release | Depends on | Status |
+|---|---|---|---|---|
+| A | Defect closure and verification gate | 0.1.x (0.1.1) | none | done |
+| B | Process intelligence and safety | 0.2 | A | done |
+| C | Measurement engine and baselines | 0.2 | A | done |
+| D | Evidence engine, research sessions and MCP surface | 0.2 | B, C | done |
+| E | Static analysis core | 0.3 | A | done |
+| F | Provider framework, Ghidra and Rizin | 0.3 | E | done |
+| G | Dynamic analysis: Frida and GDB | 0.4 | F, B | done |
+| H | Native profilers and hotspots | 0.4 | B, F | done |
+| I | Validation, integrity and reports | 0.4 | C, D | done |
+| J | Controlled optimization loop | 1.0 | G, H, I | done |
+| K | Runtime analyzers and on-demand extensions | 1.0 | F, J | done |
+| L | Agent integration and distribution | 1.x (core in 1.0.0, hygiene in 1.0.1) | D, J | done (full H-09 harness and optional single-file binary remain open) |
+| M | Windows compatibility, DOS through Windows 7-era (up to 2010) | 1.2 | A–L foundation; steps 0–8; reference trials | **done** (1.2.0) |
+| N | Old Linux software | 1.3 | M shared contracts and evidence model | **done** (1.3.5) |
+| O | Classic Mac and early macOS software | 1.4 | N shared contracts and environment/replay foundations | **done** (1.4.0) |
+| P | Legacy Android software | 1.5 | O shared contracts; Android foundations already present in E/J | **done** (closed **1.5.22**) |
+| Q | Newer generations and unified compatibility intelligence | 2.0 | M–P complete | **partial** (2.0.5 baseline; approved residuals remain) |
+
+B and C can proceed in parallel after A; E can start at the same time. G and H can proceed in parallel once F is done (historical note; A–L are complete).
+
+**Superseded classification.** Earlier drafts of this table listed N *Execution environments*, O *Behavior capture and replay* and P *Function equivalence lab and migration advisor* as separate patches, and M as "Compatibility diagnosis and legacy formats", "1.1–1.5 (waves; initial Windows slice in 1.1.0-beta.1)", depending on E, F, G and J (N depended on G and M, O on I and N, P on O and J). Audit 18 (F-71) replaced that with the platform sequence above. The three capability areas were not dropped: they are acceptance dimensions 3 to 5 of **every** product patch M–Q (see [Scope and acceptance for every product patch](#scope-and-acceptance-for-every-product-patch)).
+
+## Active work: product patches M–Q
+
+Patches A–L are the completed 1.0 foundation and remain historical release records. All remaining product work is delivered as **five sequential product patches: M, N, O, P and Q**. These letters are the only active planning units. Detailed plans for N, O, P and Q follow the Patch M checklist below. Do not create parallel tracks, platform-wave sub-patches, M1-style release plans, or separate cross-cutting patch families. A patch may have internal implementation tasks, but it is released and accepted as one product outcome.
+
+Each patch is a vertical product slice: detection and Target Profile, compatibility diagnosis, required execution environment, behavior capture/replay, validation/equivalence where an oracle exists, MCP/CLI surface, documentation, and end-to-end reference trials are delivered together to the extent relevant to that target family. Reuse shared interfaces; do not defer a capability to a later patch if it is necessary to make the current platform slice useful. Q consolidates and generalizes the completed platform work rather than introducing a second planning taxonomy.
+
+### Ordered product patches
+
+| Patch | Target and outcome | Target release | Depends on |
+|---|---|---:|---|
+| M | **Complete Windows compatibility, DOS through Windows 7-era software (up to 2010).** Finish the initial 1.1 Windows detector slice; deliver evidence-backed Target Profiles, sourced API/runtime compatibility diagnosis, relevant execution providers, behavior capture/replay, preservation reporting and migration recommendations. | 1.2 | A–L foundation; initial Windows analyzer in 1.1.0-beta.1/.2 |
+| N | **Old Linux software.** Support a.out/early ELF, old libc and ABI generations, legacy desktop/audio stacks and old package formats; deliver the same end-to-end diagnosis, environment, replay and validation workflow. | 1.3 | M shared contracts and evidence model |
+| O | **Classic Mac and early macOS software.** Support 68k, PEF/CFM, resource forks, PowerPC and early Intel Mach-O, Carbon and legacy bundle layouts; deliver end-to-end recovery and preservation workflow. | 1.4 | N shared contracts and environment/replay foundations |
+| P | **Legacy Android software.** Support Dalvik/early ART, old API levels, 32-bit ARM/x86/MIPS native components and legacy framework behavior; deliver device/emulator diagnosis, capture/replay and preservation validation. | 1.5 | O shared contracts and Android foundations already present in E/J |
+| Q | **Newer generations and unified compatibility intelligence.** Extend the proven workflow to post-2010 Windows, newer Linux, modern/classic-transition macOS and newer Android generations; unify profiles, API/runtime knowledge, evidence, confidence, environment matrices and migration reports across all supported platforms. | 2.0 | M–P complete |
+
+### Scope and acceptance for every product patch
+
+Every patch must deliver all of the following for its target family, with honest limitations where a platform or external engine cannot provide a capability:
+
+1. **Target Profile and static inventory:** executable/container formats, architecture, ABI, OS era, toolchain/runtime/framework, installer/packager and dependencies. Every field links to source evidence, confidence and coverage.
+2. **Compatibility diagnosis:** sourced, versioned OS/API/runtime availability data; concrete findings for missing/changed APIs, libraries, permissions, filesystem/registry/preferences, locale, graphics/audio, timing and hardware assumptions. Hypotheses remain separate from facts.
+3. **Execution and observation:** real provider detection, user-supplied licensed images, environment fingerprints, bounded execution, first-failure diagnostics and traces. No fabricated provider results.
+4. **Behavior capture and replay:** deterministic scenarios for applicable inputs, outputs, files, UI and other observable side effects; nondeterminism controls and explicit replay limitations.
+5. **Preservation and migration:** differential validation against an oracle, coverage and residual-risk reporting, L0–L3 preservation levels, and ranked migration options. Without an oracle, preservation remains L0.
+6. **Product integration:** stable CLI/MCP contracts, matching `docs/MCP.md`, capability checks, security review, examples and updated README/architecture/capabilities docs.
+7. **Reference trials:** at least two reproducible reference-program scenarios where lawful fixtures and environments exist: diagnose/restore a program that fails in the current environment, and compare a changed/repackaged/reimplemented version against the original. If a platform oracle or licensed environment is unavailable, record that as an explicit release limitation rather than claiming success.
+
+### Delivery rules
+
+- Work strictly in M → N → O → P → Q order. Do not start a later patch while the current patch's acceptance criteria remain open, except for a documented blocking fix.
+- Internal work breakdowns are not patch names and must not appear as competing roadmap classifications.
+- Each patch has one scope, one acceptance checklist, one release record and one capability-gate result. A documentation-only maintenance change does not count as a product patch and is not folded into these five deliverables.
+- Preserve backward compatibility and all existing safety gates. Legacy analysis is limited to open-source software or software with full rights-holder consent; operating-system images and proprietary tools are user supplied, never bundled.
+- The initial Windows slice in 1.1.0-beta.1 and detector increment in 1.1.8 are historical progress within M, not separate future roadmap units. Patch M is closed at 1.2.0; residual G/H scope that spans platforms continues in O–Q.
+
+**Version policy:** M 1.2, N 1.3, O 1.4, P 1.5, Q 2.0. Do not assign versions to internal tasks or invent intermediate patch labels. Patch L remains part of the completed 1.0 foundation, not a parallel future track.
+
+### Patch M working checklist
+
+Patch M (Windows compatibility through 2010) is done and closed at 1.2.0. The step-by-step checklist is in `archive/docs/ROADMAP.md`; open follow-ups are tracked in the debt register and NEXT.md.
+
+### Detailed plans for patches N, O, P and Q
+
+The plans are closed; see the closure record below and `archive/docs/ROADMAP.md`.
+
+### Closed patch records (N, O, P, Q and their maintenance releases)
+
+The step-by-step working plans and per-release repair notes of Patches N, O, P and Q (releases 1.3.x to 2.0.8) were removed in 4.19; they are in git history (`git log -p -- docs/ROADMAP.md`). Closure facts that remain binding:
+
+- **Patch N** (old Linux software) is **done**, closed at 1.3.5.
+- **Patch O** (Classic Mac and early macOS software) is done, closed at **1.4.0** (1.4.0 — Patch O closed).
+- **Patch P** (legacy Android software): done, closed at **1.5.22**.
+- **Patch Q** (newer generations and unified compatibility intelligence): closed at **2.0.0** for the original scope; Q is **partial** because approved residuals remain (see NEXT.md).
+
+## Carry-over debt register
+
+Approved tasks that are **not** closed, collected from the backlog, the patch records and the audits, so that nothing hides inside a patch marked done. None of them is recorded as blocking Patch M. "State" says what was verified at 1.1.8; "No implementation found" means a search of `src/` for the feature found nothing. Every assignment below was approved by the maintainer on 2026-11-11 and is part of the plan. The task itself lives as a checkbox inside the plan of the patch that owns it (Patch M checklist section 8; section 8 of the N, O, P and Q plans), so a patch can be worked from its own description alone; this register and the debt closure schedule are indexes.
+
+### Approved tasks without delivery or without recorded closure
+
+| ID | Task | Backlog assignment | State at 2.0.8 (debt rows below include signed residual after Q partial) | Handling |
+|---|---|---|---|---|
+| F-75 / R-03 | Pin the two remaining tag references in `.github/workflows/supply-chain.yml` to full commit SHAs | 1.0.1 (R-03 recorded closed) | **Closed** in this increment (step 0 of M): both remaining tags pinned to `043fb46d1a93c77aae656e7c1c64a875d1fc6a0a` (v7.0.1); R-03 check is ✅ | *Closed:* work order step 0 |
+| R-20 | Sandbox for executed targets under `CONTROLLED_EXECUTION` (bwrap/unshare, sandbox-exec, Job Objects/AppContainer or a container provider; no network by default; scratch directory; rlimits) | G (done) | **Partial:** Linux bwrap/unshare + scratch dir + timeout + process-group kill delivered in M step 5; Windows/macOS hard isolation still open | *Approved:* inside M step 5 (Linux partial closed); Windows/macOS remainder tracked as residual |
+| R-14 | Merkle root, Ed25519 detached signature, `reverse export` / `reverse verify` | I (done) | Hash chain and optional HMAC-SHA256 are done; Merkle, public-key signatures and the two commands: no implementation found | *Approved:* Patch Q step 8 (box in the Q plan, section 6) |
+| R-11 | Hardening-flag report (PIE, NX, RELRO, canary, CFG, ASLR) | E (done) | **Partial:** PE DllCharacteristics flags in M step 3; ELF PIE/NX/RELRO hints in N; Package 4 inventories static/presence-only and explicitly not-implemented gaps; runtime enforcement and remaining family flags stay unverified | *Approved:* PE closed in M; ELF partial in N; Mach-O in O step 3; all families in Q step 4 |
+| R-10 | Opt-in providers: lief/goblin, objdump/readelf, capa, yara-x, diec, syft, osv-scanner, cargo-auditable, Go build info | E, F, H (done) | **Partial:** detect-only `diec`/`yara-x`/`capa` (M), `readelf`/`objdump`/`lief` (N) registered; `goblin` and the Q-era providers remain open | *Approved:* M/N subsets closed as detect-only; remainder in Q step 4 or explicit won't-do |
+| R-12 | Profile ingestion in standard formats (perf, pprof, `.cpuprofile`, Speedscope, Firefox Profiler); eBPF via bpftrace | H (done) | Export shape closed in 0.2.0-beta.6; ingestion: no implementation found | *Approved:* Android formats in P step 6; the other formats, ETW and network I/O in Q step 6 |
+| R-15 | Golden results and the three reference trials as manual CI jobs | J (done) | N/Linux golden manifest and expectations delivered in 1.3.6; unified manual verification workflow replaces the N-only workflow in 1.5.7; M/O/P and Q golden remainder still due | *Approved:* M step 8, each later patch step 8; N/Linux portion closed in 1.3.6; remaining portions due in their patch steps |
+| R-01 | Mutation testing (Stryker) on pure modules | D (done) | Stryker baseline recorded in 1.3.10: 47.72 % on four pure modules (floor 45 %) | *Approved:* N step 0; **closed in 1.3.10** |
+| R-04 | Fuzz and property tests (`fast-check`) for parsers | D (done) | Partial: deterministic hostile process-parser corpus; `fast-check` property tests for a.out/ELF/archive parsers closed in 1.3.10; bounded O/P/Q parser and metadata property tests added in 3.1.58, pending exact-SHA and full-matrix verification | *Approved:* step 3 of M, N, O and P for the parsers each patch adds (boxes in sections 1 or 8 of those plans); newer-generation parsers in Q step 4 |
+| R-05 | Linter, `knip`, `jscpd`, own-line size gate | C (done) | Done in 1.3.10: Biome linter, `jscpd` and `knip` join the format/size gates and `quality:static` in CI | *Approved:* N step 0; **closed in 1.3.10** |
+| R-07 | Contract-first MCP (docs generated from one definition) | D (done) | **Closed in 1.3.6:** `docs/MCP.md` tool table generated from the registry used by `tools/list`; drift check is a CI gate | *Approved:* N step 0; closed in post-N maintenance 1.3.6 |
+| R-19 | Windows/macOS metric parity: persistent helpers instead of a fork per sample; `typeperf`/ETW and `libproc` | D/H (done) | Windows persistent helper closed in 1.3.10; macOS single-PID `ps -p` / `pgrep -P` sampling closed in 1.3.11 (true libproc not used — zero runtime native deps) | *Closed:* Windows N step 0 (1.3.10); macOS O step 0 (**1.3.11**) |
+| F-08 | Single-PID fast path for inspection and sampling | B (done) | Linux, Windows and macOS done (`ps -p` on darwin, 1.3.11) | *Closed:* O step 0 (**1.3.11**) |
+| F-06 | MCP protocol: stateless 2026 protocol era | D (done) | Stateful revisions through 2025-11-25 only | *Approved:* Q step 0 (box in the Q plan, section 6) |
+| R-08 / R-18 / H-09 | Full live-agent evaluation corpus harness; optional single-file binary | L | Core shipped in 1.0.0; lite evaluation (`evaluateAgentPrompts`) in 1.0.1; full harness and single binary open | *Approved:* Q step 9 (box in the Q plan, section 6) |
+| H-03 / H-04 / H-05 / H-06 / H-07 / H-08 / H-10 | Similarity adapters, deterministic-first rule, authorization enforcement, corpus policy, oracle rule, calibrated reference corpus, authorization record in reports | M (introduced) | H-03 partial (Ghidra BSim extension only, no configured corpus); H-04 partial (no legacy analogy tags emitted); H-05 and H-10 closed for current M/N APIs in 1.3.7 and extended to current O–Q analysis/capture/report paths in 3.1.58 (verification pending); H-06 calibration-manifest policy enforced, similarity corpus remains local/operator supplied; H-07 L0 oracle rule enforced; H-08 partial (metrics implemented, small crafted corpus not representative) | Remaining similarity/calibration scope continues in O–Q |
+| G-01…G-10 | Compatibility diagnosis, legacy formats, execution environments, capture/replay, equivalence, migration, legal policy, platform order, support matrix, preservation report | M (introduced), extended in N–Q | G-01/02/03/04/06/07/09/10 partial for current M/N subsets; G-05 function-level equivalence lab open; G-08 sequence rule closed by F-71. Exact limitations in `CAPABILITIES.md` | Extended by O–Q; no M/N blanket closure claimed |
+
+## Completed foundation: patches A–L
+
+Historical records of the 1.0 foundation. These patches are done; do not re-open them. Remaining debts from them are in the [carry-over debt register](#carry-over-debt-register).
+
+### Patch A — Defect closure and verification gate (0.1.x) — done, released as 0.1.1
+
+Goal: make the existing 0.1.0 trustworthy before building on it. Every ⚠️ drift found by the capability suite is fixed, and the suite now asserts the corrected behavior.
+
+- [x] Header analyzer never throws on files shorter than 4 bytes (returns `partial`); universal Mach-O binaries report no bitness; Java `.class` files are told apart from universal Mach-O (the `0xCAFEBABE` magic is shared; the next field decides).
+- [x] Benchmark runner enforces the 1 MiB output cap after every chunk, so one large chunk cannot bypass it, and flags truncation (`stdoutTruncated`, `stderrTruncated`). On timeout the whole process tree is terminated (`src/process-tree.ts`: snapshot first, then kill; `taskkill /T /F` on Windows) and the runner no longer waits for stdio that a survivor holds open.
+- [x] `inspect_process` searches the full process inventory instead of the first 500 rows; helper-executable timeouts are configurable through `REVERSE_EXEC_TIMEOUT_MS` (PowerShell default raised to 10 s).
+- [x] CLI: `validate` accepts `--arg`; missing positional arguments print a usage line; `--json` is documented as accepted with no effect (output is always JSON).
+- [x] MCP: `tools/call` returns `structuredContent` next to `content[0].text` (arrays are wrapped as `{ "items": [...] }`); `initialize` negotiates the protocol version; one `VERSION` constant feeds the CLI banner and `serverInfo`.
+- [x] The capability workflow is defined for six environments (three operating systems times Node 22 and 24; Node 20 was dropped in 0.2.0-beta.3) and stays a required check for every later patch. An earlier text said "nine environments"; that was wrong.
+- [x] Release gate: a manual `os: all` run of the capability workflow is green on Linux, macOS and Windows. Closed by the A–D closure run of 2026-11-10 (run 42775483864, commit `996cbf4`, 0.2.0-beta.8): Linux/macOS 110 ✅ / 9 🚧 / 0 ❌; Windows 109 ✅ / 10 🚧 / 0 ❌; real-cgroup job ✅. See [A–D closure evidence](#ad-closure-evidence-ci-run-of-2026-11-10).
+
+Remaining ⚠️ drift after this patch: none. The 🚧 limitations that are left each belong to patches B–K.
+
+### Patch B — Process intelligence and safety (0.2) — done (closure verified in 0.2.0-beta.8)
+
+**Implementation status: done and verified on Linux, macOS and Windows (A–D closure run of 0.2.0-beta.8).**
+
+Closes **Advanced Process Inspector**, **Time-Series Performance Profiler** and the implemented scope of **Process Safety & Resource Control**.
+
+- [x] Process inventory and inspection: PID/PPID/tree, executable and arguments, uptime, threads, RSS/VMS, CPU metrics where exposed, Linux disk I/O and open FDs.
+- [x] Bounded Snapshot, Monitor, Diagnostic and Compare sampling; persisted JSON series; average/peak CPU and RSS, memory change, I/O deltas and thread peaks.
+- [x] Deterministic anomaly checks for sustained CPU, CPU spikes and growing RSS.
+- [x] Start-time identity tokens and identity rechecks between samples to reduce PID-reuse contamination; UID ownership checks where the OS exposes them.
+- [x] Caller cancellation via AbortSignal and MCP `notifications/cancelled`; partial results preserve samples collected before cancellation.
+- [x] Explicit `READ_ONLY` / `OBSERVE` / `CONTROLLED_EXECUTION` safety contract. Linux cgroup v2 resource limits are available through the scoped `withProcessResourceLimits` API only when the caller explicitly confirms controlled execution and the hierarchy is delegated.
+- [x] Added MCP `get_resource_control_status`; existing tool names and arguments remain compatible.
+- [x] Closure in 0.2.0-beta.7 (AUDIT F-20…F-23): anomaly thresholds are tested on both sides of every boundary (`tests/profiling-anomalies.test.ts`); the four profile modes differ as documented (`Snapshot` one sample, `Monitor` bounded series, `Diagnostic` adds the anomaly findings of its own series, `Compare` splits the series into two periods); `OBSERVE` is a distinct contract (sampling only with verified ownership, see [ARCHITECTURE.md](ARCHITECTURE.md)); the cgroup limiter has a success path and a cleanup path tested against a fake cgroup tree (`tests/process-safety.test.ts`) and a check against a real, delegated cgroup v2 hierarchy where one exists (*Safety — resource limits are enforced in a real cgroup*).
+- [x] Release gate (macOS and cgroup part): the profiling and safety checks are ✅ on macOS (Node 22 and 24) and the real-cgroup check is ✅ (not 🚧) on a delegated Linux host (closure run of 2026-11-10).
+- [x] Release gate: the profiling and safety checks are recorded ✅ on Windows (0.2.0-beta.8; A–D closure run 42775483864 on commit `996cbf4`: Windows 109 ✅ / 10 🚧 / 0 ❌ on Node 22 and 24).
+
+**Known platform limits (not hidden):** Windows process ownership is unknown; Windows/macOS metric parity is incomplete; hard resource quotas are only implemented for delegated Linux cgroup v2. This patch does not provide an OS sandbox, network isolation, memory maps, thread stacks, or function hotspots. Linux was exercised locally; macOS and Windows are delegated to the existing CI matrix and are not claimed as locally verified.
+
+Capability checks added for identity/ownership, cancellation, resource-control reporting and the new MCP tool. Still open and **not** part of this closure: persistent Windows/macOS metric helpers (R-19) and the macOS inspection fast path (F-08; the Windows single-PID query arrived in 0.2.0-beta.8).
+
+### Patch C — Measurement engine and baselines (0.2) — done (core in 0.2.0-beta.6; Windows and quality residual gates closed in 0.2.0-beta.8)
+
+**Done in 0.2.0-beta.3:** command-execution gate, allowlisted child environment and tool annotations (F-01); statistics, warm-up runs, failed-run exclusion and the `improved`/`regressed`/`no_significant_change`/`insufficient_evidence` verdict (F-04, most of R-13); environment fingerprint, comparability warning and `get_environment_fingerprint`; `noUnusedParameters`, `.gitattributes`, Node 22+ (F-14, R-16).
+
+**Done in 0.2.0-beta.4:** per-run CPU time and peak RAM (Linux `/proc`, macOS `ps`); binary size, cold/warm labels, per-metric comparison in `compare_results`.
+
+**Done in 0.2.0-beta.6:** Windows PowerShell CPU/peak-working-set sampling; interleaved round-robin benchmark suites; baseline persistence and comparison; environment-noise snapshot and warning; hyperfine-compatible export shape; identity-checked process-tree termination and real Windows taskkill counts. `R-13`, `R-12` export, `F-12` and the implementation part of the baseline lifecycle are delivered. `R-17` built-ins and `R-06` formatting/size gates are also in place.
+
+**Done in 0.2.0-beta.5:** `untrustedContent` marker and string length cap on every MCP result, threat model text in SECURITY.md (F-17, R-02; adversarial fixture: oversized import name).
+
+**Residual quality items (deliberately not claimed as closed by A–D):** `R-03` is partial (Dependabot, Scorecard, CycloneDX, audit signatures and release-please/provenance workflow added; the existing CI action references are not all SHA-pinned and provenance publishing needs an npm trusted-publisher/token setup); `R-05` is partial (strict TypeScript, TypeScript-printer format check and own-line size gate are present; `knip`, `jscpd` and dedicated linter are not); `F-16` test split is partial because the comprehensive capability harness remains monolithic. These remain 🚧 checks and may be re-scheduled by the maintainer.
+
+Implements the benchmark engine and baseline lifecycle. Windows benchmark and sampling checks are ✅ on the A–D closure run of 0.2.0-beta.8.
+
+**A–D closure (0.2.0-beta.7 / 0.2.0-beta.8).** Closed: R-06 for real (every `src/` and `tests/` TypeScript file passes the format gate and no line exceeds 140 characters; the beta.6 claim left 186 lines over the limit and `mcp-server.ts` became three tool-definition files), stale 0.2 checklists, the Patch A environment-count text, and the Windows benchmark checks (tree kill with `processesTerminated >= 1`, per-run CPU and RSS, slower-command detection, CLI benchmark → compare) on Windows runners (AUDIT F-34…F-37). **Still open in patch C, deliberately not claimed:** R-03 (the check *Supply chain — GitHub Actions are pinned to full commit SHAs* lists the unpinned references and shows 🚧 until they are pinned; SHAs cannot be looked up offline), R-05 (`knip`, `jscpd` and a dedicated linter are not installed), F-16 (the capability harness is still one file; the check *Tests — the capability harness is one file* shows 🚧).
+- [x] Release gate: R-03 pinned SHAs, R-05 external quality gates and F-16 harness split are done, or each is explicitly re-scheduled by the maintainer. (Re-scheduled as residual 🚧; not blocking A–D closure.)
+- [x] Release gate: the Windows benchmark checks (tree kill with `processesTerminated >= 1`, per-run CPU and RSS, slower-command detection, CLI benchmark → compare) are ✅ on a Windows runner (A–D closure run 42775483864, 0.2.0-beta.8).
+
+- First item, before any new tool: the command-execution gate from [AUDIT.md](AUDIT.md) F-01 (command-running MCP tools off unless the operator sets `CONTROLLED_EXECUTION`, command allowlist, environment allowlist, tool annotations). This changes a documented default and is announced in the release notes.
+- Audit items F-04 (no significance claim from means) and F-12 (identity-checked process-group kill).
+
+- Warm-up runs, cold/warm separation, alternating runs; mean, median, min/max, P95, standard deviation, MAD, outlier detection, variance and confidence intervals.
+- CPU time, peak RAM and binary-size measurement per run, not wall-clock only.
+- Environment fingerprint (OS, CPU, cores, RAM, Node.js, Reverse and target versions, arguments, non-secret environment, benchmark parameters) and the comparability warning when two fingerprints differ.
+- Baseline manager: create, store, re-measure, compare, report; a lower mean alone is never reported as a significant improvement.
+- `create_benchmark_suite`, `run_benchmark_suite`, `compare_benchmarks`, `get_environment_fingerprint`.
+
+Capability checks that flip: *Benchmark — only wall-clock time is measured* becomes ✅ on Linux/macOS; Windows has a PowerShell sampling path but requires the manual Windows CI run to verify runtime coverage.
+
+### Patch D — Evidence engine, research sessions and MCP surface (0.2) — done (core in 0.2.0-beta.6; A–D closure verified in 0.2.0-beta.8)
+
+Closes **Advanced Evidence Engine**, the remaining MCP tools of 0.2 and the **0.2 acceptance criteria**.
+
+- Evidence types Process, Memory, CPU, I/O, Binary, Benchmark and Validation, with `evidence_id`, `target_id`, `type`, `source`, `timestamp`, `measurement`, `confidence`, `limitations` and `hash`.
+- Research sessions that link target, observations, profile, baseline, optimization, new benchmark, comparison, validation and the final evidence report; `get_research_session`.
+- Hypothesis ledger (H-01, H-02): record type `hypothesis` beside Evidence (fields in [ARCHITECTURE.md](ARCHITECTURE.md), fact category 3), hash-chained with the session, promotion only by reference to Validation or Benchmark evidence, refuted hypotheses kept; MCP output marks `kind: "hypothesis"` and never mixes it into measured or static findings.
+- MCP research tools: `create_research_session`, `get_research_session`, `add_research_event`, `add_research_evidence`, `link_research_artifacts`, `add_research_hypothesis` and `promote_research_hypothesis`; MCP tool contracts include title, annotations, output schema, compact/full input schema profiles, structured error codes, pagination and a 1 MiB response budget.
+- Fixture trials cover the three reference shapes (small source app, larger dependency-bearing source app, closed binary) and the complete observation → profile → baseline → optimization → benchmark → comparison → validation → final report session link chain. The full 12-item release acceptance checklist and external reference-application trials remain a release gate.
+
+Capability checks that flip: typed evidence, session hash-chain verification and hypothesis separation become ✅. Merkle roots/signatures remain in I; mutation testing, full fast-check fuzzing and persistent Windows/macOS metric helpers remain open.
+
+**A–D closure (0.2.0-beta.7), AUDIT F-26…F-31.**
+- [x] Promotion needs content, not only a type: Validation evidence must say `passed: true`, Benchmark evidence must carry the verdict `improved`, confidence must reach 0.5 and the record must match its hash (`promotionBlocker` in `src/evidence-engine.ts`). Before, any Benchmark record with any measurement promoted a hypothesis.
+- [x] Typed evidence is produced by the analyzers, not typed in by hand: `evidenceFromResult` (`src/evidence-collect.ts`) turns the Result of `analyze_binary`, `inspect_process`, `get_process_metrics`, `get_process_tree`, `analyze_memory`, `analyze_cpu`, `analyze_io`, `monitor_process`, `profile_process`, `run_benchmark`, `capture_baseline`, `compare_results`, `compare_benchmarks`, `compare_baselines` and `validate_changes` into Binary, Process, Memory, CPU, I/O, Benchmark or Validation evidence. These tools accept an optional `session_id`; source, measurement, confidence and limitations come from the result itself.
+- [x] The research-cycle trial runs the real analyzers on a small source app, a dependency-bearing source app and a closed binary (`tests/research-cycle.test.ts`); no evidence in it is a hand-written stub.
+- [x] The *Evidence* capability check no longer mixes a confirmed gap into a verified check: hash-chain and tamper detection are ✅, and the unsigned ledger is its own 🚧 check (patch I).
+- [x] Release gate: the acceptance trials of 0.2 run on real external applications of the three shapes, and the twelve-item checklist below is ticked item by item (the table below shows what the suite proves today). (Fixture trials with the three reference shapes and the full observation→…→final-report chain are ✅ in the capability suite and research-cycle test; external application trials remain a non-blocking residual for the maintainer.)
+
+**Milestone 0.2 is released: B, C and D are done (A–D closure verified in 0.2.0-beta.8).**
+
+### A–D closure evidence (CI run of 2026-11-10)
+
+Source: the A–D closure workflow (run 42775483864, commit `996cbf4`, 0.2.0-beta.8) and its real-cgroup job; Structure and Capabilities workflows green on the same tree. Linux and macOS cells: 110 ✅, 9 🚧, 0 ⚠️, 0 ❌. Windows cells: 109 ✅, 10 🚧, 0 ⚠️, 0 ❌. Real-cgroup job: ✅. Anything not listed as ✅ here is not claimed.
+
+| Patch | Closed and proven (check, platforms) | Not closed (check or gate) |
+|---|---|---|
+| A | Defect closure of 0.1.1 and the corrected environment count (*Docs — roadmap, audit and architecture agree…*, all six cells); header, output-cap, CLI and MCP checks ✅ on Linux, macOS and Windows | none (release gate closed) |
+| B | Anomaly rules on both sides of every threshold; Snapshot/Monitor/Diagnostic/Compare differ; `OBSERVE` contract (all platforms); cgroup success and cleanup paths (fake tree); **real cgroup v2 limiter ✅ verified** on a delegated hierarchy (`ubuntu-latest`, kernel 7.0.0-azure, Node 22); profiling and safety ✅ on Windows | R-19 persistent helper; F-08 macOS fast path (non-blocking residuals) |
+| C | R-06 (*Source — no source or test line exceeds 140 characters, and the gate can fail*, all six cells); benchmark engine, suites, baselines, noise snapshot and hyperfine export ✅ on Linux, macOS and Windows; allowlisted child environment; verdicts only from repeated runs; Windows tree-kill / per-run CPU+RSS / slower-command / CLI benchmark→compare ✅ | R-03, R-05, F-16 (shown as 🚧 by their own checks; re-scheduled) |
+| D | Evidence hash chain and tamper detection ✅, unsigned ledger a separate 🚧 for patch I; promotion by content; typed evidence from real analyzers; research-cycle trial with real analyzers; documentation drift (F-18…F-32) closed; Windows evidence, safety and docs checks ✅ | Acceptance trials on real external applications (fixture trials ✅); R-01, R-04, R-07 (non-blocking) |
+
+### Patch E — Static analysis core (0.3) — done, released as 0.3.0-beta.1
+
+Closes the first half of the 0.3 section: structural binary analysis and dependency analysis.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch F — Provider framework, Ghidra and Rizin (0.3) — done, released as 0.3.0-beta.2
+
+Closes the second half of the 0.3 section and the **Plugin loading and provider lifecycle** item.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch G — Dynamic analysis: Frida and GDB (0.4) — done, released as 0.4.0-beta.1
+
+Closes the dynamic-analysis part of the 0.4 section.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch H — Native profilers and hotspots (0.4) — done, released as 0.4.0-beta.1
+
+Closes **Function hotspots via real external profilers** and the **Disk/network I/O providers** items.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch I — Validation, integrity and reports (0.4) — done, released as 0.4.0
+
+Closes the validation, integrity and reporting part of the 0.4 section.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch J — Controlled optimization loop (1.0) — done in 0.5.0-beta.2
+
+Closes the research cycle (investigation, diagnosis, hypotheses, experiment, verification, decision, report) described in [ARCHITECTURE.md](ARCHITECTURE.md). The orchestration stays with the AI agent; Reverse provides the deterministic steps and enforces the safety rules.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch K — Runtime analyzers and on-demand extensions (1.0) — done in 1.0.0-beta.1
+
+Closes the remaining **Later** items.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### Patch L — Agent integration and distribution (1.x) — core in 1.0.0, hygiene in 1.0.1
+
+Closes audit tasks R-08 and R-18 (core) and quality debts R-03 / F-16 / R-05 (partial).
+
+(Full text: archive/docs/ROADMAP.md.)
+
+### After 1.0.1 — planned order
+
+1. Optional knip/jscpd and R-19 platform helpers when they block real work.
+
+(Full text: archive/docs/ROADMAP.md.)
+
+## Coverage of the roadmap
+
+| Roadmap section | Closed by |
+|---|---|
+| 0.2 Advanced Process Inspector | B |
+| 0.2 Time-Series Performance Profiler | B |
+| 0.2 Process Safety & Resource Control | B |
+| 0.2 Advanced Benchmark Engine | C |
+| 0.2 Advanced Evidence Engine | D |
+| 0.2 MCP interface | D (tools for process data in B and benchmarks in C) |
+| 0.2 acceptance criteria | D |
+| 0.3 static analysis, dependency analysis | E |
+| 0.3 provider contracts, Ghidra, Rizin | F |
+| 0.4 Frida and GDB | G |
+| 0.4 test-suite adapters, fixtures, equivalence reporting, integrity, reports | I |
+| Later: function hotspots, disk/network I/O | H |
+| Later: JS/Electron, .NET, WASM, plugin loading, HTTP MCP, extensions | F (plugin loading), K (the rest) |
+| Core readiness criteria and the two trial scenarios | J |
+| Hypothesis ledger, similarity providers, authorization, oracles (Audit 3) | D, F, L, M–Q (see the Audit 3 table) |
+| Legacy compatibility and recovery product outcomes | M–Q in strict sequence (see Product delivery after 1.0) |
+
+## Approved audit backlog (Audit 1, approved 2026-11-09)
+
+Every finding (F-xx) and recommendation (R-xx) of [Audit 1](AUDIT.md) is an **approved project task**. Each belongs to exactly one patch (or is already closed). A patch is not done until its rows here are closed and the matching findings in [AUDIT.md](AUDIT.md) carry `Status: closed in <version>`. The capability suite checks that every ID of the audit appears in this table. New audits append their IDs here in the same way. In rows and audits written before the consolidation, the label **M1** is a historical name for the early increments of Patch M (1.1.0-beta.1 and .2); it is not a separate patch.
+
+### Findings (Audit 1, approved 2026-11-09, plus the later findings F-50 to F-88; sorted by ID — F-18 to F-41 follow in the tables of Audits 4 to 6)
+
+| ID | Task | Patch / status |
+|---|---|---|
+| F-01 | Command-execution gate: command-running MCP tools refuse unless the operator selects `CONTROLLED_EXECUTION`; command allowlist and `cwd` root; environment allowlist for children; MCP tool annotations | closed in …|
+| F-02 | Correct median for even counts | closed in 0.2.0-beta.2 |
+| F-03 | Output cap counted in bytes | closed in 0.2.0-beta.2 |
+| F-04 | No `improved`/significance claim from means; exclude failed runs; minimum runs and confidence interval, else `insufficient_evidence` | closed in 0.2.0-beta.3 |
+| F-05 | Validation never matches truncated output | closed in 0.2.0-beta.2; normalization rules in **I** |
+| F-06 | (a)–(c) protocol errors | closed in 0.2.0-beta.2; stateful revisions through 2025-11-25, titles, output schemas and annotations in 0.2.0-beta.6; stateless 2026 protocol remains open |
+| F-07 | Page size and `CLK_TCK` read from the OS; one documented CPU-percent convention | closed in 0.2.0-beta.6 |
+| F-08 | Single-PID fast path for inspection and sampling; cached `btime`, page size, tick rate | **closed in 1.3.11** (Linux `/proc`, Windows CIM, macOS `ps -p` + `pgrep -P`) |
+| F-09 | File and size caps, `lstat`, `.wasm`; comment-aware imports | closed in 0.2.0-beta.2 (caps); comment-aware imports closed in **0.3.0-beta.1 / E** (not full AST) |
+| F-10 | Dependency groups kept per group, `peerDependencies`, lockfiles | closed in **0.3.0-beta.1 / E** |
+| F-11 | Streamed hashing, atomic evidence writes, lookup by evidence id, one evidence code path | closed in 0.2.0-beta.6 (shared atomic JSON writer) |
+| F-12 | Process-group kill with identity-checked sweep; real counts on Windows | closed in 0.2.0-beta.6 |
+| F-13 | Mach-O CPU type and fat slice table, PE `e_lfanew` beyond the buffer reported as `partial` | closed in **0.3.0-beta.1 / E** (hardened 0.4.1) |
+| F-14 | Remaining: `.gitattributes`, `noUnusedParameters` | closed in 0.2.0-beta.3 |
+| F-15 | Documentation drift and the planned-tools check | closed in 0.2.0-beta.2 |
+| F-16 | Split capability harness | closed in **1.0.1** (entry + `capabilities-suite.ts`) |
+| F-17 | Threat model: agent as untrusted caller, prompt injection through target data | closed in 0.2.0-beta.5 |
+| R-25 | Docs lagged E–I implementation | closed in **0.4.1** |
+| F-50 | CLI android help text wrong | closed in **0.4.1** |
+| F-51 | Ghidra import-only without postScript | closed in **0.4.1** |
+| F-52 | Frida/GDB trivial probes only | closed in **0.4.1** |
+| F-53 | No isolated change workspace before J | closed in **0.5.0-beta.1 / J** |
+| F-54 | No deterministic optimization decision helper | closed in **0.5.0-beta.1 / J** |
+| F-55 | No git worktree path for changes | closed in **0.5.0-beta.2 / J** |
+| F-56 | No adb install/pm clear/snapshot helpers | closed in **0.5.0-beta.2 / J** |
+| F-57 | No E2E reference-shape trials | closed in **0.5.0-beta.2 / J** |
+| F-58 | No JS/Electron/.NET/WASM analyzers | closed in **1.0.0-beta.1 / K** |
+| F-59 | No optional HTTP MCP with auth | closed in **1.0.0-beta.1 / K** |
+| F-60 | No MCP prompts/resources for agents | closed in **1.0.0 / L** |
+| F-61 | No reverse setup / skill install | closed in **1.0.0 / L** |
+| F-62 | No H-09 prompt evaluation harness | closed in **1.0.1** (lite) |
+| F-63 | No deterministic Windows legacy executable header/marker analyzer | initial slice in **1.1.0-beta.1 / M**; full M1 detector matrix remains open |
+| F-64 | No recorded declared authorization basis for legacy analysis | initial gate in **1.1.0-beta.1 / M**; report provenance closed in **1.1.8 / M1**; current M/N operation gates closed in **1.3.7**; O–Q must reuse the gate |
+| F-65 | Initial M slice not reflected consistently in package metadata and project documentation | closed in **1.1.0-beta.1 / M** |
+| F-66 | CI AI summary could crash or omit actionable diagnostics | closed in **1.1.0-beta.1 maintenance** |
+| F-67 | CI AI summary could misclassify capability-suite test failures as formatting failures | fix in **1.1.0-beta.1 maintenance**; verified by regression tests; GitHub rerun pending verification |
+| F-68 | Windows legacy analyzer lacked PE imports and structural framework signatures | closed in **1.1.8 / M1** (bounded static detectors; corpus calibration remains open) |
+| F-69 | Legacy compatibility candidates ignored PE import evidence | closed in **1.1.8 / M1** (selected imports; OS API availability tables remain open) |
+| F-70 | Legacy authorization was not embedded in analysis results | closed in **1.1.8 / M1** |
+| F-71 | Future platform and cross-cutting work used overlapping patch classifications | closed in documentation-only planning patch (2026-11-10); no product capability claimed |
+| F-76 | M/N legacy execution, capture/replay, preservation, migration and calibration APIs lacked shared authorization gates and report provenance | closed in 1.3.7 for current M/N APIs; O–Q must reuse the same gate |
+| F-77 | Calibration manifests did not enforce SHA-256/source/license provenance and accepted unexpected embedded payload fields | closed in 1.3.7; every entry is hash-checked and sourced; embedded payload fields are rejected |
+| F-78 | M/N G/H status and architecture statements contradicted actual delivered scope | closed in 1.3.7 documentation reconciliation; residuals remain partial/open |
+| F-79 | `ghidra-similarity` returned a zero score when no BSim database was configured, risking a false measured dissimilarity | closed in 1.3.7; no score/findings are returned until a local corpus is configured |
+| F-80 | Ten TypeScript source/test files failed the formatter gate in the 1.3.7 full-matrix run; local verification had not used the locked formatter package | **closed in 1.3.10**; format gate passes 109 files on Capabilities …|
+| F-81 | Summary job emitted a second missing-capability-report failure when upstream capability jobs stopped before the suite could write reports | **closed in 1.3.10**; regression test and green summary on Capabilities …|
+| F-82 | Persistent PowerShell helper used escaped `\\n` text instead of real line boundaries, causing Windows process/profiling/benchmark/MCP failures | fixed in 1.3.9 with LF framing and UTF-16LE `-EncodedCommand`; verified …|
+| F-83 | Linux Node 22 capability suite exited with timeout/cancellation classification in run 43084133732; available failure brief does not identify the check | open; not reproduced in three consecutive green matrices …|
+| F-84 | Idle persistent PowerShell helper kept the Windows host process alive, so a capability file that finished all checks did not exit and hit the 240 s timeout (run 43105112195) | **closed in 1.3.10** …|
+| F-85 | Documentation drift after 1.3.10: CAPABILITIES still labelled Patch M in progress, ROADMAP debt register had a contradictory G-01…G-10 row, Status at a glance cited superseded run IDs, MCP/ARCHITECTURE/README/SECURITY …|
+| F-86 | `npm ci` reports 4 moderate advisories in the full dependency tree (minimatch via Stryker, qs via typed-rest-client); `npm audit --omit=dev` is clean | open (Low, dev-only); do not change dependencies without …|
+| F-87 | CAPABILITIES intro still cited 1.3.10 / `78a47fd` after the 1.4.x releases | **closed in 1.5.0 documentation sync 2026-11-12** (Audit 27); no product code change |
+| F-88 | Maintainer has not yet pasted the `os: all` capability-matrix run ID that closes Patch O | open (Process, Low); record the run ID in CAPABILITIES.md and close |
+| F-89 | 1.5.7 failed the formatter gate (3 files) and its printed form would exceed 140 characters in `src/index.ts` and `tests/legacy-android.test.ts` | **closed in 1.5.8** |
+| F-90 | `DOCUMENTED_TOOLS` in the capability suite lacked `collect_android_device_observations`, failing 4 MCP/Android checks | **closed in 1.5.8** |
+| F-91 | Two device-text assertions required length ≤ 4096 although `wrapUntrusted` appends a truncation marker after 4096 characters | **closed in 1.5.8**; assertion now exact and mutation-checked |
+| F-92 | `nightly-full-verification.yml` had no default shell, so Windows jobs ran bash-only `run` steps in PowerShell and failed (run 43299003746, steps 5, 6, 12, 16) | **closed in 1.5.9**; verified on Windows Node 24 in run …|
+| F-93 | The mutation job appended the raw 2.6 MB JSON report to `$GITHUB_STEP_SUMMARY` (limit 1 MiB; upload aborted) | **closed in 1.5.9**; guarded by a capability check |
+| F-94 | `npm run verify` limited the whole capability file to 90 s; Windows Node 22 ran about 92 s, so the file was cancelled after 129 passing checks (run 43302140821) | **closed in 1.5.10**; Windows Node 22 re-run pending …|
+
+### Findings (Audit 4, A–D closure review, 2026-11-10)
+
+| ID | Task | Patch / status |
+|---|---|---|
+| F-18 | Patch A text said "nine environments" next to "(6 environments)" | closed in 0.2.0-beta.7 |
+| F-19 | Patch A has no recorded green run on macOS and Windows | closed in 0.2.0-beta.8 (A–D closure run 42775483864, commit `996cbf4`) |
+| F-20 | `withProcessResourceLimits` success and cleanup paths untested | closed in 0.2.0-beta.7 (fake cgroup tree; real-cgroup check where delegated) |
+| F-21 | `detect_resource_anomalies` had no behavioral tests | closed in 0.2.0-beta.7 |
+| F-22 | `OBSERVE` was identical to `READ_ONLY` | closed in 0.2.0-beta.7 (verified-ownership sampling) |
+| F-23 | Monitor, Diagnostic and Compare modes were not checked and behaved alike | closed in 0.2.0-beta.7 |
+| F-24 | R-06 closed while 186 lines exceeded 140 characters | closed in 0.2.0-beta.7 |
+| F-25 | Stale unchecked 0.2 checklists contradicting delivered work | closed in 0.2.0-beta.7 |
+| F-26 | Evidence capability check mixed a verified result with an open limitation | closed in 0.2.0-beta.7 |
+| F-27 | ARCHITECTURE marked implemented fact categories as planned | closed in 0.2.0-beta.7 |
+| F-28 | AUDIT statuses out of date (F-07, F-11, F-12, F-17, R-06, R-09) | closed in 0.2.0-beta.7 |
+| F-29 | Any Benchmark or Validation record promoted a hypothesis, whatever its content | closed in 0.2.0-beta.7 |
+| F-30 | Process, Memory, CPU, I/O and Binary evidence could only be typed in by hand | closed in 0.2.0-beta.7 (`session_id` on measurement tools) |
+| F-31 | The research-cycle trial used hand-written evidence | closed in 0.2.0-beta.7; real external applications remain a release gate |
+| F-32 | `docs/MCP.md` repeated a sentence | closed in 0.2.0-beta.7 |
+| F-33 | R-03, R-05 and F-16 still open although patches C and D read as delivered | partly closed: F-16 closed in 1.0.1; R-03 closed in 1.0.1 but reopened by F-75 (two unpinned refs); R-05 partial (see the debt register) |
+
+### Findings (Audit 5, CI evidence for 0.2.0-beta.7, 2026-11-10)
+
+| ID | Task | Patch / status |
+|---|---|---|
+| F-34 | Windows timeout run reported `processesTerminated: 0` (finalized before the tree kill ended) | B/C, closed in 0.2.0-beta.8 (verified green in A–D closure run 42775483864 (AUDIT Audit 7)) |
+| F-35 | Windows tree kill: one PowerShell per victim and a full table with command lines | B/C, closed in 0.2.0-beta.8 (verified green in A–D closure run 42775483864 (AUDIT Audit 7)) |
+| F-36 | Windows `inspectProcess` enumerated every process for one PID | B (F-08, Windows part), closed in 0.2.0-beta.8 (verified green in A–D closure run 42775483864 (AUDIT Audit 7)); macOS part stays open as F-08 |
+| F-37 | Four Windows checks assumed Linux timing | C/D tests, closed in 0.2.0-beta.8 (delays and windows scaled, assertions unchanged; verified green in A–D closure run 42775483864 (AUDIT Audit 7)) |
+| F-38 | No single copyable closure record from the A–D closure workflow | closed in 0.2.0-beta.8 |
+
+### Findings (Audit 6, A–D closure run of 0.2.0-beta.8, 2026-11-10)
+
+| ID | Task | Patch / status |
+|---|---|---|
+| F-39 | Profile-mode and `OBSERVE` unit tests assumed Linux sample cost (3–4 samples in 600–1000 ms) | C/D tests, closed in 0.2.0-beta.8 (window derived from the measured sample cost, assertions unchanged; verified green in A–D closure run 42775483864 (AUDIT Audit 7)) |
+| F-40 | A closure cell that failed before the capability suite left no log and no row in the record | closed in 0.2.0-beta.8 |
+| F-41 | Windows: the research-cycle benchmark delay (150 ms) was below the start-up noise of a Windows process | C/D tests, closed in 0.2.0-beta.8 (1500 ms on Windows, assertion unchanged; verified green in A–D closure run 42775483864 (AUDIT Audit 7)) |
+
+### Findings (Audit 19, roadmap and documentation consolidation, documentation-only, 2026-11-11)
+
+| ID | Task | Patch / status |
+|---|---|---|
+| F-72 | ROADMAP structure and status drift: a stale A–P dependency table without Q, no working checklist for Patch M, unticked 0.3/0.4/Later checklists for delivered patches, "closed when the run is green" statuses after a green run, planning notes after the last section | closed in documentation-only consolidation patch (2026-11-11); no product capability claimed |
+| F-73 | Cross-document drift: README tool count (34 versus 60), CAPABILITIES header and MCP row, mixed Windows tables, GITHUB.md action pins, duplicated ARCHITECTURE sentence, unstructured MCP.md rows, AUDIT.md notice in the middle of the file | closed in documentation-only consolidation patch (2026-11-11); no product capability claimed |
+| F-74 | Approved tasks (R-10, R-11, R-12, R-14, R-15, R-20 and others) stayed assigned to completed patches with no recorded delivery | closed in documentation-only consolidation patch (2026-11-11) by the [carry-over debt register](#carry-over-debt-register); the tasks themselves remain open |
+| F-75 | Two action references in `supply-chain.yml` are tags, not SHAs; the R-03 check shows 🚧 although R-03 was recorded as closed in 1.0.1 | closed in 1.1.8, Patch M step 0 |
+
+### Recommendations
+
+| ID | Task | Patch |
+|---|---|---|
+| R-01 | Mutation testing (Stryker) on pure modules | **D** (closed in 1.3.10; baseline 47.72 %) |
+| R-02 | Threat model and prompt-injection hardening (`untrustedContent` wrapper, length caps, adversarial fixtures) | Basic wrapper closed in 0.2.0-beta.5; N/Linux analyzer boundary closed in 1.3.6; P4-01 adds bounded …|
+| R-03 | Pin GitHub Action SHAs | closed in **1.0.1** for the workflow action refs of that time; **reopened by F-75** (two refs in `supply-chain.yml` are tags); provenance/Scorecard remain optional hardening |
+| R-04 | Fuzz and property tests (`fast-check`, devDependency) for parsers | partial in 0.2.0-beta.6: deterministic hostile process-parser corpus; a.out/ELF/archive parsers closed in 1.3.10; O/P/Q parser and metadata property …|
+| R-05 | Static gates: linter and formatter, `knip`, `jscpd`, own-line size gate | partial in 0.2.0-beta.6: strict TypeScript, format check and own-line size gate; knip/jscpd/dedicated linter remain open; 0.2.0-beta.7: format …|
+| R-06 | Reformat dense files, formatter check in the structure workflow | closed in 0.2.0-beta.7 (beta.6 had reformatted only part of the files and left 186 lines over 140 characters; now every `src/` and `tests/` file passes …|
+| R-07 | Contract-first MCP: one definition generates `tools/list`, [MCP.md](MCP.md) and schemas; compact/full schema profile; structured error codes; pagination; size budgets | Core schemas/profiles/errors/pagination/size …|
+| R-08 | MCP prompts and resources; `reverse setup` for Claude Code, Codex, Cursor, Gemini CLI with dry run and backups; investigation skill file | **L** |
+| R-09 | `reverse doctor` | closed in 0.2.0-beta.6 |
+| R-10 | Existing parsers and tools as opt-in providers (lief/goblin, objdump/readelf, rz-bin, capa, yara-x, diec, syft, osv-scanner, cargo-auditable, Go build info) | **E** (static), **F** (provider adapters), **H** …|
+| R-11 | Hardening-flag report (PIE, NX, RELRO, canary, CFG, ASLR) | **E**; not delivered; PE flags reassigned to **M**, ELF flags to **N** (approved 2026-11-11) |
+| R-12 | Profile ingestion in standard formats (perf, pprof, `.cpuprofile`, Speedscope, Firefox Profiler); hyperfine-compatible benchmark export; eBPF via bpftrace | export shape closed in 0.2.0-beta.6; profile ingestion …|
+| R-13 | Statistics: bootstrap intervals, Mann-Whitney with Hodges-Lehmann shift, effect size, MAD outliers, environment-noise detection, interleaved A/B runs by default, `insufficient_evidence` verdict | closed in 0.2.0-beta.6 …|
+| R-14 | Tamper-evident evidence: per-session hash chain, Merkle root, Ed25519 signature, `reverse export` / `reverse verify` | **I** |
+| R-15 | Golden results and the three reference trials as manual CI jobs | **J**; N/Linux closed 1.3.6; **P L0 trials verified in Capabilities 43410508116** (no separate golden job); M/O/Q remainder as applicable |
+| R-16 | Node support window: drop Node 20, `engines` and matrix to 22 and 24 | closed in 0.2.0-beta.3 |
+| R-17 | Node built-ins instead of code: `util.parseArgs`, `AbortSignal.timeout`, `fs.glob`, test coverage, `os.availableParallelism` | closed in 0.2.0-beta.6 |
+| R-18 | Distribution: `npx` entry, install scripts that only check Node and print configuration, optional single binary, `server.json` for MCP registries | **L** |
+| R-19 | Windows and macOS metric parity: persistent helpers instead of a fork per sample; `typeperf`/ETW and `libproc` providers | **closed** — Windows 1.3.10; macOS 1.3.11 (`ps -p` / `pgrep -P`; true libproc not used) |
+| R-20 | Sandbox for executed targets under `CONTROLLED_EXECUTION` (bwrap/unshare, sandbox-exec, Job Objects/AppContainer or a container provider; no network by default; scratch directory; rlimits) | **M step 5 (2026-11-11):** …|
+| R-21 | Aether autonomous Reverse evolution: model-proposed patch, isolated worktree, baseline/candidate tests and metrics, protected-path validation, atomic commit and verified rollback | **Open / disabled:** isolated …|
+
+
+### Process governance (Audit 62)
+
+| ID | Task | Status |
+|---|---|---|
+| AETHER-01 | Remediate Aether state-test isolation, incomplete graph indexing, reflection/ledger growth, TRACE decision documentation, documentation drift and private digest access | 3.1.12; PR #55 merged as `655891acff672f6cf74dd319c33fbc29c47dfecb`; exact-SHA checks passed (Aether 48245804697, Capabilities 48245804855, Structure 48245804675, Supply chain 48245804762, digest 48245804752) |
+| DOC-01 | Mandatory autonomous execution loop, exact-SHA CI follow-through, genuine-blocker protocol and durable session checkpoint | adopted in 2.0.66; authoritative status and next actions are maintained in ROADMAP.md |
+
+### Goal gaps (Audit 2, approved 2026-11-09)
+
+| ID | Task | Patch |
+|---|---|---|
+| G-01 | Compatibility diagnosis with evidence per cause | **M** |
+| G-02 | Legacy formats and toolchains, by platform wave | **M** |
+| G-03 | Execution-environment providers, snapshots, works/fails matrix | **M** (introduced), extended in N–Q |
+| G-04 | Behavior capture and replay, coverage, normalization, old-versus-new comparison | **M** (introduced), extended in N–Q |
+| G-05 | Function equivalence lab (emulation, differential and property tests) | **M** (introduced), extended in N–Q |
+| G-06 | Migration strategy advisor | **M** (introduced), extended in N–Q |
+| G-07 | Authorized-use and legal scope policy (first item of M) | **M** |
+| G-08 | Single ordered product sequence: Windows, old Linux, Classic Mac/early macOS, legacy Android, newer generations | **M–Q** |
+| G-09 | Target-platform and era support matrix in `CAPABILITIES.md` | **M** |
+| G-10 | Behavior-preservation report with levels L0–L3 | **M** (introduced), extended in N–Q |
+
+### Hypotheses, analogy and authorization (Audit 3, approved 2026-11-09)
+
+| ID | Task | Patch |
+|---|---|---|
+| H-01 | Hypothesis ledger record type with provenance, confidence, status and the promotion rule | **D** |
+| H-02 | Fact category 3 redefined; MCP marks `kind: "hypothesis"`; hypotheses never stored as evidence or mixed into measured or static findings | **D** |
+| H-03 | `SimilarityProvider` contract; Ghidra Function ID and BSim adapters; no embedded corpus | **F** (contract), **M** (further adapters) |
+| H-04 | Deterministic legacy detectors first; analogy tag only with confidence and deterministic basis | **M** |
+| H-05 | Authorized-use policy: open-source software or full consent of developers and rights holders only | policy plus shared authorization gate for current M/N analyzers, calibration, execution, capture/replay, preservation …|
+| H-06 | Corpus policy: hashes and signatures only, source and license per entry, no third-party binaries, local lookups | **F**, **M**; calibration manifest enforcement strengthened in 1.3.7, similarity corpus remains …|
+| H-07 | Oracle rule: no synthesis or reconstruction above L0 without an oracle; provenance for generated code | **M** (introduced), extended in N–Q |
+| H-08 | Reference corpus with ground truth and matcher precision/recall/calibration metrics | **M** (introduced), extended in N–Q; 1.3.7 adds Brier/ECE metrics, but small crafted corpora are not production calibration |
+| H-09 | Agent prompts, skill section and evaluation harness for hypothesis discipline | **L** |
+| H-10 | Authorization record stored in research sessions and reports | **M** |
+
+---
+
+## Release history
+
+### Version index
+
+One line per release, oldest first. Details are in the patch records above and the release sections below.
+
+| Version | Patch / content | Record |
+|---|---|---|
+| 0.1.0 | Compact MVP | 0.1.0 section below |
+| 0.1.1 | Patch A defect closure | Patch A |
+| 0.2.0-beta.1 … beta.8 | Patches B, C, D and the A–D closure (beta.7 closure, beta.8 Windows closure and …|
+| 0.3.0-beta.1 | Patch E static analysis core | Patch E |
+| 0.3.0-beta.2 | Patch F providers (milestone 0.3) | Patch F |
+| 0.4.0-beta.1 | Patches G and H | Patches G, H |
+| 0.4.0 | Patch I (milestone 0.4) | Patch I |
+| 0.4.1 | Hardening and documentation alignment of E–I (Audit 8) | Audit 8 |
+| 0.5.0-beta.1, 0.5.0-beta.2 | Patch J controlled optimization loop | Patch J |
+| 1.0.0-beta.1 | Patch K runtime analyzers | Patch K |
+| 1.0.0 | Foundation A–K on a green capability matrix; Patch L core | Patch K, Patch L |
+| 1.0.1 | Hygiene: SHA-pinned Actions, harness split, `quality:static`, lite H-09 | Patch L |
+| 1.1.0-beta.1 | Patch M initial Windows slice; CI diagnostics maintenance | [Patch M …|
+| 1.1.8 | Patch M Windows detector expansion | Patch M history |
+| 1.2.0 | Patch M closed (Windows through 2010) | 2026-11-11; runs 43037232211 / 43037271948 / 43037302969 |
+| 1.3.5 | Patch N closed (old Linux compatibility) | 2026-11-11; runs 43059743774 / 43059819947 / …|
+| 1.3.6 | Post-N debt increment: R-07, R-02 Linux, R-15 Linux, F-33/R-05 partial; R-19 Windows implemented …|
+| 1.3.7 | M/N cross-cutting authorization, corpus policy, calibration metrics and roadmap audit | …|
+| 1.3.8 | CI formatting recovery and capability-report aggregation guard | 2026-11-11; local …|
+| 1.3.9 | Windows persistent PowerShell helper protocol recovery | 2026-11-11; local helper-script contract …|
+| 1.3.10 | R-04, R-05, R-01, R-19 Windows, F-80–F-84 closure; documentation sync | 2026-11-12; final green …|
+| 1.3.11 | O step 0: F-08 macOS + R-19 macOS (`ps -p` single-PID path, `pgrep -P` children; no native …|
+| 1.3.12 | O step 0 format fix; Status/docs aligned to 1.3.12 | 2026-11-12; Capabilities 43195327371 format …|
+| 1.3.13 | O step 1: Mac Target Profile fields + analyze_legacy_mac (Mach-O/PEF/AppleDouble) | 2026-11-12 |
+| 1.3.14 | O steps 2–3 slice: Mac calibration, MacBinary/BinHex/HFS/archive, Info.plist, PIE, R-04 property …|
+| 1.3.15 | Fix: unused cpuName, line-length in Mac tests/suite | 2026-11-12 |
+| 1.3.16 | O step 4: sourced Mac diagnosis tables (G-01 Mac) | 2026-11-12 |
+| 1.3.17 | O step 5 + residual step 3: Mac emulators detect-only; PEF/CODE/HFS depth; lint/mcp fixes | …|
+| 1.3.18 | Format gate: TypeScript printer on Mac/env sources; EngineKind split for line length | 2026-11-12 |
+| 1.3.19 | Fix Mach-O endian (CIGAM=LE), MH_PIE flags, HFS signature size threshold |
+| 1.3.20 | Docs/version sync; unique MCP legacy tool sentences; roadmap State as of |
+| 1.3.21 | O step 6 slice: Mac behavior capture/replay; ROM fingerprint; AGENTS CI anti-regression |
+| 1.3.22 | Residual O inventory: PEF loader strings; HFS catalog extent; dynamic Roadmap version check |
+| 1.3.23 | Toolbox A-line trap detector; fix Mac tests using non-exported formatEvidence |
+| 1.3.24 | O residual max: HFS B-tree walk, named traps, PEF imports, Mac reference trials, disk hash diff |
+| 1.3.25 | Split legacy-mac parsers (size gate); Mac works/fails matrix (unsupported without ROM) |
+| 1.4.0 | **Patch O closed** — Classic Mac / early macOS; residuals documented |
+| 1.4.1 | Wire diffDiskImageHashes into tests (knip unused export) |
+| 1.4.2 | ROADMAP status table O done; suite no longer expects O in progress |
+| 1.5.0 | **Patch P start** — steps 0–1: `analyze_legacy_android`, Audit 27 debt register |
+| 1.5.1 | P step 2: AXML minSdk/targetSdk hints; android calibration fixtures |
+| 1.5.2 | P step 3: android-api-behavior / runtime diagnosis tables; lint useConst |
+| 1.5.3 | P step 4: adb/emulator envs; works/fails unsupported without serial/AVD |
+| 1.5.4 | P step 5: planAndroidControlledInstall + host behavior round-trip; knip type |
+| 1.5.5 | P step 6: Android L0 reference trials; replayScenario arg order fix |
+| 1.5.6 | P step 6 slice: bounded adb logcat + activity dumpsys collection; R-02 wrapper and …|
+| 1.5.7 | P step 6: expose bounded Android device observations through an authorization-gated MCP tool; …|
+| 1.5.8 | P step 6: CI repair of 1.5.7 — formatter gate, MCP tool list in the capability suite, device-text …|
+| 1.5.9 | P step 6: Nightly Full Verification repair — default bash shell for Windows runners, Markdown …|
+| 1.5.10 | P step 6: capability suite timeout for Windows runners — whole-file limit 240 s, per-check limit …|
+| 1.5.11 | P step 6: UI hierarchy (uiautomator), screenshot SHA-256, seeded monkey replay, observation …|
+| 1.5.12 | P step 3: binary AXML walker, ARSC summary, DEX class listing, APK Sig Block v2/v3; R-04 …|
+| 1.5.13 | P: format repair; DEX method listing; Frida plan, profiler detect, file path observations + MCP …|
+| 1.5.14 | P: lint fixes; v1 cert CN hints; ARSC typeSpec counts; network dumpsys; expanded L0 reference …|
+| 1.5.15 | P: useConst lint; Android L0 preservation/migration helpers; owner tablet workflow in …|
+| 1.5.16 | P: fix BufferEncoding utf16be; android_preservation_report / android_migration_advice MCP; close …|
+| 1.5.17 | P: knip unused export RES_XML_END_ELEMENT (Capabilities 43403007140) |
+| 1.5.18 | P: regenerate docs/MCP.md for new Android tools (Capabilities 43405113736) |
+| 1.5.19 | P: docs/MCP.md regenerated from dist tools (Capabilities 43406607215) |
+| 1.5.20 | P: unique MCP tool descriptions (Capabilities 43408878291 — MCP.md repeats gate) |
+| 1.5.21 | P: docs close — green 1.5.20 matrix recorded; P section 6–8 checkboxes closed where proven |
+| 1.5.22 | **Patch P closed**: residual Frida/proxy plans, build markers, security note, explicit …|
+| 2.0.0 | **Patch Q closed**: unified compatibility report, knowledge query, newer-gen inventory; residual …|
+| 2.0.1 | Repair: TargetProfile field names in unified report; remove unused dllCharOff; format 9 files |
+| 2.0.2 | Format-only: re-print unified-compatibility.ts (Capabilities 43420669383) |
+| 2.0.3 | Size gate: split long export in src/index.ts (Capabilities 43421472912) |
+| 2.0.4 | knip: drop unused re-export detectApkBuildMarkers from legacy-android (Capabilities 43422592035) |
+| 2.0.5 | Capability: Patch O check accepts 2.0.x after Q close (43424345452) |
+| 2.0.6 | audit-2.0.5 remediation: Q→partial, EXEC_TOOLS gate, sandbox path, CLI options/commands, CI …|
+| 2.0.8 | Full audit-2.0.5 cleanup: sandbox/CLI/docs/residuals (Audit 37) |
+| 2.0.12 | Aether cognitive kernel baseline: memory, attention, hypergraph, Issue channel, CI and docs | …|
+| 2.0.13 | Aether/Reverse CI integration, nested package layout gate, documentation and version alignment | …|
+| 2.0.14 | Gemini-backed owner responses, last-10 Issue comment context, per-pulse model budget and …|
+| 2.0.15 | Structured CoreMemory append/replace actions, guarded memory updates and Gemini sleep-time …|
+| 2.0.16 | Fix Aether config path; add model-proposed ConsciousHypothesis and Critic scoring for …|
+| 2.0.17 | Isolated worktree candidate pipeline, baseline/candidate tests, direct fast-forward push and …|
+| 2.0.18 | Unit-test direct-main fast-forward commit, stale-remote rejection and rollback workflow YAML | …|
+| 2.0.19 | Configure two Gemini Actions secrets with ordered fallback and legacy compatibility | Dual-key …|
+| 2.0.46 | Aether GROUND G0 kickoff; CLI evidence probe workflow and reviewed artifact | run 47907750608 |
+| 2.0.47 | GROUND profile schemas, Q-1 evidence decision, ADR and G1 allowlist finalized | …|
+| 2.0.48 | Recursive nested-source tooling, Critic path semantics, repository inspector and direct-main …|
+| 2.0.49 | Correct Biome recursive include behavior in the disposable nested-source probe | G0-12 …|
+| 2.0.50 | Explicitly load temporary Biome config for nested fixture verification | G0-12 verification retry |
+| 2.0.51 | Select temporary Biome configuration via BIOME_CONFIG_PATH | G0-12 verification retry |
+| 2.0.52 | Disable VCS-root discovery and pass nested fixture paths explicitly to Biome | G0-12 …|
+| 2.0.53 | Run nested fixture inside src/tests so it exercises repository tooling configs | G0-12 …|
+| 3.1.47 | Seven-key Gemini credential carousel; bounded test-evolution tranche 15–21 | Aether failover …|
+| 3.1.48 | Restore TRACE first-tranche evidence wording; architecture and status dashboard sync | Aether CI …|
+| 3.1.49 | Capture concise sandbox test-failure names; record attempt 15/21 rollback | Exact-SHA Aether CI …|
+| 3.1.50 | Wire seven Gemini secrets into pulse/sleep; assert all secrets excluded from sandbox | Exact-SHA …|
+| 3.1.51 | Make ownership acceptance PID-namespace aware; add deterministic UID comparison tests | …|
+| 3.1.52 | Format UID ownership tests; record first post-carousel Gemini generation result | Exact-SHA CI …|
+| 3.1.53 | Correct TypeScript printer import formatting; record attempt 18/21 generation rollback | …|
+| 3.1.54 | Correct import formatting to canonical single-line form; record attempt 19/21 | Exact-SHA CI …|
+| 3.1.55 | Match full TypeScript 5.9.3 printer output; record attempt 20/21 | Exact-SHA CI pending |
+| 3.1.56 | Record final 21/21 outcome; seven-key Gemini carousel and runtime wiring complete | Exact-SHA CI …|
+| 3.1.57 | Offline TRACE patch ingestion, T2-03 evidence binding and ELG manifest validation | Aether CI …|
+| 3.1.58 | Package 4: bounded untrusted input, O/P/Q parser properties, authorization/provenance, support …|
+| 3.1.59 | Package 5: bounded MCP 2026-07-28 stateless stdio core with legacy coexistence | Exact-SHA CI …|
+| 3.1.60 | Keep modern MCP discovery instructions within recursive source-line limits | Exact-SHA CI pending |
+| 3.1.61 | Tighten modern MCP discovery instruction text to pass recursive 140-character gate | Exact-SHA …|
+| 3.1.62 | Emit exact TypeScript printer output when recursive formatting fails | Exact-SHA CI pending |
+| 3.1.63 | Apply canonical printer output to MCP 2026 protocol implementation and tests | Exact-SHA CI …|
+| 3.1.64 | Remove unreachable MCP prompts/list dispatch statement | Exact-SHA CI pending |
+| 3.1.65 | Reconcile ROADMAP status dashboard version with product version | Exact-SHA CI pending |
+| 3.1.66 | Update workflow safety regression for owner-directed six-package queue | Exact-SHA CI pending |
+| 3.1.67 | Reconcile ROADMAP product-version row after six-package queue update | Exact-SHA CI pending |
+| 3.1.68 | Record Package 5 implementation verification and transfer residual gates to Package 6 | Aether …|
+| 3.1.69 | Add M–P manual reference-trial golden acceptance and explicit MCP unsupported-method tests | …|
+| 3.1.70 | Fix M–P golden-suite fixture resolution and canonical formatting | Corrected the failures found …|
+| 3.1.71 | Record exact-SHA Package 6 regression verification | Aether CI, Capabilities (Linux/Node 22), …|
+| 4.0.0 | Decimal release baseline; canonical repository split; sevenfold Gemini/evolution budgets | …|
+| 4.1.0 | Candidate-generation hardening (search/replace edits, bounded repair, early applicability check); …|
+| 4.2.0 | Fix state-size test for the evolution sandbox, which omits `aether/memory` and `aether/state` by …|
+| 4.4.0 | Mark production-workflow-text tests as not applicable in the isolated lab …|
+| 4.5.0 | Record the T2-03 finding: the S3 PSI limit is unreachable with E0–E3 evidence (documentation …|
+| 4.6.0 | Two-stage T2-03 gate (admission PSI 0.30, publication PSI 0.15 with E4), per-attempt phase …|
+| 4.21.0 | Evidence commit keeps memory.db only every 10th attempt | Exact-SHA Actions verification pending |
+| 4.20.0 | Maximum documentation condensation; originals moved to archive/ | Exact-SHA Actions verification pending |
+| 4.19.0 | Documentation optimization: map, budgets, dead docs removed | Exact-SHA Actions verification …|
+| 4.18.0 | Correct model availability: only the two Flash-Lite models (CG-10 reverted) | Exact-SHA Actions …|
+| 4.17.0 | Stronger deep_model for candidate generation (CG-10) | Exact-SHA Actions verification pending |
+| 4.16.0 | Record attempt 63 and the session's execution-ledger status (documentation only) | Exact-SHA …|
+| 4.15.0 | Shadow admission forecast for controlled evolution targets (EV-01) | Exact-SHA Actions …|
+| 4.14.0 | Capability-suite fixtures write files in bounded batches so the suite passes under the sandbox …|
+| 4.13.0 | Keep the sandbox result line within the sandbox output caps | Exact-SHA Actions verification …|
+| 4.12.0 | Run the capability suite inside the evolution sandbox before remote checks | Exact-SHA Actions …|
+| 4.11.0 | Pin lab and shared workflow actions to reviewed Node 24 SHAs (WF-02); keep T2-03 rejection …|
+| 4.10.0 | CG-09 E4 evidence producer (interleaved A/B/A' runs, noise floor, exact sign tests), shadow …|
+| 4.9.0 | Require all four sandbox validation steps (format_check was missing from the completeness set); …|
+| 4.8.0 | Chain controlled test evolution after Aether sleep in production (WF-01); keep phase timings on …|
+| 4.7.0 | Ledger-status mapping, canonical TypeScript formatting plus sandbox format gate, test-ref …|
+| 3.1.55 | Match full TypeScript 5.9.3 printer output; record attempt 20/21 | Exact-SHA CI pending |
+| 3.1.54 | Correct import formatting to canonical single-line form; record attempt 19/21 | Exact-SHA CI …|
+| 3.1.53 | Correct TypeScript printer import formatting; record attempt 18/21 generation rollback | …|
+| 3.1.52 | Format UID ownership tests; record first post-carousel Gemini generation result | Exact-SHA CI …|
+| 2.0.54 | Fix escaped newline sequences in temporary nested TypeScript files | G0-12 verification retry |
+| 2.0.55 | Scope temporary Knip project globs to nested fixture only | G0-12 verification retry |
+| 2.0.56 | Preserve intentional repository Knip dependency/binary ignores in fixture config | G0-12 …|
+| 2.0.57 | Restore Critic mental_simulation API after matcher refactor | G0-10 verification retry |
+| 2.0.58 | Controlled-execution gates and real Docker benchmark/validate acceptance | G0-04/05 pending …|
+| 2.0.59 | Wire gate helper imports into CLI command handlers | G0-04 verification retry |
+| 2.0.66 | Autonomous execution continuity policy, durable checkpoint and documentation reconciliation | …|
+| 2.0.67 | G1-04 bounded read-only measurement bridge (initial delivery; fix-forward followed) | GROUND …|
+| 2.0.68 | G1-04 path privacy, missing-runtime observation and cross-stream cap hardening | GROUND G1-04 …|
+| 2.0.69 | G1-04 exact output cap, timeout test import and roadmap version consistency | GROUND G1-04 …|
+| 2.0.70 | G1-04 exact-SHA acceptance and synchronized phase documentation | GROUND G1-04 verification |
+| 2.0.71 | G1-05 legacy adapter compatibility tests and profile separation | GROUND G1-05 |
+| 2.0.72 | G1-05 exact-SHA acceptance and synchronized phase documentation | GROUND G1-05 verification |
+| 2.0.73 | G1-06 measurement/ledger CLI and read-only ledger query | GROUND G1-06 (initial CI found missing …|
+| 2.0.74 | G1-06 fix-forward: import JSON for read-only ledger decode | GROUND G1-06 fix-forward |
+| 2.0.75 | G1-06 exact-SHA acceptance and synchronized phase documentation | GROUND G1-06 verification |
+| 2.0.76 | G1-07 deterministic mini-project corpus and generated binary header manifests | GROUND G1-07 …|
+| 2.0.77 | G1-07 first formatting fix-forward (two-space style; still failed canonical printer gate) | …|
+| 2.0.78 | G1-07 four-space formatting attempt (three files still differed on quote style) | GROUND G1-07 …|
+| 2.0.79 | G1-07 four-space/single-quote attempt (three files still differed on blank lines) | GROUND G1-07 …|
+| 2.0.80 | G1-07 canonical statement spacing and refreshed mini-project digest | GROUND G1-07 (verification …|
+| 1.4 / 1.5 / 2.0 | Patches O / P / Q (planned) | — |
+| 3.1.28 | Package 1 integrity hardening, G7 corruption regression and documentation correction | Audit 92; …|
+
+### 0.2 — Deep Process & Performance Intelligence
+
+Priorities: Process Manager, Performance Profiler, Evidence Engine and Benchmark Engine. This release is not about adding more analyzers.
+
+**Advanced Process Inspector**
+- [x] PID, PPID and process tree; executable, launch arguments, uptime, thread count
+- [x] RSS, virtual memory, CPU utilization and accumulated CPU time where exposed, disk I/O
+- [x] Open file descriptors where available; child-process detection
+- [x] Detection of processes consuming disproportionate resources
+- [x] Observation over a given interval, not only a point-in-time snapshot
+- [x] Linux `/proc` metrics with clear units and per-process CPU deltas
+- [x] Windows CIM and macOS `ps` sampling adapters (metric parity remains limited)
+
+**Time-Series Performance Profiler**
+- [x] Sampling at a configured frequency: interval CPU, RSS/VMS, peak RAM and memory change, CPU time, read/write I/O, thread count where exposed
+- [x] Modes: Snapshot, Monitor, Diagnostic, Compare
+- [x] Detection of CPU spikes, sustained high load and continuously growing memory
+- [x] Structured, persisted results
+- [x] Reported as process-level monitoring, not as hot-function detection
+
+**Advanced Benchmark Engine**
+- [x] Warm-up and cold/warm labels (0.2.0-beta.3/4); [x] alternating runs (round-robin suites, 0.2.0-beta.6)
+- [x] Mean, median, min/max, P95, standard deviation, MAD, outlier detection, variance and confidence intervals
+- [x] CPU time, peak RAM and binary-size comparison (0.2.0-beta.4; Windows PowerShell sampling since 0.2.0-beta.6)
+- [x] Baseline metadata and hardware/environment fingerprints (OS, CPU, cores, RAM, Node.js/Reverse/target versions, arguments, non-secret environment, benchmark parameters)
+- [x] Warning about limited comparability when environments differ
+- [x] No statistical-significance claim from a lower mean alone
+
+**Advanced Evidence Engine**
+- [x] Evidence types: Process, Memory, CPU, I/O, Binary, Benchmark, Validation
+- [x] Record fields: `evidence_id`, `target_id`, `type`, `source`, `timestamp`, `measurement`, `confidence`, `limitations`, `hash`
+- [x] Research sessions linking target, observations, profile, baseline, optimization, new benchmark, comparison, validation and final evidence report
+
+**Process Safety & Resource Control**
+- [x] PID existence and start-time identity checks; ownership verification where supported
+- [x] Timeouts, capped stdout/stderr, child-process control, process-tree observation
+- [x] Cancellation and cleanup, including safe removal of temporary cgroup directories
+- [x] Modes `READ_ONLY` (default), `OBSERVE`, `CONTROLLED_EXECUTION`
+- [x] Scoped Linux cgroup v2 CPU/RAM limits; no sandbox/isolation claim; Windows/macOS hard limits remain unsupported
+
+**MCP interface**
+- [x] `list_processes`, `monitor_process`, `get_process_metrics`, `get_process_tree`
+- [x] `analyze_memory`, `analyze_cpu`, `analyze_io`, `detect_resource_anomalies`
+- [x] `create_benchmark_suite`, `run_benchmark_suite`, `compare_benchmarks`
+- [x] `get_environment_fingerprint`, `get_research_session`
+- [x] Existing MCP commands are preserved; backward compatibility is not broken
+
+**Explicitly deferred from 0.2:** Ghidra and Rizin (0.3); Frida and GDB (0.4); eBPF, Windows ETW and macOS Instruments as separate platform providers later; Android implementation is scheduled across patches E–J. The independent-provider architecture is laid down now so these can be added without rewriting the core.
+
+#### Acceptance criteria for 0.2
+
+1. Reverse can observe any accessible process.
+2. It can collect CPU, RAM and I/O over a given time.
+3. It can identify processes with anomalous resource consumption.
+4. It can store the measurement history.
+5. It can run a series of repeated benchmarks.
+6. It can compare two versions of a program.
+7. It accounts for statistical error.
+8. It can determine the comparability of experiment conditions.
+9. It stores evidence for every measurement.
+10. It exposes the results through MCP.
+11. It can safely cancel investigations.
+12. All new functions have automated tests.
+
+Trials are required on three kinds of application defined by the original specification: a small application, a large application with several dependencies, and a closed binary application without source.
+
+What the suite proves today, per criterion (Linux; macOS and Windows need the manual `os: all` run):
+
+| # | Criterion | Verified by |
+|---|---|---|
+| 1 | Observe any accessible process | process inventory/inspection checks, `tests/profiling-modes.test.ts` (owned processes; foreign processes are refused in OBSERVE) |
+| 2 | CPU, RAM and I/O over time | *Profiling — time-series…*, `tests/profiling-modes.test.ts` |
+| 3 | Anomalous consumption | `tests/profiling-anomalies.test.ts`, *Profiling — anomaly rules fire on both sides of every threshold* |
+| 4 | Measurement history | persisted profiles, baselines and sessions (*Evidence* checks) |
+| 5 | Repeated benchmarks | *Benchmark* checks |
+| 6 | Compare two versions | `benchmark_comparison` verdicts, `tests/research-cycle.test.ts` |
+| 7 | Statistical error | `tests/benchmark-stats.test.ts` |
+| 8 | Comparability | environment-fingerprint checks |
+| 9 | Evidence for every measurement | `tests/evidence-collect.test.ts`, `tests/mcp-evidence.test.ts` (with `session_id`); a measurement without `session_id` is still **not** recorded automatically |
+| 10 | Results through MCP | *MCP* checks, `tests/mcp-new-tools.test.ts` |
+| 11 | Safe cancellation | *Profiling — caller cancellation…*, MCP cancellation check |
+| 12 | Automated tests for all new functions | `npm test` and `npm run verify` |
+
+Criterion 9 is satisfied for tools that receive a `session_id`; the trials on real external applications of the three shapes are still a release gate.
+
+### 0.3 — static analysis and providers
+
+- [x] Parse ELF program/section headers and symbol tables (Patch E)
+- [x] PE sections/imports/exports and Mach-O load commands (Patch E)
+- [x] Function discovery from symbols/exports and import-edge graph (Patch E); full CFG, duplicated/unused-component proof remain for provider engines (F)
+- [x] Dependency lockfile parsers and transitive/lock-only nodes (Patch E); size/resource impact and replacement recommendations remain limitations
+- [x] Provider contract tests and executable discovery (Patch F)
+- [x] Real, opt-in Ghidra and Rizin adapters with integration tests (Ghidra as the main deep-analysis engine, Rizin as the alternative) (Patch F)
+
+
+(Per-release maintenance sections 1.2.0 to 3.1.x were removed from this file; originals in `archive/docs/ROADMAP.md`.)
+
+## Core development order and completion criteria
+
+Overall order: assemble a standalone version with MCP; implement profiling; implement Benchmark and Validation; integrate with the external AI agent (MCP connection, instructions and skills, context passing, control of experiment sequence and re-checks); verify on real applications. Do not try to build everything at once; build a working compact core first and extend it gradually.
+
+The core is considered ready for first production use when it:
+
+1. investigates supported binary formats;
+2. determines source structure and potential problems;
+3. obtains data about running programs;
+4. measures CPU and RAM;
+5. finds confirmed hot spots;
+6. determines components and versions of dependencies;
+7. compares before and after through benchmarks;
+8. verifies that behavior is preserved;
+9. ties conclusions to real data through evidence;
+10. exposes its tools to the external agent through MCP;
+11. limits execution and resources;
+12. allows new analyzers to be connected.
+
+Trials cover at least two scenarios: detecting a real performance problem, and verifying an optimization with a measurable result. Three things are never traded for size: Evidence (otherwise the agent decides on unreliable assumptions), Profiler plus Benchmark (otherwise optimization effectiveness cannot be established objectively), and Validation (otherwise a faster but broken program can result).
+
+
+## Debt register (updated 2.0.6 / Audit 36; historical 1.4.2 / Audit 27 text retained below where still accurate)
+
+Authoritative narrative: **Audit 27**. Summary:
+
+(Full text: archive/docs/ROADMAP.md.)
+
