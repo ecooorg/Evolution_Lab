@@ -5,6 +5,7 @@ import readline from 'node:readline';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { VERSION } from '../src/core-version.js';
 const server = path.resolve('dist/mcp-server.js');
 test('MCP: baseline suites and hash-chained research-session tools work end-to-end', async () => {
     const home = await mkdtemp(path.join(os.tmpdir(), 'reverse-mcp-tools-'));
@@ -249,7 +250,7 @@ test('MCP 2026-07-28: stateless discovery and per-request metadata coexist with 
         assert.equal(discovery.result.cacheScope, 'private');
         assert.equal(discovery.result.resultType, 'complete');
         assert.deepEqual(discovery.result._meta['io.modelcontextprotocol/serverInfo'], {
-            name: 'reverse', version: '3.1.71'
+            name: 'reverse', version: VERSION
         });
         const listing = await request('tools/list');
         assert.equal(listing.result.tools.length > 0, true);
