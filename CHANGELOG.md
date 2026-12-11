@@ -1,3 +1,13 @@
+## Unreleased — Candidate-generation hardening (assistant patch for owner review)
+
+Owner instruction in this conversation (quoted): "подключись к ecooorg/Evolution_Lab и внеси аналогичные или соответствующие изменения которые необходимы в лаборатории для того чтобы работать совместно с основным репозиторием дальше." (port of the production change in ecooorg/Aether_Reverse commit b8dd70a) No safeguard, threshold, allowlist, protected path, sandbox limit, remote gate or rollback was loosened; `evolution_enabled` stays `false`; no version bump.
+
+- Add `aether/core/candidate_generation.py`: the model returns SEARCH/REPLACE edits, the unified diff is built locally with `difflib` and still passes `extract_candidate_patch`; a bounded repair loop (at most 2 repairs, 3 generation calls) returns fixed error categories; a unified-diff response is still accepted as a fallback. Motivation: in the recorded `evolution_log`, 26 of 40 rollbacks were hunk-count or clean-apply failures.
+- `aether/core/evolution.py`: generate through the new module; apply the candidate to the disposable worktree before the expensive baseline sandbox run; the path-policy and single-target checks now report their real cause instead of a misleading `approved: True`.
+- `aether/core/prediction.py`: add the deterministic, unwired `expected_information_gain` helper (shadow ranking input only).
+- Docs: correct the per-pulse budget to 98 requests / 84,000 tokens in `docs/CAPABILITIES.md` and `docs/AETHER_ARCHITECTURE.md`; add a guard test so docs follow `settings.yaml`.
+- Tests: add `test_candidate_generation.py`, `test_expected_information_gain.py`, `test_state_size_budget.py`, `test_budget_docs_sync.py`. Not verified in CI: only a local offline run was made.
+
 ## 4.0 — Decimal release baseline, repository identity and expanded Gemini capacity
 
 - Establish the 4.0 release line; future product releases advance only by decimal minor versions (4.1, 4.2, …), represented as SemVer `4.1.0`, `4.2.0`, … in npm metadata.

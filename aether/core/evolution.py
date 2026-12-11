@@ -15,7 +15,7 @@ from aether.core.critic import path_decision
 from aether.core.git_sync import (EvolutionPublishedError,commit_evolution,delete_test_candidate_branch,dispatch_required_checks,publish_test_candidate,rollback_evolution,validate_changed_paths)
 from aether.config_loader import load_settings
 from aether.llm.gemini_client import generate
-from aether.core.patch_ingestion import extract_candidate_patch
+from aether.core.candidate_generation import generate_candidate_patch
 from aether.storage.db import connect,reflect
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -396,13 +396,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
     except Exception:
         return {"status":"rejected_t2_03","reason":"preregistration_binding_invalid"}
 
-    schema={"type":"OBJECT","properties":{"patch":{"type":"STRING"}},"required":["patch"]}
-    prompt=(
-        "Generate one minimal unified diff for exactly the target file. Do not include explanations or code fences. "
-        "Do not change tests, workflows, package metadata, Aether or any other file. "
-        f"Target: {target}\nHypothesis: {hypothesis.model_dump()}\n"
-        f"Current file:\n{source.read_text(encoding='utf-8')}"
-    )
+    source_text=source.read_text(encoding="utf-8")
     temp_root=None
     worktree=None
     worktree_added=False
@@ -417,16 +411,31 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
     phase_timings={}
     try:
         phase_started=time.monotonic()
-        response=generate(prompt,deep=True,response_schema=schema)
+        generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate)
         phase_timings["candidate_generation_seconds"]=round(time.monotonic()-phase_started,3)
-        patch=extract_candidate_patch(response, target)
+        phase_timings["candidate_generation_attempts"]=generation["attempts"]
+        patch=generation["patch"]
         paths=_patch_paths(patch, target)
         decision=validate_changed_paths(paths,settings)
-        if not decision["approved"] or paths!=[target]:
-            raise RuntimeError("Generated patch paths rejected: "+str(decision))
+        if not decision["approved"]:
+            raise RuntimeError("Generated patch path rejected by policy: "+json.dumps(decision["rejected"],sort_keys=True))
+        if paths!=[target]:
+            raise RuntimeError("Generated patch changes "+json.dumps(paths)+" instead of the prevalidated target "+json.dumps(target))
         if len(paths)>int(security.get("max_changed_files",1)):
             raise RuntimeError("Generated patch exceeds max_changed_files")
         temp_root=Path(tempfile.mkdtemp(prefix="aether-evolution-"))
+        # Cheap, deterministic applicability checks run before the expensive baseline sandbox run,
+        # so a patch that cannot apply no longer costs a full build and both test suites.
+        phase_started=time.monotonic()
+        worktree=temp_root/"candidate"
+        add=subprocess.run(["git","worktree","add","--detach",str(worktree),head],cwd=ROOT,
+                           capture_output=True,text=True,timeout=60,check=False)
+        if add.returncode!=0: raise RuntimeError("Cannot create isolated worktree: "+add.stderr[-1000:])
+        worktree_added=True
+        _apply_candidate_patch(worktree, patch, target)
+        changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
+        if changed!=[target]: raise RuntimeError("Candidate changed unexpected paths: "+str(changed))
+        phase_timings["candidate_application_seconds"]=round(time.monotonic()-phase_started,3)
         baseline_root=temp_root/"baseline"
         baseline_root.mkdir()
         archive=subprocess.run(["git","archive",head],cwd=ROOT,capture_output=True,check=True)
@@ -447,14 +456,6 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                 + json.dumps(failures or baseline_validation, sort_keys=True)
             )
 
-        worktree=temp_root/"candidate"
-        add=subprocess.run(["git","worktree","add","--detach",str(worktree),head],cwd=ROOT,
-                           capture_output=True,text=True,timeout=60,check=False)
-        if add.returncode!=0: raise RuntimeError("Cannot create isolated worktree: "+add.stderr[-1000:])
-        worktree_added=True
-        _apply_candidate_patch(worktree, patch, target)
-        changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
-        if changed!=[target]: raise RuntimeError("Candidate changed unexpected paths: "+str(changed))
         phase_started=time.monotonic()
         stage=subprocess.run(["git","add","--",*changed],cwd=worktree,capture_output=True,text=True,timeout=30,check=False)
         if stage.returncode!=0: raise RuntimeError("Cannot stage isolated candidate for exact-SHA review: "+stage.stderr[-1000:])

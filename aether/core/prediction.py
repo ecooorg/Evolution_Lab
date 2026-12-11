@@ -59,6 +59,26 @@ def normalized_prediction_error(predicted_value, observed_value, predicted_sigma
     return round(min(1.0, abs(observed - predicted) / denominator), 6)
 
 
+def expected_information_gain(prior_sigma, noise_sigma, samples=1):
+    """Expected information gain, in nats, of `samples` independent Gaussian measurements.
+
+    With prior standard deviation s and measurement noise n the posterior variance is
+    1 / (1/s^2 + samples/n^2), so the gain is 0.5 * ln(1 + samples * s^2 / n^2). The value is
+    deterministic and non-negative. It is a shadow ranking input only: it is not evidence and
+    is not wired into live planning. Invalid or non-positive inputs return 0.0 (fail closed).
+    """
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1:
+        return 0.0
+    try:
+        prior = _finite_nonnegative(prior_sigma, "prior_sigma")
+        noise = _finite_nonnegative(noise_sigma, "noise_sigma")
+    except ValueError:
+        return 0.0
+    if prior <= 0.0 or noise <= 0.0:
+        return 0.0
+    return round(0.5 * math.log1p(samples * (prior / noise) ** 2), 6)
+
+
 def novelty_decay(repeat_count, decay=0.5, floor=0.05):
     """Deterministic geometric novelty decay for repeated target/metric observations."""
     if isinstance(repeat_count, bool) or not isinstance(repeat_count, int) or repeat_count < 0:

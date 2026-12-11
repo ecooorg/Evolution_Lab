@@ -112,7 +112,8 @@ def generate(prompt, deep=False, response_schema=None):
     budget_exhausted = False
 
     # Each key is tried in priority order, with the complete model cascade before
-    # moving to the next project. Seven keys × two models fit the 14-call pulse cap.
+    # moving to the next project. Seven keys × two models need at most 14 calls and fit the
+    # configured per-pulse cap (settings.yaml: runtime.max_api_calls_per_pulse).
     for key_index, key in enumerate(keys, 1):
         try:
             client = genai.Client(api_key=key)

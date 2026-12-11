@@ -345,3 +345,20 @@ New tasks discovered during execution are appended below with a stable ID, packa
 - Attempts 17–21 all reached Gemini generation but failed patch application. This confirms the Gemini request path is now returning content under the seven-key carousel, but does not identify which credential index succeeded. Unit tests independently prove fallback across all six secondary keys and the full two-model cascade.
 - Cumulative attempt count is 21/21 and the renewed owner authorization is exhausted. Do not reset the counter or retry until a new explicit owner authorization is received. No candidate was published; `evolution_enabled=false` and G5 remains shadow.
 - Exact-SHA checks on source SHA `aa03c5f661d9029c2d50880e8fb34a26bb0df218`: Aether CI `48594260731` PASS; Capabilities `48594260718` PASS; Structure `48594260591` PASS; Supply chain `48594260705` PASS. Workflow state-only commit `c6e5a8fd28906416ee5f3d34c4a12f36de853062` records the final attempt.
+
+
+### Candidate-generation hardening — assistant patch for owner review (not CI-verified)
+
+Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и внеси аналогичные или соответствующие изменения которые необходимы в лаборатории для того чтобы работать совместно с основным репозиторием дальше." (port of the production change in ecooorg/Aether_Reverse commit b8dd70a) Evidence contract: a task is verified only after exact-SHA CI passes and, for CG-01/CG-02, a bounded owner-authorized controlled run records the outcome. Safety gate: none of these tasks changes `evolution_enabled`, autonomy, allowlists, `max_changed_files` or any protected-ring safeguard.
+
+- CG-01 SEARCH/REPLACE edits with local diff construction and bounded repair — implemented in the patch, pending verification.
+- CG-02 Applicability check before the baseline sandbox run — implemented in the patch, pending verification.
+- CG-03 Documentation/config drift guard for the per-pulse budget and state-size early-warning test — implemented, pending verification.
+- CG-04 Deterministic `expected_information_gain` helper — implemented but not wired into planning, pending verification.
+- CG-05 Cache the baseline sandbox result per base SHA — not started; depends on CG-02 evidence.
+- CG-06 Several candidates per hypothesis with independent selection — not started; depends on CG-01 results.
+- CG-07 Fitness metric from the calibration corpus — not started.
+- CG-08 Wire expected information gain into the planner in shadow mode — not started; depends on CG-04.
+- CG-09 `memory.db` retention/compaction (G7 size target) — not started; state files must not be hand-edited.
+- CG-10 Stronger `deep_model` — not started; owner/configuration decision.
+
