@@ -1,3 +1,8 @@
+## 4.5 — Record the T2-03 gate finding (documentation only)
+
+- Controlled attempts 50–52 on 4.2.0–4.4.0 passed generation, early application, baseline and preview-commit preparation and were rejected by the T2-03 gate (`stake_or_leave_one_out_gate`). Details and the owner decision are in the NEXT.md section "T2-03 gate reachability". No gate, threshold or safeguard was changed.
+- Owner authorization in this conversation (quoted): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Not CI-verified at the time of writing.
+
 ## 4.4 — Lab-aware test skips for production-only workflow assertions
 
 - Add `tests/aether/repo_role.py`: `IS_LAB` is true only when `lab-session-worker.yml` exists and `aether_test_evolution.yml` is absent. Twenty tests that assert the exact text of production-only workflows (15 in `test_workflow_safety.py`, 4 in `test_chat_api_contract.py`, 1 in `test_accelerated_acceptance.py`) carry `@production_workflow_only` and are skipped with an explicit reason only in the lab. In production the condition is false, so all of them still run; `test_repo_role.py` guards this.
