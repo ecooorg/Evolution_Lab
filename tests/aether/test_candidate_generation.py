@@ -168,3 +168,54 @@ def test_evolution_checks_applicability_before_baseline_sandbox():
     assert apply_at < baseline_at
     assert "generate_candidate_patch(" in source
     assert "approved: " not in source.split("Generated patch path rejected")[0][-200:]
+
+
+def test_type_check_failure_is_repaired_before_any_sandbox_run():
+    """CG-13: diagnostics from verify_fn become a bounded, untrusted-data repair round."""
+    calls = []
+
+    def fake(prompt, **_kwargs):
+        calls.append(prompt)
+        replace = "const value = 1;\nconst value = 2;\n" if len(calls) == 1 else "const value = 2;\n"
+        return json.dumps({"edits": [{"search": "const value = 1;\n", "replace": replace}]})
+
+    def verify(text):
+        return ["src/x.ts(2,7): TS2451: Cannot redeclare block-scoped variable 'value'."] \
+            if text.count("const value") > 1 else []
+
+    source = "const value = 1;\nexport { value };\n"
+    result = generate_candidate_patch("src/x.ts", {}, source, fake, verify_fn=verify)
+    assert result["attempts"] == 2 and result["repair_categories"] == ["type_check_failed"]
+    assert '<untrusted_data source="typescript diagnostics">' in calls[1] and "TS2451" in calls[1]
+
+
+def test_type_check_failure_exhausts_repairs_with_diagnostics():
+    from aether.core.candidate_generation import CandidateGenerationError
+
+    def fake(prompt, **_kwargs):
+        return json.dumps({"edits": [{"search": "a\n", "replace": "b\n"}]})
+
+    with pytest.raises(CandidateGenerationError) as info:
+        generate_candidate_patch("src/x.ts", {}, "a\n", fake, max_repairs=1, verify_fn=lambda text: ["d" * 500] * 9)
+    assert info.value.categories == ["type_check_failed", "type_check_failed"]
+    assert len(info.value.diagnostics) == 5
+
+
+def test_real_typescript_check_reports_only_target_errors_and_restores_the_file(tmp_path):
+    import shutil
+    from aether.core import evolution
+
+    if not shutil.which("node") or not (evolution.ROOT / "node_modules/typescript/bin/tsc").is_file():
+        pytest.skip("TypeScript compiler not installed")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tsconfig.json").write_text(
+        json.dumps({"compilerOptions": {"strict": True, "types": [], "noEmit": True}, "include": ["src"]}),
+        encoding="utf-8")
+    original = "export const value: number = 1;\n"
+    (tmp_path / "src/x.ts").write_text(original, encoding="utf-8")
+    broken = evolution._typecheck_candidate(tmp_path, "src/x.ts", "const b = 1;\nconst b = 2;\nexport { b };\n")
+    assert broken and all(line.startswith("src/x.ts(") and "TS2451" in line for line in broken)
+    assert evolution._typecheck_candidate(tmp_path, "src/x.ts", "export const value = 2;\n") == []
+    assert (tmp_path / "src/x.ts").read_text(encoding="utf-8") == original
+    assert not (tmp_path / "node_modules").exists()
+    assert evolution._typecheck_candidate(tmp_path, "src/x.py", "x") is None

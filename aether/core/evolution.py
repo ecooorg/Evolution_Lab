@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import shlex
 import subprocess
@@ -15,7 +16,7 @@ from aether.core.critic import path_decision
 from aether.core.git_sync import (EvolutionPublishedError,commit_evolution,delete_test_candidate_branch,dispatch_required_checks,publish_test_candidate,rollback_evolution,validate_changed_paths)
 from aether.config_loader import load_settings
 from aether.llm.gemini_client import generate
-from aether.core.candidate_generation import generate_candidate_patch
+from aether.core.candidate_generation import CandidateGenerationError, generate_candidate_patch
 from aether.core.publication_gate import evaluate_publication_gate
 from aether.storage.db import connect,reflect
 
@@ -161,6 +162,50 @@ def _canonicalize_typescript_target(worktree, target):
     if done.returncode != 0:
         raise RuntimeError("Canonical TypeScript formatting failed: " + done.stderr[-500:])
     return {"changed": done.stdout.strip() == "changed"}
+
+
+_TSC_DIAGNOSTIC=re.compile(r"^(?P<file>[^\s(]+)\((?P<line>\d+),(?P<col>\d+)\): error (?P<code>TS\d+): (?P<msg>.*)$")
+
+
+def _typecheck_candidate(worktree, target, updated_text):
+    """CG-13: type-check ``updated_text`` as ``target`` in the disposable worktree; return target diagnostics.
+
+    The TypeScript compiler only parses and checks; nothing from the candidate is executed on the host. The
+    original file is restored afterwards. An environment problem (no compiler, errors only in other files,
+    timeout) returns None so the unchanged sandbox validation decides, as before.
+    """
+    if not str(target).endswith(".ts"):
+        return None
+    root=Path(worktree).resolve()
+    file=(root/target).resolve()
+    tsc=ROOT/"node_modules"/"typescript"/"bin"/"tsc"
+    if root not in file.parents or not file.is_file() or file.is_symlink() or not tsc.is_file():
+        return None
+    link=root/"node_modules"
+    original=file.read_text(encoding="utf-8")
+    created_link=False
+    try:
+        if not link.exists():
+            link.symlink_to(ROOT/"node_modules",target_is_directory=True)
+            created_link=True
+        file.write_text(updated_text,encoding="utf-8")
+        done=subprocess.run(["node",str(tsc),"--noEmit","-p","tsconfig.json"],cwd=root,
+                            capture_output=True,text=True,timeout=180,check=False)
+    except (OSError,subprocess.SubprocessError):
+        return None
+    finally:
+        file.write_text(original,encoding="utf-8")
+        if created_link:
+            link.unlink(missing_ok=True)
+    if done.returncode==0:
+        return []
+    diagnostics=[]
+    for line in (done.stdout+done.stderr).splitlines():
+        match=_TSC_DIAGNOSTIC.match(line.strip())
+        if match and match.group("file").replace("\\","/")==target:
+            diagnostics.append(f"{target}({match.group('line')},{match.group('col')}): "
+                               f"{match.group('code')}: {match.group('msg')[:150]}")
+    return diagnostics or None
 
 
 def _apply_candidate_patch(worktree, patch, target):
@@ -521,10 +566,24 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
     phase_timings={}
     rejection_context={}
     try:
+        temp_root=Path(tempfile.mkdtemp(prefix="aether-evolution-"))
+        worktree=temp_root/"candidate"
+        add=subprocess.run(["git","worktree","add","--detach",str(worktree),head],cwd=ROOT,
+                           capture_output=True,text=True,timeout=60,check=False)
+        if add.returncode!=0: raise RuntimeError("Cannot create isolated worktree: "+add.stderr[-1000:])
+        worktree_added=True
         phase_started=time.monotonic()
-        generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate)
+        # CG-13: a candidate that does not type-check gets a bounded repair before any sandbox run.
+        verify=lambda text: _typecheck_candidate(worktree,target,text)  # noqa: E731
+        try:
+            generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate,verify_fn=verify)
+        except CandidateGenerationError as exc:
+            if getattr(exc,"diagnostics",None):
+                rejection_context["type_check"]={"diagnostics":exc.diagnostics,"categories":exc.categories}
+            raise
         phase_timings["candidate_generation_seconds"]=round(time.monotonic()-phase_started,3)
         phase_timings["candidate_generation_attempts"]=generation["attempts"]
+        phase_timings["candidate_type_check_repairs"]=generation["repair_categories"].count("type_check_failed")
         patch=generation["patch"]
         paths=_patch_paths(patch, target)
         decision=validate_changed_paths(paths,settings)
@@ -534,15 +593,9 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
             raise RuntimeError("Generated patch changes "+json.dumps(paths)+" instead of the prevalidated target "+json.dumps(target))
         if len(paths)>int(security.get("max_changed_files",1)):
             raise RuntimeError("Generated patch exceeds max_changed_files")
-        temp_root=Path(tempfile.mkdtemp(prefix="aether-evolution-"))
         # Cheap, deterministic applicability checks run before the expensive baseline sandbox run,
         # so a patch that cannot apply no longer costs a full build and both test suites.
         phase_started=time.monotonic()
-        worktree=temp_root/"candidate"
-        add=subprocess.run(["git","worktree","add","--detach",str(worktree),head],cwd=ROOT,
-                           capture_output=True,text=True,timeout=60,check=False)
-        if add.returncode!=0: raise RuntimeError("Cannot create isolated worktree: "+add.stderr[-1000:])
-        worktree_added=True
         _apply_candidate_patch(worktree, patch, target)
         changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
         if changed!=[target]: raise RuntimeError("Candidate changed unexpected paths: "+str(changed))
@@ -649,6 +702,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
             try:
                 from aether.core.e4_sandbox import measure_candidate_e4
                 e4_shadow=measure_candidate_e4(baseline_root,worktree,temp_root,_run,
+                                               metric_id=hypothesis.metric_id,
                                                min_effect=float(hypothesis.min_effect or 0.0))
             except Exception as exc:
                 e4_shadow={"mode":"shadow","status":"unavailable","reason":type(exc).__name__}

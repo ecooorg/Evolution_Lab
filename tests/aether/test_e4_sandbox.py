@@ -18,14 +18,17 @@ def _trees(tmp_path):
     return tmp_path / "baseline", tmp_path / "candidate"
 
 
-def _fake_run(times, built=(True, True), exit_code=0, seen=None):
+def _fake_run(times, built=(True, True), exit_code=0, seen=None, digests=None):
     def run(command, cwd, timeout):
-        schedule = json.loads(command[-1])
+        spec = json.loads(command[-1])
+        schedule = spec["schedule"]
         work = Path(cwd)
         if seen is not None:
-            seen.update({"a": sorted(p.name for p in (work / "a").iterdir()),
+            seen.update({"a": sorted(p.name for p in (work / "a").iterdir()), "metric_id": spec["metric_id"],
                          "b": (work / "b" / "src" / "x.ts").read_text(encoding="utf-8"), "timeout": timeout})
-        rows = [[step["arm"], step["pair"], times[step["arm"]], exit_code, "completed"] for step in schedule]
+        digest = digests or {}
+        rows = [[step["arm"], step["pair"], times[step["arm"]], exit_code, "completed",
+                 digest.get(step["arm"], "same")] for step in schedule]
         payload = {"built": list(built), "obs": rows if all(built) else []}
         return {"ok": True, "stdout": e4_sandbox.MARKER + json.dumps(payload), "exit_code": 0, "seconds": 3.0}
     return run
@@ -36,10 +39,12 @@ def test_faster_candidate_produces_e4_in_shadow(tmp_path):
     seen = {}
     times = {"baseline": 100.0, "candidate": 70.0, "control": 100.0}
     result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work", _fake_run(times, seen=seen),
-                                             min_effect=0.05, created_at="2026-12-11T00:00:00+00:00")
+                                             metric_id="M-04", min_effect=0.05,
+                                             created_at="2026-12-11T00:00:00+00:00")
     assert result["status"] == "e4_produced" and result["mode"] == "shadow"
     assert result["evolution_authority"] is False and result["observation_count"] == 21
     assert {item["class"] for item in result["evidence"]} == {"E4"}
+    assert seen["metric_id"] == "M-04" and result["metric"] == "cli_binary_header_wall_ms"
     assert seen["a"] == ["src"] and seen["b"] == "candidate"  # .git and node_modules are not copied
     assert not (tmp_path / "work" / "e4-measure").exists()
 
@@ -49,7 +54,7 @@ def test_same_code_and_slower_candidate_produce_no_e4(tmp_path):
     for candidate_ms in (100.0, 130.0):
         times = {"baseline": 100.0, "candidate": candidate_ms, "control": 100.0}
         result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work", _fake_run(times),
-                                                 min_effect=0.05, created_at="t")
+                                                 metric_id="M-03", min_effect=0.05, created_at="t")
         assert result["status"] == "rejected" and result["evidence"] == []
 
 
@@ -57,30 +62,32 @@ def test_failures_are_structured_and_never_raise(tmp_path):
     baseline, candidate = _trees(tmp_path)
     times = {"baseline": 100.0, "candidate": 70.0, "control": 100.0}
     failed_build = e4_sandbox.measure_candidate_e4(
-        baseline, candidate, tmp_path / "w", _fake_run(times, built=(True, False)), min_effect=0.05)
+        baseline, candidate, tmp_path / "w", _fake_run(times, built=(True, False)),
+        metric_id="M-03", min_effect=0.05)
     assert failed_build["status"] == "unavailable" and failed_build["reason"] == "build_failed"
     crashed = e4_sandbox.measure_candidate_e4(
-        baseline, candidate, tmp_path / "w", lambda *a, **k: 1 / 0, min_effect=0.05)
+        baseline, candidate, tmp_path / "w", lambda *a, **k: 1 / 0, metric_id="M-03", min_effect=0.05)
     assert crashed["status"] == "unavailable" and crashed["reason"].startswith("setup_failed:")
     no_marker = e4_sandbox.measure_candidate_e4(
-        baseline, candidate, tmp_path / "w", lambda *a, **k: {"stdout": "noise", "exit_code": 1}, min_effect=0.05)
+        baseline, candidate, tmp_path / "w", lambda *a, **k: {"stdout": "noise", "exit_code": 1},
+        metric_id="M-03", min_effect=0.05)
     assert no_marker["reason"] == "marker_missing"
     failed_cli = e4_sandbox.measure_candidate_e4(
-        baseline, candidate, tmp_path / "w", _fake_run(times, exit_code=1), min_effect=0.05)
+        baseline, candidate, tmp_path / "w", _fake_run(times, exit_code=1), metric_id="M-03", min_effect=0.05)
     assert failed_cli["status"] == "rejected" and failed_cli["evidence"] == []
 
 
 def test_payload_rows_are_validated():
-    assert e4_sandbox.observations_from_payload({"obs": [["other", 0, 1.0, 0, "x"]]}) is None
-    assert e4_sandbox.observations_from_payload({"obs": [["baseline", 0, 1.0]]}) is None
+    assert e4_sandbox.observations_from_payload({"obs": [["other", 0, 1.0, 0, "x", "d"]]}) is None
+    assert e4_sandbox.observations_from_payload({"obs": [["baseline", 0, 1.0, 0, "x"]]}) is None
     assert e4_sandbox.parse_marker(e4_sandbox.MARKER + "{broken") is None
-    rows = [[s["arm"], s["pair"], 1.0, 0, "completed"] for s in interleaved_schedule(1)]
+    rows = [[s["arm"], s["pair"], 1.0, 0, "completed", "d"] for s in interleaved_schedule(1)]
     assert [o["arm"] for o in e4_sandbox.observations_from_payload({"obs": rows})] == [
         "baseline", "candidate", "control"]
 
 
 def test_sandbox_script_output_fits_the_marker_budget():
-    rows = [[s["arm"], s["pair"], 123456.78, 0, "completed"] for s in interleaved_schedule(7)]
+    rows = [[s["arm"], s["pair"], 123456.78, 0, "completed", "0123456789abcdef"] for s in interleaved_schedule(7)]
     line = e4_sandbox.MARKER + json.dumps({"built": [True, True], "obs": rows}, separators=(",", ":"))
     assert len(line) < 2000
 
@@ -93,3 +100,16 @@ def test_evolution_runs_e4_only_in_the_test_lane_and_never_gates_on_it():
     for read in ("if e4_shadow", "e4_shadow[", "e4_shadow.get", "e4_shadow and", "not e4_shadow"):
         assert read not in source  # recorded only, never read by a decision
     assert "evaluate_publication_gate(None,None)" in source  # production still fails closed
+
+
+def test_behaviour_change_and_unmeasurable_metrics_yield_no_e4(tmp_path):
+    baseline, candidate = _trees(tmp_path)
+    times = {"baseline": 100.0, "candidate": 60.0, "control": 100.0}
+    changed = e4_sandbox.measure_candidate_e4(
+        baseline, candidate, tmp_path / "w", _fake_run(times, digests={"candidate": "other"}),
+        metric_id="M-05", min_effect=0.05)
+    assert changed["status"] == "rejected" and changed["measurements"]["correctness_unchanged"] is False
+    for metric_id in ("M-01", "M-02", "M-07", "M-08", None):
+        result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "w", _fake_run(times),
+                                                 metric_id=metric_id, min_effect=0.05)
+        assert result["status"] == "unavailable" and result["reason"] == "metric_not_sandbox_measurable"

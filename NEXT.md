@@ -55,7 +55,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | A2 | CG-11 | Persist per-attempt `phase_timings` and `last_completed_phase` in `aether/state/test_evolution_trial.json` and `evolution_log`. | pending verification | A1 | First attempt after 4.6.0 shows the fields |
 | A3 | EV-01 | Observe attempts on 4.6.0: record the phase where each stops. If the same phase stops three consecutive attempts, diagnose it (never by loosening a gate). | in progress | A2 | Run IDs and `phase_timings` in the …
 | A4 | CG-01, CG-02 | Confirm search/replace generation and early application on a live run. | pending verification | A3 | `candidate_generation_attempts` and `candidate_application_seconds` recorded |
-| A5 | P6-10 (T0-07) | One full isolated cycle reaches `test_validated`: admitted, sandbox-validated, published to a disposable test ref only, required remote checks pass, ref cleanup verified, cost measured. | not started | A3 | …
+| A5 | P6-10 (T0-07) | One full isolated cycle reaches `test_validated`: admitted, sandbox-validated, published to a disposable test ref only, required remote checks pass, ref cleanup verified, cost measured. | done (attempt 71, run `48796095314`, base `778a157`: candidate `e1553526` passed T2-03, independent Critic, sandbox and remote checks; see 4.25 below) | A3 | …
 
 ### Wave B — raise candidate yield (after A3 shows candidates reaching the sandbox)
 | # | ID | Task | Status | Depends on |
@@ -92,7 +92,6 @@ Package 4 (reconciled below) and P6-24…P6-46 (Q residuals needing licensed cor
 - P5-01…P5-52: identical to P6-01…P6-52, see the mapping in Package 5.
 - P0.6 exact-SHA follow-up (stale PWA assertions at `b5b9cd04`): obsolete; later exact-SHA runs passed.
 - "Budget exhausted at 21/21, fresh authorization required": replaced by the standing authorization and ceiling 147 above.
-
 
 ## Package 1 — Verified mainline reliability increments
 **Status:** done (verified tasks only; all incomplete stage gates are moved to Package 5).
@@ -279,7 +278,6 @@ Package 4 (reconciled below) and P6-24…P6-46 (Q residuals needing licensed cor
 ## Append-only discoveries and verification iterations
 New tasks discovered during execution are appended below with a stable ID, package, dependency, test/evidence contract and safety gate. Do not delete this section or silently discard unresolved items.
 
-
 ### Owner decision record — 2026-12-10
 
 - [x] Owner confirmed in chat that all previously discussed owner confirmations and decisions are approved and unlocked; no …
@@ -288,42 +286,16 @@ New tasks discovered during execution are appended below with a stable ID, packa
 - [x] Implementation boundary: keep `evolution_enabled=false` globally; run candidates only in an isolated test lane with no publication to `main`, no production mutation, no G5 activation and no autonomy promotion. This is a safety implementation task, not an outstanding owner approval.
 - [ ] P0.6 exact-SHA follow-up at `b5b9cd04b6af29a0f28f30cbdda6683eb14357ca`: G3/G4 accelerated, Sleep, Structure and Supply chain passed; Aether CI failed 2 stale owner-PWA assertions; Capabilities package matrix skipped on …
 
-
 ### Package 1 carry-over into Package 2
 - [ ] P1.3/P0.6 — Re-run Aether CI, Structure, Supply chain, Aether Sleep `workflow_dispatch` and exact-SHA G3/G4 after the compaction/FK and pipefail fixes; verify all nine G7 scenarios and signed evidence remain open until …
 - [ ] P1.5 — Finish the line-by-line stale-claim audit and documentation acceptance checks; reconcile every version/status carrier against the final exact SHA.
 - [ ] P1.6/G3/G5/G7 — Produce distinct registered scenario and independent Critic runs, sign complete exact-SHA manifests, and verify signatures. Do not count aggregate accelerated checks as scenario iterations.
 
-- [ ] T0-07 diagnostic — isolated attempt 8 (`48563043136`) failed during baseline validation before candidate generation. 3.1.37 records bounded build/Node/Python sandbox output in the failure ledger; no candidate or cost sample …
+- [ ] T0-07 — attempts 8–11 diagnostics (image without pytest, missing M-03 baseline, `__pycache__` at the worktree guard) were fixed in 3.1.37–3.1.40; full text in `archive/NEXT_pre_4.22.md`. Superseded by A5 (done, attempt 71).
 
-- [ ] T0-07 follow-up — attempt 8 failed because the isolated Docker image omitted pytest from `requirements-dev.txt`; 3.1.38 fixes the image/build context. Re-run remaining bounded attempts and only accept a full candidate-cycle …
+### Candidate-generation hardening (CG-01…CG-10)
 
-- [ ] T0-07 follow-up — attempt 9 (`48565301334`) was proposal-only because Critic v2 lacked a fresh M-03 baseline and evidence. 3.1.39 runs seven real controlled G4 baseline observations before proposing and restricts targets to …
-
-- [ ] T0-07 follow-up — attempt 10 recorded seven real M-03 baselines, then rejected only generated __pycache__ files at the worktree guard; 3.1.40 prevents/ignores bytecode. Attempt 11 (`48568020277`) repeated the seven baseline …
-
-
-### Candidate-generation hardening — assistant patch for owner review (not CI-verified)
-
-Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и внеси аналогичные или соответствующие изменения которые необходимы в лаборатории для того чтобы работать совместно с основным репозиторием дальше." (port of the …
-
-- CG-01 SEARCH/REPLACE edits with local diff construction and bounded repair — implemented in the patch, pending verification.
-- CG-02 Applicability check before the baseline sandbox run — implemented in the patch, pending verification.
-- CG-03 Documentation/config drift guard for the per-pulse budget and state-size early-warning test — implemented, pending verification.
-- CG-04 Deterministic `expected_information_gain` helper — implemented but not wired into planning, pending verification.
-- CG-05 Cache the baseline sandbox result per base SHA — not started; depends on CG-02 evidence.
-- CG-06 Several candidates per hypothesis with independent selection — not started; depends on CG-01 results.
-- CG-07 Fitness metric from the calibration corpus — not started.
-- CG-08 Wire expected information gain into the planner in shadow mode — not started; depends on CG-04.
-- CG-09 `memory.db` retention/compaction (G7 size target) — not started; state files must not be hand-edited.
-- CG-10 Stronger `deep_model` — not started; owner/configuration decision.
-
-
-### Port of the sandbox-safe state-size test — 2026-12-11 (4.2.0)
-
-- Production controlled attempt 49 (`ecooorg/Aether_Reverse` run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`) was rolled back at the sandbox baseline because `tests/aether/test_state_size_budget.py` needs …
-- Exact-SHA checks on the lab 4.1.0 commit `8a3d11c`: Aether CI `48750138158`, Structure `48750138055` and Supply chain `48750138021` completed with conclusion success. No lab controlled-evolution attempt has run on this code. …
-
+Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05…CG-08 as B2–B5, CG-09 as B1, CG-10 not feasible, CG-12 as B6, CG-13 added in 4.25). Original list: `archive/NEXT_pre_4.22.md`.
 
 ### NEXT.md rewrite and two-stage T2-03 gate — 2026-12-11 (4.6.0)
 
@@ -333,7 +305,6 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - Test change disclosed: `test_trace_critic.py` expected reason set now names `admission_psi_or_robustness_gate` instead of `stake_or_leave_one_out_gate` for the same weak-evidence fixture, which is still rejected. New tests: …
 - State-file change: `run_test_evolution.py` now records `phase_timings` and `last_completed_phase`, and `authorization_basis` names the 2026-12-11 standing authorization.
 - Not done and why: B1–B6 and C1–C2 are queued in the Execution order above; they need live attempt data (A3) or are separate changes. Exact-SHA CI for 4.6.0 is pending.
-
 
 ### Condensed history (4.22)
 
@@ -353,3 +324,11 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - [x] EV-02 — Forecast vs T2-03 agreement: attempts 64-70 (`48773253345` … `48789358601`) chose the same forecast-rejected target and were rejected by the gate (7/7 agreement; earlier 2/2). The test lane now offers only forecast-admitted (metric, target) pairs (`grounding.admission_prefilter: test_lane`). Evidence contract: the next attempts must record `admission_forecast.mode=test_lane_prefilter` and a chosen pair with `admitted=true`; a T2-03 rejection of such a pair is a forecast false positive and must be recorded here.
 - [ ] G4-FLAKE — accelerated G3/G4 `48789295549` and `48785199888` failed the seeded control; 4.23 takes a 3-run median per sample and names the verdict. Verify on the next exact-SHA accelerated acceptance runs.
 - [ ] B1 (4.24) — E4 producer measures baseline/candidate trees in the test-lane sandbox and records `details.e4_shadow` (shadow, never gating). Local emulation: positive and negative seeded controls behave correctly. Evidence contract: first GitHub attempt that reaches candidate validation must record `e4_shadow.status` and `e4_shadow_seconds`; record its run id here.
+
+## 4.25 — first test_validated cycle, CG-13 type-check repair, metric-aware B1
+
+- [x] A5/P6-10 — attempt 71 (`48796095314`, base `778a157`, 4.23.0): target `src/analysis-binary.ts` (EV-02 forecast admitted, robustness 0.965), metric M-01; T2-03 `all_t2_03_checks_passed`; sandbox baseline 50.7 s, candidate 50.9 s; remote checks on test ref: Aether CI `48796638079`, Capabilities `48796642189`, Structure `48796646063`, Supply chain `48796649592` all success; branch deleted and verified; main unchanged. Cost sample for D-5: full cycle 217 s (remote checks 110 s), one model call for the edit.
+- EV-02 record: forecast true positive 1/1 (attempt 71), true negatives 7/7 (64–70). Attempt 72 (`48796800546`, base `96b9fc3`): forecast admitted, candidate failed to compile (TS2451 redeclare in `src/analysis-binary.ts`) after a 58.6 s baseline.
+- [x] CG-13 (new, Wave B) — host-side `tsc --noEmit` of the edited target before the sandbox; target diagnostics go back to the model as untrusted data within the existing repair budget (`MAX_REPAIRS`=2). Evidence contract: attempts record `candidate_type_check_repairs`; a compile failure in sandbox validation after 4.25 is a CG-13 defect.
+- [ ] B1 — 4.25 measures the hypothesis metric (M-03 benchmark, M-04 binary on the node executable, M-05 source, M-06 dependencies; same input for every arm, findings digest as correctness); M-01/M-02 and correctness metrics return `metric_not_sandbox_measurable`.
+

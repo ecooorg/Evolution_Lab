@@ -1,3 +1,11 @@
+## 4.25 — First test_validated cycle; CG-13 type-check repair; metric-aware E4 measurement
+
+- Evidence: attempt 71 (`48796095314`, 4.23.0) is the first `test_validated` cycle: the EV-02 prefilter chose a forecast-admitted target, and T2-03, the independent Critic, sandbox validation and all four remote checks passed on a disposable test ref, which was deleted; main was not modified. Run ids are in NEXT.md.
+- CG-13 (new): attempt 72 lost a 58.6 s baseline to a candidate that did not compile. `generate_candidate_patch` takes `verify_fn`; `evolution._typecheck_candidate` runs `tsc --noEmit` on the edited target in the disposable worktree (nothing from the candidate is executed; the file and a temporary `node_modules` link are restored). Target diagnostics (at most 5 lines of 200 chars) return to the model inside an untrusted-data block within the existing `MAX_REPAIRS`. Environment failures return None and the sandbox decides as before. The worktree is now created before generation.
+- B1: `measure_candidate_e4` takes `metric_id` and runs the matching CLI command on one fixed input for every arm (M-03, M-04, M-05, M-06); the correctness fingerprint now includes a findings digest. Other metrics return `metric_not_sandbox_measurable`. Local emulation: same code rejected for all four; seeded 30 ms faster candidate gives E4 for M-03 and M-06 and no E4 for M-04/M-05 (effect inside the noise floor).
+- Tests: new cases in `test_candidate_generation.py` (including a real compiler check) and `test_e4_sandbox.py`. No existing expectation changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.24 — B1: E4 producer measures real sandbox trees in the test lane (shadow)
 
 - Owner queue item (quoted): "B1: подключить E4-производитель к реальным запускам песочницы в shadow-режиме (измерение, не публикация)."
@@ -117,18 +125,8 @@
 - Attempt 54 (run 48759780662) was the first candidate to pass admission, the independent Critic and sandbox validation and to be published to a disposable test ref. Remote Aether CI and Capabilities failed only on the recursive format gate; the ledger update then crashed on the `evolution_ledger.status` CHECK constraint.
 - Fixed: test-lane statuses are mapped to allowed ledger statuses (original status kept in …
 
-## 4.6 — Two-stage T2-03 gate, phase timings and rewritten NEXT.md
-
-- Owner instruction (quoted): "Гейт по таблице: допуск PSI 0,30, публикация PSI 0,15 с E4"; "полностью переделай файл NEXT.md"; "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции."
-- T2-03 now has an admission stage before execution (PSI ≤ 0.30, robustness ≥ 0.90, confidence > 0.5, preregistered metric; also used by the independent Critic) and a new post-execution publication gate (`aether/core/publication_gate.py`: E4 evidence, PSI ≤ 0.15, robustness ≥ 0.95, green tests, unchanged correctness metrics, ≥ 7 interleaved runs, effect …
-
-## 4.5 — Record the T2-03 gate finding (documentation only)
-
-- Controlled attempts 50–52 on 4.2.0–4.4.0 passed generation, early application, baseline and preview-commit preparation and were rejected by the T2-03 gate (`stake_or_leave_one_out_gate`). Details and the owner decision are in the NEXT.md section "T2-03 gate reachability". No gate, threshold or safeguard was changed.
-- Owner authorization in this conversation (quoted): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Not CI-verified at the time of writing.
-
 ## Older releases
 
-Releases before 4.5 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23, 4.2 and 4.4 in 4.24; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.7 were removed from this file (before 4.0 in 4.19, 4.1-4.6 in 4.23-4.25; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.

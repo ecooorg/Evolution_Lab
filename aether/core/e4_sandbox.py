@@ -2,8 +2,10 @@
 
 After a test-lane candidate passed sandbox validation, ``measure_candidate_e4`` copies the baseline and the
 candidate tree side by side into one networkless sandbox container, builds both once, and runs a fixed Reverse
-CLI command in the counterbalanced baseline/candidate/control order from ``e4_producer.interleaved_schedule``.
-The wall time of each run is the metric; exit code and the CLI result status are the correctness fingerprint.
+CLI command chosen by the hypothesis metric (M-03 benchmark, M-04 binary, M-05 source, M-06 dependencies) on the
+same fixed input in the counterbalanced baseline/candidate/control order from
+``e4_producer.interleaved_schedule``. Wall time is the metric; exit code, CLI status and a digest of the findings
+are the correctness fingerprint, so a faster but behaviour-changing candidate yields no E4.
 ``e4_producer.summarize_measurements`` turns the observations into publication-gate measurements.
 
 Shadow: the result is recorded in the attempt details only. It never changes the attempt outcome, any gate,
@@ -18,21 +20,42 @@ from pathlib import Path
 from aether.core.e4_producer import ARMS, MODE, interleaved_schedule, summarize_measurements
 from aether.core.publication_gate import MIN_INTERLEAVED_RUNS
 
-METRIC_NAME = "cli_bench_wall_ms"
+METRIC_NAMES = {
+    "M-03": "cli_bench_wall_ms",
+    "M-04": "cli_binary_header_wall_ms",
+    "M-05": "cli_source_inventory_wall_ms",
+    "M-06": "cli_dependencies_wall_ms",
+}
 MARKER = "AETHER_E4_RESULT="
 SANDBOX_TIMEOUT_SECONDS = 300
 _IGNORED = {".git", "node_modules", "dist", "dist-tests", "__pycache__"}
 
 # Runs inside the sandbox. argv[1] is the JSON schedule. Output is one compact marker line (< 2000 chars).
-E4_MEASURE_SCRIPT = """import json
+E4_MEASURE_SCRIPT = """import hashlib
+import json
 import os
+import shutil
 import subprocess
 import sys
 import time
 
-schedule = json.loads(sys.argv[1])
+spec = json.loads(sys.argv[1])
 work = os.getcwd()  # /workspace inside the sandbox
 trees = {"baseline": work + "/a", "candidate": work + "/b", "control": work + "/a"}
+corpus = work + "/a/tests/reverse/grounding-corpus"
+node = os.path.realpath(shutil.which("node") or "node")
+# Every arm analyses the SAME input (the baseline tree, the node executable or the fixed corpus); only the
+# Reverse code under test differs. The correctness fingerprint is the digest of the findings.
+commands = {
+    "M-03": ["benchmark", "--command", "node", "--arg", "stable-output.mjs", "--cwd", corpus,
+             "--timeout", "5000", "--repeat", "1"],
+    "M-04": ["binary", node],
+    "M-05": ["source", work + "/a/src"],
+    "M-06": ["dependencies", work + "/a"],
+}
+args = commands[spec["metric_id"]]
+env = dict(os.environ, REVERSE_MODE="CONTROLLED_EXECUTION", REVERSE_COMMAND_ALLOWLIST="node",
+           REVERSE_CWD_ROOT=corpus, REVERSE_HOME="/tmp/aether-e4-reverse-home")
 tsc = work + "/node_modules/typescript/bin/tsc"
 built = []
 for root in (trees["baseline"], trees["candidate"]):
@@ -43,24 +66,23 @@ for root in (trees["baseline"], trees["candidate"]):
         built.append(False)
 observations = []
 if all(built):
-    for step in schedule:
+    for step in spec["schedule"]:
         root = trees[step["arm"]]
-        corpus = root + "/tests/reverse/grounding-corpus"
-        argv = ["node", "dist/cli-main.js", "benchmark", "--command", "node", "--arg", "stable-output.mjs",
-                "--cwd", corpus, "--timeout", "5000", "--repeat", "1", "--json"]
-        env = dict(os.environ, REVERSE_MODE="CONTROLLED_EXECUTION", REVERSE_COMMAND_ALLOWLIST="node",
-                   REVERSE_CWD_ROOT=corpus, REVERSE_HOME="/tmp/aether-e4-reverse-home")
         started = time.perf_counter()
         try:
-            done = subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True, timeout=30)
+            done = subprocess.run(["node", "dist/cli-main.js", *args, "--json"], cwd=root, env=env,
+                                  capture_output=True, text=True, timeout=60)
             elapsed = (time.perf_counter() - started) * 1000.0
             try:
-                status = json.loads(done.stdout).get("status")
+                result = json.loads(done.stdout)
+                status = result.get("status")
+                findings = None if spec["metric_id"] == "M-03" else result.get("findings")
+                digest = hashlib.sha256(json.dumps(findings, sort_keys=True).encode()).hexdigest()[:16]
             except (ValueError, AttributeError):
-                status = None
-            observations.append([step["arm"], step["pair"], round(elapsed, 2), done.returncode, status])
+                status, digest = None, None
+            observations.append([step["arm"], step["pair"], round(elapsed, 2), done.returncode, status, digest])
         except (OSError, subprocess.SubprocessError):
-            observations.append([step["arm"], step["pair"], None, None, None])
+            observations.append([step["arm"], step["pair"], None, None, None, None])
 print("AETHER_E4_RESULT=" + json.dumps({"built": built, "obs": observations}, separators=(",", ":")))
 """
 
@@ -89,21 +111,25 @@ def observations_from_payload(payload):
     """Map compact sandbox rows to ``e4_producer`` observations; any malformed row rejects the whole payload."""
     observations = []
     for row in payload.get("obs", []) if isinstance(payload, dict) else []:
-        if not isinstance(row, list) or len(row) != 5 or row[0] not in ARMS:
+        if not isinstance(row, list) or len(row) != 6 or row[0] not in ARMS:
             return None
-        arm, pair, metric, exit_code, status = row
+        arm, pair, metric, exit_code, status, digest = row
         observations.append({
             "arm": arm, "pair": pair, "metric": metric,
-            "tests_ok": exit_code == 0,
-            "correctness": {"exit_code": exit_code, "status": status},
+            "tests_ok": exit_code == 0 and status == "completed",
+            "correctness": {"exit_code": exit_code, "status": status, "findings_digest": digest},
         })
     return observations
 
 
-def measure_candidate_e4(baseline_root, candidate_root, work_root, run, *, min_effect,
+def measure_candidate_e4(baseline_root, candidate_root, work_root, run, *, metric_id, min_effect,
                          pairs=MIN_INTERLEAVED_RUNS, created_at=None):
     """Measure baseline versus candidate in one sandbox and summarise into E4 evidence (shadow)."""
-    base = {"mode": MODE, "metric": METRIC_NAME, "pairs": pairs, "evolution_authority": False}
+    base = {"mode": MODE, "metric_id": metric_id, "metric": METRIC_NAMES.get(metric_id), "pairs": pairs,
+            "evolution_authority": False}
+    if metric_id not in METRIC_NAMES:
+        # M-01/M-02 (build and test time) and correctness metrics have no per-run sandbox command yet.
+        return {**base, "status": "unavailable", "reason": "metric_not_sandbox_measurable"}
     try:
         work = Path(work_root) / "e4-measure"
         if work.exists():
@@ -112,7 +138,8 @@ def measure_candidate_e4(baseline_root, candidate_root, work_root, run, *, min_e
         _copy_tree(baseline_root, work / "a")
         _copy_tree(candidate_root, work / "b")
         schedule = interleaved_schedule(pairs)
-        result = run(["python", "-c", E4_MEASURE_SCRIPT, json.dumps(schedule, separators=(",", ":"))],
+        spec = {"metric_id": metric_id, "schedule": schedule}
+        result = run(["python", "-c", E4_MEASURE_SCRIPT, json.dumps(spec, separators=(",", ":"))],
                      work, timeout=SANDBOX_TIMEOUT_SECONDS)
     except Exception as exc:  # shadow bookkeeping must never change the attempt
         return {**base, "status": "unavailable", "reason": "setup_failed:" + type(exc).__name__}
@@ -129,7 +156,7 @@ def measure_candidate_e4(baseline_root, candidate_root, work_root, run, *, min_e
         return {**base, "status": "unavailable", "reason": "observations_malformed"}
     summary = summarize_measurements(
         observations, direction="lower_is_better", min_effect=min_effect,
-        created_at=created_at or datetime.now(timezone.utc).isoformat(), metric_name=METRIC_NAME,
+        created_at=created_at or datetime.now(timezone.utc).isoformat(), metric_name=METRIC_NAMES[metric_id],
     )
     return {**base, **summary, "observation_count": len(observations),
             "sandbox_seconds": round(float(result.get("seconds", 0.0)), 3)}
