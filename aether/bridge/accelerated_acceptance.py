@@ -59,7 +59,10 @@ def _run_controlled(seeded=False):
         os.environ.pop("AETHER_SEEDED_REGRESSION", None)
     result = run_controlled_suite()
     if result.get("status") != "completed":
-        raise RuntimeError(f"controlled suite failed: {result.get('errors')}")
+        seeded = result.get("seeded_regression") if isinstance(result.get("seeded_regression"), dict) else {}
+        arms = {arm: {key: (seeded.get(arm) or {}).get(key) for key in ("n", "median", "cv")}
+                for arm in ("baseline", "candidate")} if seeded else None
+        raise RuntimeError(f"controlled suite failed: {result.get('errors')}; seeded_arms={arms}")
     return result
 
 

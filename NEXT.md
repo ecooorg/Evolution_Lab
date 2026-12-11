@@ -347,3 +347,9 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - 58, 62, 64: legitimate T2-03 admission rejections. 59: first full isolated cycle; candidate regressed Capabilities on the remote check (4.12 added the capability suite to the sandbox). 63: candidate failed the sandbox `capability_check`.
 - Shadow algorithms added: CG-09 E4 producer (4.10), EV-01/02 admission forecast (4.15; matched the gate 2 of 2). 4.21: the evidence commit keeps `memory.db` only every 10th attempt; verified on the first later attempt (state-only commit).
 - 4.22.0: ROADMAP and NEXT condensed; old text in `archive/docs/ROADMAP_pre_4.22.md` and `archive/NEXT_pre_4.22.md`. The 4.21 evidence-commit rule was observed working: the first later attempt committed only `test_evolution_trial.json`.
+
+## 4.23 — EV-02 test-lane prefilter, G4-FLAKE
+
+- [x] EV-02 — Forecast vs T2-03 agreement: attempts 64-70 (`48773253345` … `48789358601`) chose the same forecast-rejected target and were rejected by the gate (7/7 agreement; earlier 2/2). The test lane now offers only forecast-admitted (metric, target) pairs (`grounding.admission_prefilter: test_lane`). Evidence contract: the next attempts must record `admission_forecast.mode=test_lane_prefilter` and a chosen pair with `admitted=true`; a T2-03 rejection of such a pair is a forecast false positive and must be recorded here.
+- [ ] G4-FLAKE — accelerated G3/G4 `48789295549` and `48785199888` failed the seeded control; 4.23 takes a 3-run median per sample and names the verdict. Verify on the next exact-SHA accelerated acceptance runs.
+

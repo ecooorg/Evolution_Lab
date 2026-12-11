@@ -71,14 +71,17 @@ if (!validationPassed) {
 let seededRegression = null;
 if (process.env.AETHER_SEEDED_REGRESSION === 'true') {
     const arms = [];
+    // G4-FLAKE (4.23): each of the 20+20 interleaved samples is the median of 3 back-to-back runs, so a single
+    // scheduler spike on a shared runner cannot push an arm's CV above the M-03 max_cv. Thresholds are unchanged.
+    const SEEDED_REPEATS = 3;
     const runOnce = (script, label) => {
         const result = invoke([
             'benchmark', '--command', 'node', '--arg', script,
-            '--cwd', cwd, '--timeout', '5000', '--repeat', '1', '--label', label
+            '--cwd', cwd, '--timeout', '5000', '--repeat', String(SEEDED_REPEATS), '--label', label
         ]);
         const finding = result.findings?.[0];
         if (result.status !== 'completed' || !finding
-            || finding.repetitionsCompleted !== 1 || finding.successfulRuns !== 1) {
+            || finding.repetitionsCompleted !== SEEDED_REPEATS || finding.successfulRuns !== SEEDED_REPEATS) {
             throw new Error('Seeded regression repetition failed: ' + JSON.stringify(result));
         }
         return finding.medianDurationMs;

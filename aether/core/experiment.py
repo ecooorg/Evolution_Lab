@@ -63,6 +63,27 @@ def _shadow_admission_forecast(evidence_ids, eligible_targets, metric_id, chosen
         return {"mode": "shadow", "error": type(exc).__name__}
 
 
+ADMISSION_PREFILTER_MODES = ("shadow", "test_lane")
+
+
+def admission_prefilter_mode(settings):
+    """EV-02 switch; a missing or unknown value keeps the forecast in shadow mode."""
+    grounding = settings.get("grounding") if isinstance(settings.get("grounding"), dict) else {}
+    mode = grounding.get("admission_prefilter", "shadow")
+    return mode if mode in ADMISSION_PREFILTER_MODES else "shadow"
+
+
+def _test_lane_prefilter(settings, eligible_targets, metric_ids):
+    """Forecast-admitted (metric, target) pairs for the isolated test lane, or None when inactive."""
+    security = settings.get("security", {})
+    test_lane = security.get("test_evolution_enabled") is True and security.get("evolution_enabled") is not True
+    if not test_lane or admission_prefilter_mode(settings) != "test_lane":
+        return None
+    from aether.core.admission_forecast import forecast_admitted_pairs
+
+    return forecast_admitted_pairs(eligible_targets, metric_ids)
+
+
 def propose_hypothesis(goal, dry_run=False, reset_budget=True):
     if not goal.strip():
         return {"status": "missing_goal", "note": "Use /experiment followed by a concrete research goal."}
@@ -82,13 +103,29 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
             "reason": "no_graph_indexed_allowlisted_target",
             "note": "No existing allowlisted source file is currently represented in the evidence graph; no candidate was generated.",
         }
+    prefilter = _test_lane_prefilter(settings, eligible_targets, metric_ids)
+    prompt_targets, prompt_metrics, pair_hint = eligible_targets, metric_ids, ""
+    if prefilter is not None:
+        if not prefilter["pairs"]:
+            return {
+                "status": "proposal_only",
+                "reason": "no_forecast_admitted_target",
+                "admission_prefilter": prefilter,
+                "note": "No (metric, target) pair would pass the T2-03 admission gate; no model call was made.",
+            }
+        prompt_metrics = sorted(prefilter["pairs"])
+        prompt_targets = sorted({target for items in prefilter["pairs"].values() for target in items})
+        pair_hint = (
+            "Only these metric_id -> target_component pairs can pass the admission gate; the target must be "
+            f"listed under the chosen metric_id: {json.dumps(prefilter['pairs'])}. "
+        )
     schema = {
         "type": "OBJECT",
         "properties": {
             "target_component": {"type": "STRING"},
             "intervention": {"type": "STRING"},
             "expected_effect": {"type": "STRING"},
-            "metric_id": {"type": "STRING", "enum": metric_ids},
+            "metric_id": {"type": "STRING", "enum": prompt_metrics},
             "risk_factors": {"type": "ARRAY", "items": {"type": "STRING"}},
             "min_effect": {"type": "NUMBER", "minimum": 0, "maximum": 1},
             "stop_rule": {"type": "STRING"},
@@ -103,10 +140,10 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
         "Choose exactly one registered metric_id and explain the expected effect in terms of that metric. "
         "Set min_effect as a fractional minimum effect from 0 to 1 and give a concrete, falsifiable stop_rule. "
         "Choose exactly one target_component from this existing graph-indexed allowlisted file list: "
-        f"{json.dumps(eligible_targets)}. Never invent a path. "
+        f"{json.dumps(prompt_targets)}. Never invent a path. " + pair_hint +
         "Never target Aether, tests, docs, package metadata or GitHub workflows. "
         "Do not claim that the proposed change was applied.\n"
-        f"Registered metric IDs: {json.dumps(metric_ids)}\n"
+        f"Registered metric IDs: {json.dumps(prompt_metrics)}\n"
         f"Owner goal: {goal}\n"
         f"CoreMemory: {json.dumps(load_core_memory(), ensure_ascii=False)}\n"
         f"Prior reflections: {json.dumps(recent_reflections(10), ensure_ascii=False)}\n"
@@ -194,6 +231,18 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
             admission_forecast = _shadow_admission_forecast(
                 evidence_ids, eligible_targets, hypothesis.metric_id, hypothesis.target_component
             )
+            if prefilter is not None:
+                chosen = admission_forecast.get("chosen") if isinstance(admission_forecast, dict) else None
+                admission_forecast["mode"] = "test_lane_prefilter"
+                if not isinstance(chosen, dict) or chosen.get("admitted") is not True:
+                    return {
+                        "status": "proposal_only",
+                        "hypothesis": hypothesis.model_dump(),
+                        "critic": critic_for_pipeline,
+                        "reason": "forecast_rejected_chosen_pair",
+                        "admission_forecast": admission_forecast,
+                        "note": "The chosen pair would fail the T2-03 admission gate; no sandbox run was started.",
+                    }
             from aether.core.evolution import run_evolution
             result = run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)
             if isinstance(result, dict):

@@ -45,12 +45,50 @@ def test_forecast_matches_the_real_gate_on_registered_evidence(tmp_path, monkeyp
     assert calls and report["admitted"] is False
 
 
-def test_experiment_records_the_forecast_without_using_it():
+def test_experiment_records_the_forecast_and_only_the_test_lane_prefilter_acts():
+    """EV-02 (4.23): the only early return between forecast and pipeline is the test-lane prefilter."""
     source = (ROOT / "aether/core/experiment.py").read_text(encoding="utf-8")
     assert "admission_forecast = _shadow_admission_forecast(" in source
     call = source.index("admission_forecast = _shadow_admission_forecast(")
     run = source.index("result = run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)")
     assert call < run
     between = source[call:run]
-    assert "return" not in between and "eligible_targets =" not in between
+    assert between.count("return") == 1 and "if prefilter is not None:" in between
+    assert between.index("if prefilter is not None:") < between.index("return")
+    assert "eligible_targets =" not in between
     assert 'details["admission_forecast"] = admission_forecast' in source
+
+
+def test_admitted_pairs_group_targets_by_metric(monkeypatch):
+    monkeypatch.setattr(admission_forecast, "evaluate_critic_trace_gate", fake_trace)
+    evidence = {("src/a.ts", "M-01"): ["1", "2", "3"], ("src/b.ts", "M-01"): ["1"],
+                ("src/a.ts", "M-03"): ["1"], ("src/b.ts", "M-03"): ["1", "2", "3", "4"],
+                ("src/a.ts", "M-07"): [], ("src/b.ts", "M-07"): ["1", "2"]}
+    report = admission_forecast.forecast_admitted_pairs(
+        ["src/b.ts", "src/a.ts"], ["M-07", "M-03", "M-01"],
+        evidence_lookup=lambda target, metric: evidence[(target, metric)])
+    assert report["pairs"] == {"M-01": ["src/a.ts"], "M-03": ["src/b.ts"]}
+    assert report["admitted_counts"] == {"M-01": 1, "M-03": 1, "M-07": 0}
+    assert report["pair_count"] == 2 and report["target_count"] == 2
+    assert report["evolution_authority"] is False
+
+
+def test_cached_lookup_computes_each_baseline_and_graph_once(monkeypatch):
+    from aether.core import critic
+    calls = {"graph": 0, "baseline": 0}
+
+    def graph(target):
+        calls["graph"] += 1
+        return {"evidence_ids": ["g-" + target]}
+
+    def baseline(metric_id):
+        calls["baseline"] += 1
+        return {"evidence_ids": ["b-" + metric_id]}
+
+    monkeypatch.setattr(critic, "_graph_context", graph)
+    monkeypatch.setattr(critic, "_fresh_metric_baseline", baseline)
+    lookup = admission_forecast._cached_lookup()
+    for metric in ("M-01", "M-03"):
+        for target in ("a", "b", "c"):
+            assert lookup(target, metric) == sorted({"g-" + target, "b-" + metric})
+    assert calls == {"graph": 3, "baseline": 2}

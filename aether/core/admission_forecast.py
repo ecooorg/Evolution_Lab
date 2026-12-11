@@ -7,9 +7,11 @@ target's graph evidence plus the fresh metric baseline evidence. This module eva
 admission computation the gate uses (``trace_critic.evaluate_critic_trace_gate`` with ``gate="admission"``)
 for each eligible target before any candidate exists.
 
-Shadow mode: the forecast is recorded next to the attempt result and never changes which target is chosen,
-what the planner sees, or any gate. It grants no authority. An active pre-filter is a separate change that
-needs observed agreement between forecasts and real gate decisions.
+Shadow mode: the forecast is recorded next to the attempt result and never changes any gate and grants no
+authority. EV-02 (4.23): after the forecast matched the real T2-03 admission decision on every observed attempt
+(58, 62, 64-70; attempts 64-70 all chose the same rejected target), the isolated test lane may use
+``forecast_admitted_pairs`` to offer the planner only (metric, target) pairs the gate would admit. This only
+narrows choices; the real gate still runs unchanged on every candidate.
 """
 from aether.core.trace_critic import evaluate_critic_trace_gate
 
@@ -63,4 +65,47 @@ def forecast_targets(targets, metric_id, evidence_lookup=None):
     admitted = [row["target"] for row in rows if row["admitted"]]
     return {"metric_id": metric_id, "targets": rows, "admitted_targets": admitted,
             "admitted_count": len(admitted), "target_count": len(rows), "mode": MODE,
+            "evolution_authority": False}
+
+
+def _cached_lookup():
+    """Evidence lookup that computes each metric baseline and each target graph context once."""
+    from aether.core.critic import _fresh_metric_baseline, _graph_context
+
+    graphs, baselines = {}, {}
+
+    def lookup(target, metric_id):
+        if target not in graphs:
+            try:
+                graphs[target] = [
+                    item for item in _graph_context(target).get("evidence_ids", []) if isinstance(item, str)
+                ]
+            except Exception:
+                graphs[target] = []
+        if metric_id not in baselines:
+            try:
+                baseline = _fresh_metric_baseline(metric_id)
+            except Exception:
+                baseline = None
+            baselines[metric_id] = [
+                item for item in (baseline or {}).get("evidence_ids", []) if isinstance(item, str)
+            ] if isinstance(baseline, dict) else []
+        return sorted(set(graphs[target]) | set(baselines[metric_id]))
+
+    return lookup
+
+
+def forecast_admitted_pairs(targets, metric_ids, evidence_lookup=None):
+    """Return {metric_id: [admitted targets]} for every metric with at least one admitted target."""
+    lookup = evidence_lookup or _cached_lookup()
+    pairs = {}
+    counts = {}
+    for metric_id in sorted({item for item in metric_ids or [] if isinstance(item, str)}):
+        ranking = forecast_targets(targets, metric_id, evidence_lookup=lookup)
+        counts[metric_id] = ranking["admitted_count"]
+        if ranking["admitted_targets"]:
+            pairs[metric_id] = ranking["admitted_targets"]
+    return {"pairs": pairs, "admitted_counts": counts,
+            "pair_count": sum(len(items) for items in pairs.values()),
+            "target_count": len({item for item in targets or [] if isinstance(item, str)}),
             "evolution_authority": False}

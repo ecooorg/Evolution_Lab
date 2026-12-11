@@ -1,3 +1,12 @@
+## 4.23 — EV-02 admission prefilter in the test lane; G4 seeded-control noise (G4-FLAKE)
+
+- Owner instruction (quoted): "EV-02: когда набрано достаточно совпадений прогноза и гейта, предложить планировщику только цели, допущенные прогнозом".
+- Cause: attempts 64-70 all chose `src/analysis-source.ts`; the shadow forecast said "not admitted" each time and T2-03 rejected each one for `admission_psi_or_robustness_gate`, while 6 targets were forecast admitted. Forecast and gate agreed on every observed attempt.
+- EV-02: `forecast_admitted_pairs` (cached baselines and graph context) returns metric -> admitted targets. In the isolated test lane only, with the new `grounding.admission_prefilter: test_lane`, the planner prompt and metric enum list only admitted pairs; no admitted pair returns `proposal_only/no_forecast_admitted_target` without a model call; a chosen pair the forecast rejects returns `proposal_only/forecast_rejected_chosen_pair` before the sandbox. Missing or unknown setting, or production evolution, keeps shadow. The real T2-03 gate still runs on every candidate; nothing was loosened.
+- G4-FLAKE: accelerated G3/G4 run `48789295549` failed `seeded_regression_detector_did_not_flag_regression` with no detail. Each seeded 20+20 sample is now the median of 3 back-to-back runs (thresholds, max_cv and sample counts unchanged); the error names the verdict (`:noisy`, `:stable`) or an evidence-write failure, and the RuntimeError prints arm n/median/cv.
+- Test change disclosed: `test_experiment_records_the_forecast_without_using_it` became `..._and_only_the_test_lane_prefilter_acts`; it now allows exactly one return, guarded by `if prefilter is not None:`. New tests in `test_experiment.py`, `test_admission_forecast.py`, `test_controlled_measurement.py`.
+- Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Lab: same code as production; the 4.1 entry was removed here (full text in `archive/CHANGELOG_to_4.18.md`).
+
 ## 4.22 — ROADMAP and NEXT condensed again
 
 - Owner instruction (quoted): "теперь ужимай ROADMAP и NEXT с правкой связанных тестов."
@@ -119,19 +128,8 @@
 - Production controlled attempt 49 (ecooorg/Aether_Reverse, run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`, version 4.1) was rolled back at the sandbox baseline: `tests/aether/test_state_size_budget.py` required `aether/memory/memory.db`, which the sandbox copy omits by design. No candidate was produced and main was not modified by it.
 - The test now skips with an explicit reason when the committed state files are absent (sandbox copy only) and still enforces the budget in every real checkout and CI. Nothing else was weakened; the sandbox exclusion of `aether/memory` and …
 
-## 4.1 — Candidate-generation hardening and per-change version policy
-
-Owner instruction in this conversation (quoted): "подключись к ecooorg/Evolution_Lab и внеси аналогичные или соответствующие изменения которые необходимы в лаборатории для того чтобы работать совместно с основным репозиторием дальше." (port of the production change in ecooorg/Aether_Reverse commit b8dd70a) No safeguard, threshold, allowlist, protected path, sandbox limit, remote gate or rollback was loosened; `evolution_enabled` stays `false`; version raised to 4.1 (`4.1.0`) on owner instruction, quoted in AGENTS.md section 4: from now on every documentation or product-code …
-
-## 4.0 — Decimal release baseline, repository identity and expanded Gemini capacity
-
-- Establish the 4.0 release line; future product releases advance only by decimal minor versions (4.1, 4.2, …), represented as SemVer `4.1.0`, `4.2.0`, … in npm metadata.
-- Record `ecooorg/Aether_Reverse` as the production repository and `ecooorg/Evolution_Lab` as the isolated evolution research repository; update repository links and the controlled-evolution workflow guard.
-- Retain the seven configured Google Cloud project keys in the ordered Gemini carousel and raise per-pulse ceilings sevenfold to 98 API requests and 84,000 tokens.
-- Extend the bounded …
-
 ## Older releases
 
-Releases before 4.0 (0.1 to 3.1.71) were removed from this file in 4.19. Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.2 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.

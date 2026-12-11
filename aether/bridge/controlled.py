@@ -227,10 +227,15 @@ def run_controlled_suite(root=None):
                 seeded_analysis = analyze_metric(load_metric_registry()["M-03"], baseline_arm, candidate_arm)
                 if seeded_analysis["status"] != "regression":
                     raise ValueError("seeded_regression_detector_did_not_flag_regression")
-        except (ValueError, RuntimeError):
+        except (ValueError, RuntimeError) as exc:
             evidence = [{"status": "not_eligible", "reason": "evidence_gate_not_met"}]
             if seeded_result:
-                error = "seeded_regression_detector_did_not_flag_regression"
+                # G4-FLAKE: name what failed (evidence write vs detector verdict) instead of one generic reason.
+                if seeded_analysis is None:
+                    error = "seeded_regression_evidence_failed:" + str(exc)[:120]
+                else:
+                    error = ("seeded_regression_detector_did_not_flag_regression:"
+                             + str(seeded_analysis.get("status")))
     quality_gate = None
     if error is None:
         try:

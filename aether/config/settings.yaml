@@ -36,6 +36,7 @@ grounding:
   codelets_owner_authorized: true
   engine: shadow
   critic_mode: shadow
+  admission_prefilter: test_lane
   max_observations_per_sleep: 3
 reverse:
   node_command: node
