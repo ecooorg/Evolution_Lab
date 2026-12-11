@@ -243,13 +243,33 @@ def _edit_context(test_mode,metric_id,temp_root,head):
     return (context+"\n"+extra if extra else context),profile
 
 
+def _operator_generations(target,source_text,verify,room):
+    """EV-09: deterministic operator candidates in the shape of ``generate_candidate_patch`` (never raises)."""
+    from aether.core.candidate_generation import build_unified_diff
+    from aether.core.mutation_operators import operator_candidates
+    from aether.core.patch_ingestion import extract_candidate_patch
+    found=[]
+    try:
+        for item in operator_candidates(target,source_text)[:max(0,room)]:
+            updated=item["updated"]
+            if verify is not None and verify(updated):
+                continue
+            patch=extract_candidate_patch(build_unified_diff(target,source_text,updated),target)
+            found.append({"patch":patch,"attempts":0,"mode":"operator","repair_categories":[],
+                          "updated":updated,"operator":item["operator"]})
+    except Exception:
+        return []
+    return found
+
+
 def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root,head,count,base_context=None):
     """Generate alternative edits and keep the one the shadow E4 pre-screen measures best (never raises)."""
     from aether.core.candidate_prescreen import alternative_context, prescreen_candidates
     from aether.core.e4_sandbox import measurement_context
     generations=[first]
     base_context=base_context or measurement_context(hypothesis.metric_id)
-    for index in range(1,count):
+    generations.extend(_operator_generations(target,source_text,verify,count-1))
+    for index in range(len(generations),count):
         try:
             generations.append(generate_candidate_patch(
                 target,hypothesis.model_dump(),source_text,generate,verify_fn=verify,
@@ -268,6 +288,9 @@ def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root
     finally:
         shutil.rmtree(base,ignore_errors=True)
     report["generated"]=len(generations)
+    for row in report.get("candidates",[]):
+        row["operator"]=generations[row["index"]].get("operator") if row.get("index",-1)<len(generations) else None
+    report["chosen_operator"]=generations[report["chosen"]].get("operator")
     return generations[report["chosen"]],report
 
 

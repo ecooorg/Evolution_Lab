@@ -15,6 +15,7 @@ from aether.core.evolution_fitness import candidate_fitness
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / "aether" / "state" / "test_evolution_trial.json"
 PRIOR_STRENGTH = 2.0
+MIN_SCORED = 20
 MODE = "shadow"
 
 
@@ -92,6 +93,40 @@ def rank_pairs(history, pairs):
     return scored
 
 
+def walk_forward(history):
+    """EV-11: score the predictor on the archive itself, each attempt predicted from the attempts before it.
+
+    Compares the Brier score of ``p_validated`` with the previous global validation rate and the mean absolute
+    error of ``expected_fitness`` with the previous mean fitness. Only attempts with features are scored. The
+    result is data for a human decision on enabling the predictor; ``better_than_base`` needs at least
+    ``MIN_SCORED`` scored attempts and both errors below the baseline.
+    """
+    history = [item for item in history if isinstance(item, dict)]
+    model_brier = base_brier = model_mae = base_mae = 0.0
+    scored = 0
+    for index, item in enumerate(history):
+        features = item.get("features")
+        if not isinstance(features, dict) or index == 0:
+            continue
+        before = history[:index]
+        actual = 1.0 if item.get("status") == "test_validated" else 0.0
+        base_rate = (sum(1 for row in before if row.get("status") == "test_validated") + 1.0) / (len(before) + 2.0)
+        prediction = predict(before, features.get("target"), features.get("metric_id"))
+        fits = [float(row["features"].get("fitness") or 0.0) for row in before if isinstance(row.get("features"), dict)]
+        base_fit = sum(fits) / len(fits) if fits else 0.2
+        fitness = float(features.get("fitness") or 0.0)
+        model_brier += (prediction["p_validated"] - actual) ** 2
+        base_brier += (base_rate - actual) ** 2
+        model_mae += abs(prediction["expected_fitness"] - fitness)
+        base_mae += abs(base_fit - fitness)
+        scored += 1
+    if not scored:
+        return {"scored": 0, "better_than_base": False}
+    return {"scored": scored, "brier_model": round(model_brier / scored, 4), "brier_base": round(base_brier / scored, 4),
+            "fitness_mae_model": round(model_mae / scored, 4), "fitness_mae_base": round(base_mae / scored, 4),
+            "better_than_base": scored >= MIN_SCORED and model_brier < base_brier and model_mae < base_mae}
+
+
 def shadow_report(history, pairs, metric_id, target):
     """Shadow comparison of the hypothesis' pair with the predictor's ranking; never changes the choice."""
     ranking = rank_pairs(history, pairs)
@@ -99,6 +134,7 @@ def shadow_report(history, pairs, metric_id, target):
                    if row["metric_id"] == metric_id and row["target"] == target), None)
     top = ranking[0] if ranking else None
     return {"mode": MODE, "evolution_authority": False, "history_n": len(history), "pair_count": len(ranking),
+            "calibration": walk_forward(history),
             "chosen_rank": chosen, "top": top,
             "would_change_choice": bool(top and chosen is not None and chosen != 0
                                         and (top["metric_id"], top["target"]) != (metric_id, target)),

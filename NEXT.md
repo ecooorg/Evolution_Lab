@@ -65,14 +65,14 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | B3 | CG-06 | Several candidates per hypothesis (≤ 3) with cheap filters first (apply, compile) and independent selection; archive the best. | in progress (4.29, test lane) | A5 |
 | B4 | CG-07 | Deterministic fitness score in [0, 1] from measured evidence (`aether/core/evolution_fitness.py`; the grounding corpus is the fixed E4 input, so no separate calibration corpus is needed). Shadow. | done (4.32, shadow) | A5 |
 | B5 | CG-08 | `planner.py` EIG already runs in shadow (`_trace_eig_shadow`). New in 4.32: `aether/core/outcome_predictor.py` ranks admitted (metric, target) pairs from the attempt archive (shadow, in `details.outcome_forecast`). It needs per-attempt features, which are archived from 4.32 on, so it starts almost empty. | in progress (4.32, shadow) | — |
-| B6 | CG-12 | Retention/compaction of `memory.db` through the sleep engine only (G7 target ≤ 1 MiB/week, 8 MiB ceiling; about 3.3 MiB now). State files are never hand-edited. | not started | — |
+| B6 | CG-12 | `memory.db` retention through the sleep engine only (G7 ≤ 1 MiB/week, 8 MiB ceiling). 4.36 analysis: 1.77 MiB (Dec 10) to 4.5 MiB (Dec 11, push-driven), bounded by `compact_measurement_ledger(retention_days=1)`; no code change yet, revisit above 6 MiB. | analyzed (4.36) | — |
 
 ### Wave C — workflow hygiene (small, parallel)
 | # | ID | Task | Status |
 |---|---|---|---|
 | C1 | WF-01 | Find why "Aether measurement" was cancelled on `819739b`. | done (production fix 4.9.0, observed on `9b93aac`; the lab has no such workflow) |
 | C2 | WF-02 | Node 20 deprecation warning for `actions/setup-python` and `actions/upload-artifact`; repin by exact SHA after review. | not started |
-| C3 | WF-03 | Confirm the six-hourly digest is green after the 4.3.0 fix. | pending verification |
+| C3 | WF-03 | Digest failed on `gh issue list` without a repository (`48752016430`, 09:13 UTC); `GH_REPO` was added in 4.12.0 (11:00 UTC). No scheduled run since; the next one confirms. | pending verification |
 
 ### Wave D — owner decisions
 | ID | Decision | State |
@@ -93,10 +93,10 @@ Why: wall-time E4 has a 4–8% noise floor on GitHub runners while edits give 1�
 | ID | Task | Status |
 |---|---|---|
 | EV-07 | (4.33: M-04..M-06 pairs are offered first.) Exact operation count (file-system calls + hash updates + 64 KiB blocks, one call after warm-up) next to wall time, same 7 interleaved pairs, same correctness digest, noise floor 0 (`details.e4_shadow.ops`). The 7/7 sign test and `min_effect` are unchanged. B3 pre-screen ranks exact evidence first. | done (4.32, shadow) |
-| EV-08 | Profile-driven target choice: pick the hot spot from the baseline profile and the exact counters (for example M-04 spends about 45% in `crypto` hash updates, 1886 updates per call), and offer the model that spot instead of a free choice. | next |
-| EV-09 | Deterministic mutation operators with tests (reuse a computed value, skip repeated reads, larger read/hash chunks, early exit), applied by code and validated by every existing gate; the model only chooses an operator and a site. | next |
+| EV-08 | `experiment.steer_by_attribution`: the sandbox counts exact operations per source file for the baseline (`details.ops_attribution`) and the test lane keeps only pairs whose target itself produces them (≥ 20 and ≥ 10%). Finding: M-04 spends 3772 of 3811 operations in `core-util.ts` (hashing, outside the allowlist), M-06 only 10; the only large editable count is M-05 (`analysis-source.ts`, 197 of 198), but the forecast rejects it (2 evidence items, robustness 0.834 < 0.90) until a third one arrives. | done (4.36); watch `forecast_targets(M-05)` |
+| EV-09 | `mutation_operators.py`: deterministic candidates (`reuse_listed_size`, `read_file_direct` for `analysis-source.ts`) join the B3 pre-screen before model alternatives and pass every gate. Emulated sandbox: 404 → 212 operations, 7/7 wins, floor 0, digest unchanged (E4). New operators go here. | done (4.36, seed catalog) |
 | EV-10 | JEPA / LeWorldModel (arXiv 2603.19312, Maes et al., 2026): about 15M parameters, one GPU, plans up to 48x faster than foundation-model world models (DINO-WM) and stays competitive on 2D/3D control from pixels; it does not claim to beat 72B LLMs (the research note overstates this). It predicts action consequences, writes no code and needs PyTorch, a GPU and trajectory data. Verdict: not a generator; the idea lives on as the B5 outcome predictor without new dependencies. | done (4.32, note) |
-| EV-11 | Grow the attempt ledger: every archived attempt carries `features` (target, metric, exact-ops and wall E4 status and effects, fitness); the predictor ranks pairs once enough attempts exist. Do not enable any selection by it before the shadow comparison shows it would have chosen better. | in progress (4.32) |
+| EV-11 | Attempt archive keeps `features`; `outcome_predictor.walk_forward` scores the predictor on past attempts (`outcome_forecast.calibration`). Enable selection only when `better_than_base` is true over at least 20 scored attempts and the owner agrees. | in progress (4.36) |
 
 ### Superseded
 - P5-01…P5-52: identical to P6-01…P6-52, see the mapping in Package 5.
@@ -320,14 +320,9 @@ Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05�
 
 Attempts 1–52 (the bounded 7/14/21-attempt tranches, Gemini key carousel wiring, formatting and sandbox diagnostics, and the T2-03 reachability reproduction) are summarized by `archive/NEXT_pre_4.22_arch.md`. Outcome carried forward: no candidate has passed all gates; the 147 ceiling and the two-stage T2-03 gate (4.6.0) govern further attempts.
 
-## Attempt log 54–64 (4.7–4.16; condensed in 4.22)
+## Attempt log 54–64 (condensed; full text in `archive/NEXT_attempt_log_54-64_arch.md`)
 
-Per-attempt notes are in `archive/NEXT_pre_4.22_arch.md`; live counts are in `aether/state/test_evolution_trial.json`. Outcomes:
-- 54/55: shared `aether-cognitive-lock` cancelled measurement runs (WF-01); fixed by the `route` job and a job-level lock (4.8–4.9).
-- 56: green baseline refused because `format_check` was missing from the completeness set (4.9). 57: a test wrote an executable into noexec `/tmp` (4.10). 60: result line exceeded the sandbox output cap (4.13). 61: capability fixtures exceeded `ulimit -n 1024` (4.14).
-- 58, 62, 64: legitimate T2-03 admission rejections. 59: first full isolated cycle; candidate regressed Capabilities on the remote check (4.12 added the capability suite to the sandbox). 63: candidate failed the sandbox `capability_check`.
-- Shadow algorithms added: CG-09 E4 producer (4.10), EV-01/02 admission forecast (4.15; matched the gate 2 of 2). 4.21: the evidence commit keeps `memory.db` only every 10th attempt; verified on the first later attempt (state-only commit).
-- 4.22.0: ROADMAP and NEXT condensed; old text in `archive/docs/ROADMAP_pre_4.22_arch.md` and `archive/NEXT_pre_4.22_arch.md`. The 4.21 evidence-commit rule was observed working: the first later attempt committed only `test_evolution_trial.json`.
+Causes fixed 4.8–4.15: shared lock cancelling measurements (WF-01), `format_check` completeness, noexec `/tmp`, sandbox output cap, `ulimit -n`, missing capability suite in the sandbox. Attempts 58, 62, 64 were legitimate T2-03 admission rejections; 59 was the first full isolated cycle. Live counts: `aether/state/test_evolution_trial.json`.
 
 ## Evolution lane 4.23–4.31 (condensed in 4.32; full text in `archive/NEXT_evolution_lane_4.23-4.31_arch.md`)
 

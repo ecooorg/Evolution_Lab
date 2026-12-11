@@ -94,3 +94,18 @@ def test_experiment_hook_is_shadow_and_never_raises(monkeypatch):
 
     monkeypatch.setattr(op, "load_history", boom)
     assert experiment._shadow_outcome_forecast({"pairs": {}}, "M-04", "x")["status"] == "unavailable"
+
+
+def test_ev11_walk_forward_scores_only_attempts_with_features_and_demands_enough_of_them():
+    assert op.walk_forward([]) == {"scored": 0, "better_than_base": False}
+    rows = []
+    for index in range(30):  # a target that always validates with high fitness, one that never does
+        good = index % 2 == 0
+        rows.append({"status": "test_validated" if good else "rolled_back",
+                     "features": {"target": "src/g.ts" if good else "src/b.ts", "metric_id": "M-04",
+                                  "ops": "rejected", "fitness": 0.9 if good else 0.0}})
+    result = op.walk_forward(rows)
+    assert result["scored"] == 29 and result["brier_model"] < result["brier_base"]
+    assert result["fitness_mae_model"] < result["fitness_mae_base"] and result["better_than_base"] is True
+    assert op.walk_forward(rows[:10])["better_than_base"] is False  # too few scored attempts
+    assert "calibration" in op.shadow_report(rows, {"M-04": ["src/g.ts"]}, "M-04", "src/g.ts")

@@ -111,7 +111,8 @@ OPS_HARNESS = (
     "const [mod, fn, arg] = process.argv.slice(1);"
     "const realHash = crypto.createHash;"
     "const c = { fs: 0, h: 0, b: 0 };"
-    "const size = (r) => (typeof r === 'string' ? Buffer.byteLength(r) : (r && typeof r.length === 'number' ? r.length : 0));"
+    "const size = (r) => (typeof r === 'string' ? Buffer.byteLength(r) : (r && typeof r.bytesRead === 'number' ? r.bytesRead :"
+    " (r && typeof r.length === 'number' ? r.length : 0)));"
     "const wrap = (o, names) => { for (const n of names) { const orig = o[n]; if (typeof orig !== 'function') continue;"
     " o[n] = function (...a) { c.fs += 1; const r = orig.apply(this, a);"
     " if (r && typeof r.then === 'function') { return r.then((v) => { c.b += size(v); return v; }); }"
@@ -119,6 +120,10 @@ OPS_HARNESS = (
     "wrap(fs, ['readFileSync', 'readFile', 'readSync', 'openSync', 'open', 'statSync', 'stat', 'lstatSync', 'lstat',"
     " 'readdirSync', 'readdir', 'existsSync', 'accessSync', 'access', 'realpathSync', 'realpath', 'opendirSync']);"
     "wrap(fsp, ['readFile', 'open', 'stat', 'lstat', 'readdir', 'realpath', 'access', 'opendir']);"
+    "const probe = await fsp.open(process.execPath, 'r');"
+    "const fhProto = Object.getPrototypeOf(probe);"
+    "await probe.close();"
+    "wrap(fhProto, ['read', 'readFile', 'stat', 'close', 'readv']);"
     "crypto.createHash = function (...a) { const h = realHash.apply(this, a); const u = h.update;"
     " h.update = function (d, ...r) { c.h += 1; c.b += size(d); return u.call(this, d, ...r); }; return h; };"
     "if (typeof crypto.hash === 'function') { const oh = crypto.hash;"
@@ -284,6 +289,103 @@ def _summarize_ops(payload, metric_id, min_effect, created_at):
     return {"metric": name, "status": summary.get("status"), "reason": summary.get("reason"),
             "measurements": summary.get("measurements"), "checks": summary.get("checks"),
             "evidence": summary.get("evidence", [])}
+
+
+# EV-08: which source files the exact operation count of each metric comes from (baseline only, one call after warm-up).
+ATTRIB_MARKER = "AETHER_ATTRIB_RESULT="
+E4_ATTRIB_SCRIPT = """import json
+import os
+import shutil
+import subprocess
+
+work = os.getcwd()
+root = work + "/a"
+corpus = root + "/tests/reverse/grounding-corpus"
+node = os.path.realpath(shutil.which("node") or "node")
+calls = {
+    "M-04": ("analysis-binary.js", "analyzeBinary", node),
+    "M-05": ("analysis-source.js", "analyzeSource", root + "/src"),
+    "M-06": ("analysis-dependencies.js", "analyzeDependencies", root),
+}
+HARNESS = (
+    "import { syncBuiltinESMExports } from 'node:module';"
+    "import fs from 'node:fs';"
+    "import fsp from 'node:fs/promises';"
+    "import crypto from 'node:crypto';"
+    "const [mod, fn, arg] = process.argv.slice(1);"
+    "Error.stackTraceLimit = 40;"
+    "const realHash = crypto.createHash;"
+    "const per = {};"
+    "let on = false;"
+    "const who = () => { const m = /[/]dist[/]([\\\\w.-]+)[.]js/.exec(new Error().stack ?? '');"
+    " return m ? 'src/' + m[1] + '.ts' : '(node)'; };"
+    "const add = (w) => { if (on) { const k = who(); per[k] = (per[k] ?? 0) + w; } };"
+    "const size = (r) => (typeof r === 'string' ? Buffer.byteLength(r) : (r && typeof r.bytesRead === 'number' ? r.bytesRead :"
+    " (r && typeof r.length === 'number' ? r.length : 0)));"
+    "const wrap = (o, names) => { for (const n of names) { const orig = o[n]; if (typeof orig !== 'function') continue;"
+    " o[n] = function (...a) { add(1); return orig.apply(this, a); }; } };"
+    "wrap(fs, ['readFileSync', 'readFile', 'readSync', 'openSync', 'open', 'statSync', 'stat', 'lstatSync', 'lstat',"
+    " 'readdirSync', 'readdir', 'existsSync', 'accessSync', 'access', 'realpathSync', 'realpath', 'opendirSync']);"
+    "wrap(fsp, ['readFile', 'open', 'stat', 'lstat', 'readdir', 'realpath', 'access', 'opendir']);"
+    "const probe = await fsp.open(process.execPath, 'r');"
+    "const fhProto = Object.getPrototypeOf(probe);"
+    "await probe.close();"
+    "wrap(fhProto, ['read', 'readFile', 'stat', 'close', 'readv']);"
+    "crypto.createHash = function (...a) { const h = realHash.apply(this, a); const u = h.update;"
+    " h.update = function (d, ...r) { add(1 + size(d) / 65536); return u.call(this, d, ...r); }; return h; };"
+    "syncBuiltinESMExports();"
+    "const f = (await import(process.cwd() + '/dist/' + mod))[fn];"
+    "await f(arg);"
+    "on = true;"
+    "await f(arg);"
+    "on = false;"
+    "process.stdout.write(JSON.stringify(per));"
+)
+env = dict(os.environ, REVERSE_MODE="CONTROLLED_EXECUTION", REVERSE_COMMAND_ALLOWLIST="node",
+           REVERSE_CWD_ROOT=corpus, REVERSE_HOME="/tmp/aether-e4-reverse-home")
+out = {"built": False, "m": {}}
+try:
+    out["built"] = subprocess.run(["node", work + "/node_modules/typescript/bin/tsc", "-p", "tsconfig.json"],
+                                  cwd=root, capture_output=True, timeout=120).returncode == 0
+    if out["built"]:
+        for metric_id, (mod, fn, arg) in calls.items():
+            done = subprocess.run(["node", "--input-type=module", "-e", HARNESS, mod, fn, arg], cwd=root, env=env,
+                                  capture_output=True, text=True, timeout=120)
+            try:
+                out["m"][metric_id] = {k: round(v) for k, v in json.loads(done.stdout).items()}
+            except (ValueError, AttributeError, TypeError):
+                out["m"][metric_id] = None
+except (OSError, subprocess.SubprocessError):
+    pass
+print("AETHER_ATTRIB_RESULT=" + json.dumps(out, separators=(",", ":")))
+"""
+
+
+def attribute_ops(baseline_root, work_root, run):
+    """Per-metric exact operation counts by source file for the unchanged baseline (shadow input; never raises)."""
+    base = {"mode": MODE, "status": "unavailable", "metrics": {}}
+    work = Path(work_root) / "e4-attrib"
+    try:
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
+        _copy_tree(baseline_root, work / "a")
+        result = run(["python", "-c", E4_ATTRIB_SCRIPT], work, timeout=SANDBOX_TIMEOUT_SECONDS)
+    except Exception as exc:
+        return {**base, "reason": "setup_failed:" + type(exc).__name__}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    for line in str((result or {}).get("stdout") or "").splitlines():
+        if line.startswith(ATTRIB_MARKER):
+            try:
+                payload = json.loads(line[len(ATTRIB_MARKER):])
+            except ValueError:
+                break
+            metrics = {key: value for key, value in (payload.get("m") or {}).items()
+                       if key in OPS_METRIC_NAMES and isinstance(value, dict)
+                       and all(isinstance(count, int) for count in value.values())}
+            return {**base, "status": "completed" if payload.get("built") and metrics else "unavailable",
+                    "metrics": metrics}
+    return {**base, "reason": "marker_missing"}
 
 
 # EV-06: CPU profile of the unchanged baseline for the hypothesis metric, so the editor sees where time goes.

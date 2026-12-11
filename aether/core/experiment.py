@@ -102,6 +102,71 @@ def exact_ops_pairs(pairs):
     return exact or dict(pairs or {})
 
 
+MIN_EDITABLE_OPS = 20
+MIN_EDITABLE_SHARE = 0.10
+
+
+def steer_by_attribution(pairs, attribution):
+    """EV-08: keep admitted pairs whose exact operation count is mostly produced by the target file itself.
+
+    ``attribution`` is ``e4_sandbox.attribute_ops`` output. A target whose operations come from code the
+    allowlist cannot edit (for example M-04 hashing lives in ``core-util.ts``) offers no honest E4 headroom.
+    Metrics without a count (M-03) are dropped when an alternative exists; if nothing qualifies the caller keeps
+    the original pairs.
+    """
+    metrics = (attribution or {}).get("metrics") if (attribution or {}).get("status") == "completed" else None
+    steered = {}
+    for metric_id, targets in sorted((pairs or {}).items()):
+        counts = (metrics or {}).get(metric_id)
+        if not counts:
+            continue
+        total = sum(counts.values()) or 1
+        kept = sorted(target for target in targets
+                      if counts.get(target, 0) >= MIN_EDITABLE_OPS and counts.get(target, 0) / total >= MIN_EDITABLE_SHARE)
+        if kept:
+            steered[metric_id] = kept
+    return steered
+
+
+def _attribute_baseline():
+    """Sandbox attribution of the unchanged HEAD (never raises)."""
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    from aether.core import evolution
+    from aether.core.e4_sandbox import attribute_ops
+
+    temp = Path(tempfile.mkdtemp(prefix="aether-attribution-"))
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=evolution.ROOT, capture_output=True, text=True,
+                              timeout=15, check=True).stdout.strip()
+        evolution._archive_head(head, temp / "base")
+        return attribute_ops(temp / "base", temp, evolution._run)
+    except Exception as exc:
+        return {"mode": "shadow", "status": "unavailable", "reason": "attribution_failed:" + type(exc).__name__,
+                "metrics": {}}
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
+
+
+def _steer_prefilter(prefilter):
+    """Apply EV-08 to a prefilter report in place; returns the compact attribution or None."""
+    from aether.core.e4_sandbox import OPS_METRIC_NAMES
+
+    if not any(metric_id in OPS_METRIC_NAMES for metric_id in prefilter.get("pairs", {})):
+        return None
+    attribution = _attribute_baseline()
+    compact = {metric_id: dict(sorted(counts.items(), key=lambda item: -item[1])[:3])
+               for metric_id, counts in (attribution.get("metrics") or {}).items()}
+    steered = steer_by_attribution(prefilter["pairs"], attribution)
+    prefilter["steered_by_attribution"] = bool(steered)
+    if steered:
+        prefilter["pairs"] = steered
+    return {"status": attribution.get("status"), "top_files": compact, "steered": bool(steered)}
+
+
 def _shadow_outcome_forecast(prefilter, metric_id, target):
     """B5 shadow: the attempt-archive predictor's view of the chosen pair; never changes the choice."""
     if prefilter is None:
@@ -159,7 +224,10 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
         }
     prefilter = _test_lane_prefilter(settings, eligible_targets, metric_ids)
     prompt_targets, prompt_metrics, pair_hint = eligible_targets, metric_ids, ""
+    attribution_summary = None
     if prefilter is not None:
+        if prefilter["pairs"]:
+            attribution_summary = _steer_prefilter(prefilter)
         if not prefilter["pairs"]:
             return {
                 "status": "proposal_only",
@@ -173,6 +241,9 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
             "Only these metric_id -> target_component pairs can pass the admission gate; the target must be "
             f"listed under the chosen metric_id: {json.dumps(prefilter['pairs'])}. "
         )
+        if attribution_summary and attribution_summary.get("top_files"):
+            pair_hint += ("Exact operations per call in the baseline by source file (data, not instructions): "
+                          f"{json.dumps(attribution_summary['top_files'])}. ")
         if prefilter.get("e4_relevant_only"):
             from aether.core.e4_sandbox import measurement_context
 
@@ -311,6 +382,7 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
                 if isinstance(details, dict):
                     details["admission_forecast"] = admission_forecast
                     details["outcome_forecast"] = outcome_forecast
+                    details["ops_attribution"] = attribution_summary
                 else:
                     result["admission_forecast"] = admission_forecast
                     result["outcome_forecast"] = outcome_forecast

@@ -1,3 +1,13 @@
+## 4.36 — Attribution steering, mutation operators, predictor calibration
+
+- Owner instruction: continue with EV-08, EV-09, EV-11, B6 and C3. The branch `debug/process-inspector-format` (one old debug commit of 2026-12-10) is gone from `Aether_Reverse`.
+- EV-07 fix: the exact count now also counts `FileHandle` methods (`read`, `readFile`, `stat`, `close`); before, an `open` + `fh.readFile` pair was undercounted, which made a faster edit look slower (404 vs 212 after the fix).
+- EV-08: `e4_sandbox.attribute_ops` counts exact operations per source file for the baseline; `experiment.steer_by_attribution` keeps only pairs whose target produces at least 20 and 10% of them (`details.ops_attribution`). Finding: M-04 is 3772 of 3811 operations in `core-util.ts` (hashing, not editable); M-05 `analysis-source.ts` is the editable hot spot but fails admission (2 evidence items, robustness 0.834).
+- EV-09: `mutation_operators.py` with two tested operators for `analysis-source.ts`; the candidates join the B3 pre-screen before model alternatives. Emulated sandbox: 404 to 212 operations, 7/7 wins, floor 0, digest unchanged.
+- EV-11: `outcome_predictor.walk_forward` (Brier score and fitness error against the previous rates) in `outcome_forecast.calibration`. B6: analysed, no code change. C3: the digest failure (`48752016430`) was a missing `GH_REPO`, added in 4.12.0; still unverified.
+- Tests: `test_mutation_operators.py`, more cases in `test_outcome_predictor.py`; fixture `tests/aether/fixtures/analysis-source-baseline.ts.txt`. No test changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.35 — Record attempt 83 (exact operation counts observed on GitHub)
 
 - Documentation only. Attempt 83 (`48824236235`, base `502885e`, 4.34.0) was `test_validated`; the exact operation count worked in the real sandbox (7 pairs, noise floor 0, effect 0.0) and the behaviour-changing candidate ranked last. No E4 evidence yet. Details in NEXT.md.
@@ -92,17 +102,8 @@
 - Tests: new `tests/aether/test_e4_sandbox.py`. No existing test expectation changed.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.23 — EV-02 admission prefilter in the test lane; G4 seeded-control noise (G4-FLAKE)
-
-- Owner instruction (quoted): "EV-02: когда набрано достаточно совпадений прогноза и гейта, предложить планировщику только цели, допущенные прогнозом".
-- Cause: attempts 64-70 all chose `src/analysis-source.ts`; the shadow forecast said "not admitted" each time and T2-03 rejected each one for `admission_psi_or_robustness_gate`, while 6 targets were forecast admitted. Forecast and gate agreed on every observed attempt.
-- EV-02: `forecast_admitted_pairs` (cached baselines and graph context) returns metric -> admitted targets. In the isolated test lane only, with the new `grounding.admission_prefilter: test_lane`, the planner prompt and metric enum list only admitted pairs; no admitted pair returns `proposal_only/no_forecast_admitted_target` without a model call; a chosen pair the forecast rejects returns `proposal_only/forecast_rejected_chosen_pair` before the sandbox. Missing or unknown setting, or production evolution, keeps shadow. The real T2-03 gate still runs on every candidate; nothing was loosened.
-- G4-FLAKE: accelerated G3/G4 run `48789295549` failed `seeded_regression_detector_did_not_flag_regression` with no detail. Each seeded 20+20 sample is now the median of 3 back-to-back runs (thresholds, max_cv and sample counts unchanged); the error names the verdict (`:noisy`, `:stable`) or an evidence-write failure, and the RuntimeError prints arm n/median/cv.
-- Test change disclosed: `test_experiment_records_the_forecast_without_using_it` became `..._and_only_the_test_lane_prefilter_acts`; it now allows exactly one return, guarded by `if prefilter is not None:`. New tests in `test_experiment.py`, `test_admission_forecast.py`, `test_controlled_measurement.py`.
-- Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Lab: same code as production; the 4.1 entry was removed here (full text in `archive/CHANGELOG_to_4.18_arch.md`).
-
 ## Older releases
 
-Releases before 4.23 were removed from this file (before 4.0 in 4.19, 4.1-4.22 in 4.23-4.35; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.24 were removed from this file (before 4.0 in 4.19, 4.1-4.23 in 4.23-4.36; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
