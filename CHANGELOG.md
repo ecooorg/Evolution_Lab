@@ -1,3 +1,8 @@
+## 4.16 — Record attempt 63 and the execution-ledger status (documentation only)
+
+- Owner rule (quoted): "в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую".
+- `NEXT.md`: attempt 63 (`48772436834`) recorded; Execution-order statuses updated from observed evidence (A1, A2, A4, C1, C2 done; A3 in progress; B1 in progress; C3 pending verification). No code, gate or safeguard changed.
+
 ## 4.15 — Shadow admission forecast for evolution targets (EV-01)
 
 - Owner instruction (quoted): "Новые алгоритмы приветствуются, если они улучшают качество генерации кандидатов, отбор или измерение доказательств." (relayed in this conversation; shadow by default).

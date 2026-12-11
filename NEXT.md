@@ -70,7 +70,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 ### Wave C — workflow hygiene (small, parallel)
 | # | ID | Task | Status |
 |---|---|---|---|
-| C1 | WF-01 | Find why "Aether measurement" was cancelled on `819739b`. | pending verification |
+| C1 | WF-01 | Find why "Aether measurement" was cancelled on `819739b`. | done (production fix 4.9.0, observed on `9b93aac`; the lab has no such workflow) |
 | C2 | WF-02 | Node 20 deprecation warning for `actions/setup-python` and `actions/upload-artifact`; repin by exact SHA after review. | not started |
 | C3 | WF-03 | Confirm the six-hourly digest is green after the 4.3.0 fix. | pending verification |
 
@@ -491,4 +491,11 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - 4.14.0 on `d36058b`: Aether CI `48771521415`, Capabilities `48771521367`, Structure `48771521497`, Supply chain `48771521482` PASS (no sleep-path change, so the push route ran the attempt directly).
 - Attempt 62 (`48771521395`): baseline validation passed all five steps (54.2 s); rejected by T2-03 admission (2 evidence items, robustness 0.834 < 0.90, PSI 0.166). Legitimate decision.
 - New task EV-02 (Wave B, depends on A3): shadow admission forecast (4.15.0, `aether/core/admission_forecast.py`). Evidence contract: each observed attempt records `admission_forecast`; activation (offering the planner only forecast-admitted targets) is a separate commit after the forecast agrees with the real gate on observed attempts. Safety gate: the T2-03 gate and its thresholds stay unchanged.
+
+## Attempt 63 and session summary — 2026-12-11 (4.16.0)
+
+- 4.15.0 on `645cdd6`: Aether CI `48772321576`, Capabilities `48772321540`, Structure `48772321435`, Supply chain `48772321539`, sleep `48772321522`, measurement `48772321517` PASS.
+- Attempt 63 (`48772436834`, workflow_run): admission forecast (shadow) predicted `admitted` for target `src/analysis-source.ts` (22 evidence items, PSI 0.150, robustness ≈ 1.0) and the real T2-03 gate and independent Critic both passed (forecast agreement 1/1 observed). Baseline 47.1 s; the candidate failed the new sandbox `capability_check` (AUDIT F-09 file-cap check) and was discarded locally (`rolled_back` at `candidate_validation`, 46.3 s) without spending remote checks. This confirms the 4.12.0 step on a live candidate.
+- Attempts used: 63 of 147 (84 remaining). Outcomes 55–63: 55 rolled_back (pre-fix), 56/57/60/61 pipeline defects fixed in 4.9.0, 4.10.0, 4.13.0 and 4.14.0, 58/62 legitimate T2-03 admission rejections, 59 remote Capabilities failure (legitimate), 63 sandbox capability failure (legitimate). No `test_validated` cycle yet: A5/P6-10 stays `not started` until a cycle with `remote_checks.ok=true` is observed.
+- Open: A5 (needs a candidate that passes all gates), B1 sandbox wiring of the E4 producer, B2–B6, EV-02 activation (needs more forecast/gate agreement observations), C3/WF-03 (no scheduled digest run since the 4.3.0 fix; latest run `48752016430` predates it; GitHub schedules fire only a few times a day here and manual dispatch was not available to the assistant).
 
