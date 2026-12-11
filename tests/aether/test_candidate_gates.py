@@ -235,3 +235,31 @@ def test_every_published_failure_path_records_phase_timings():
     handler = source[source.index("    except Exception as exc:\n        if published_commit and test_mode:"):]
     handler = handler[:handler.index("_update_safety_ledger(ledger_id,\"rejected\"")]
     assert handler.count("**_phase_details(phase_timings)") == 3
+
+
+def test_t2_03_rejection_keeps_the_numbers_needed_to_diagnose_it():
+    """Attempt 58 (48766506327) recorded only the reason `admission_psi_or_robustness_gate`."""
+    from aether.core.evolution import _gate_rejection_summary
+    gate = {
+        "status": "rejected", "candidate_gate_passed": False, "reason": "admission_psi_or_robustness_gate",
+        "trace_gate": {
+            "gate": "admission", "robustness": 0.82, "evidence_count": 3,
+            "uncertainty": {"psi": 0.41, "family": {"nominal": 0.63}},
+            "leave_one_out": [
+                {"excluded_evidence_id": "ev-a", "nominal_delta": 0.05},
+                {"excluded_evidence_id": "ev-b", "nominal_delta": 0.18},
+            ],
+        },
+    }
+    summary = _gate_rejection_summary(gate)
+    assert summary == {
+        "reason": "admission_psi_or_robustness_gate", "gate": "admission", "psi": 0.41, "confidence": 0.63,
+        "robustness": 0.82, "evidence_count": 3, "most_influential_evidence_id": "ev-b",
+        "most_influential_nominal_delta": 0.18,
+    }
+    empty = _gate_rejection_summary({"reason": "prediction_not_found"})
+    assert empty["reason"] == "prediction_not_found" and empty["psi"] is None
+    assert _gate_rejection_summary(None)["reason"] is None
+    source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
+    assert 'rejection_context["t2_03_gate"]=_gate_rejection_summary(t2_gate)' in source
+    assert "**_phase_details(phase_timings),**rejection_context}" in source

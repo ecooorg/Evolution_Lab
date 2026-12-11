@@ -1,3 +1,9 @@
+## 4.11 — Node 24 action pins (WF-02) and diagnosable T2-03 rejections
+
+- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
+- WF-02: runs warned that `actions/setup-python@a26af69…` and `actions/upload-artifact@ea165f8…` target Node 20 (e.g. attempt run `48765468788`). After reviewing the pinned commits (their `action.yml` declares `node20`; the new ones declare `node24`, and every input the workflows use still exists), they are replaced by `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0) and `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2, already used by 13 other steps). In the lab, the two lab-only workflows also used mutable tags (`checkout@v4`, `setup-python@v5`, `upload-artifact@v4`, `download-artifact@v4`); they are pinned to the same reviewed SHAs as production (`checkout` v7.0.1, `download-artifact` v8.0.2). Permissions, triggers and inputs are unchanged. New test `test_workflows_do_not_pin_reviewed_node20_action_releases` also requires a full commit SHA for these two actions.
+- EV-01 diagnosis aid: attempt 58 (`48766506327`) passed baseline validation and was rejected by the T2-03 admission gate, but the ledger kept only the reason. A rejection now also records a numeric summary (`psi`, `confidence`, `robustness`, `evidence_count`, most influential evidence ID and its leave-one-out delta). The gate itself is unchanged. New test in `test_candidate_gates.py`. Not CI-verified at the time of writing.
+
 ## 4.10 — E4 evidence producer in shadow mode (CG-09) and a sandbox-safe WF-01 route test
 
 - Owner instruction (quoted): "делай, проверяй, и вноси правки и новые алгоритмы если считаешь это полезным для проекта."

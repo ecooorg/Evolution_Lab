@@ -462,3 +462,10 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - Not done: wiring the producer to real sandbox runs of the built candidate and observing it in the test lane. Production publication remains fail-closed; B1 stays `in progress`.
 - 4.9.0 on `9b93aac`: Aether CI `48765395618`, Capabilities `48765395373`, Structure `48765395372`, Supply chain `48765395700` PASS. WF-01 verified: sleep `48765395505` and measurement `48765395575` both succeeded (no cancellation); the push route job skipped the attempt (`48765395803`) and exactly one attempt ran after sleep.
 - Attempt 57 (`48765468788`, base `7627784`): `rolled_back` at `baseline_validation`. The four-step completeness fix worked (build, format check and Node tests passed); one Python test failed in the sandbox: the 4.9.0 route test used an executable stub in `/tmp`, which the sandbox mounts `noexec`. Fixed in 4.10.0 (in-process stub). Lesson recorded: tests under `tests/aether` must not execute files they create in temporary directories.
+
+## Attempt 58 and WF-02 — 2026-12-11 (4.11.0)
+
+- 4.10.0 on `0efbf20`: Aether CI `48766451616`, Capabilities `48766451633`, Structure `48766451491`, Supply chain `48766451817`, sleep `48766451505` and measurement `48766451733` PASS; the push route skipped the attempt (`48766451529`) and one chained attempt ran.
+- Attempt 58 (`48766506327`, base `0efbf20`): first attempt since 54 to pass sandbox baseline validation (25.7 s); target `src/analysis-binary-parse.ts`; rejected by the T2-03 **admission** gate (`admission_psi_or_robustness_gate`). This is a legitimate gate decision, not a pipeline defect; nothing was loosened. 4.11.0 records the gate's numbers on rejection so the next rejections show whether PSI or robustness failed and which evidence item dominates.
+- WF-02: Node 20 pins replaced in both repositories (see CHANGELOG 4.11).
+

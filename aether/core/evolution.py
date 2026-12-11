@@ -205,6 +205,26 @@ def _last_completed_phase(phase_timings):
     return phases[-1] if phases else None
 
 
+def _gate_rejection_summary(gate):
+    """Compact, numeric-only view of a T2-03 gate decision for the ledger (EV-01 diagnosis)."""
+    trace=gate.get("trace_gate") if isinstance(gate,dict) else None
+    trace=trace if isinstance(trace,dict) else {}
+    uncertainty=trace.get("uncertainty") if isinstance(trace.get("uncertainty"),dict) else {}
+    family=uncertainty.get("family") if isinstance(uncertainty.get("family"),dict) else {}
+    leave_one_out=[item for item in trace.get("leave_one_out") or [] if isinstance(item,dict)]
+    weakest=max(leave_one_out,key=lambda item:item.get("nominal_delta") or 0.0,default={})
+    return {
+        "reason":gate.get("reason") if isinstance(gate,dict) else None,
+        "gate":trace.get("gate"),
+        "psi":uncertainty.get("psi"),
+        "confidence":family.get("nominal"),
+        "robustness":trace.get("robustness"),
+        "evidence_count":trace.get("evidence_count"),
+        "most_influential_evidence_id":weakest.get("excluded_evidence_id"),
+        "most_influential_nominal_delta":weakest.get("nominal_delta"),
+    }
+
+
 def _phase_details(phase_timings):
     return {"phase_timings":dict(phase_timings),"last_completed_phase":_last_completed_phase(phase_timings)}
 
@@ -474,6 +494,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
     test_publication=None
     cycle_started=time.monotonic()
     phase_timings={}
+    rejection_context={}
     try:
         phase_started=time.monotonic()
         generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate)
@@ -564,6 +585,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         )
         phase_timings["t2_03_gate_seconds"]=round(time.monotonic()-phase_started,3)
         if t2_gate.get("candidate_gate_passed") is not True:
+            rejection_context["t2_03_gate"]=_gate_rejection_summary(t2_gate)
             raise RuntimeError("T2-03 candidate gate rejected: "+str(t2_gate.get("reason")))
         phase_started=time.monotonic()
         independent_gate=evaluate_independent_candidate_gate(
@@ -712,7 +734,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                 details["bookkeeping_error"]=str(bookkeeping_exc)[:1000]
                 return {"status":"applied_unlogged","commit":published_commit,"details":details}
         details={"reason":str(exc)[:1500],"rollback":"isolated worktree discarded; main was not modified",
-                 **_phase_details(phase_timings)}
+                 **_phase_details(phase_timings),**rejection_context}
         try:
             _update_safety_ledger(ledger_id,"rejected",details,close=True)
         except Exception:

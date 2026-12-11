@@ -358,3 +358,19 @@ def test_controlled_evolution_takes_the_cognitive_lock_only_when_it_runs():
     assert measure_core <= set(_push_path_list(sleep, "paths"))
     for workflow in (sleep, measure):
         assert "group: aether-cognitive-lock" in workflow and "cancel-in-progress: false" in workflow
+
+
+def test_workflows_do_not_pin_reviewed_node20_action_releases():
+    """WF-02: these pinned releases declared `using: node20` and were forced onto Node 24 by the runner."""
+    node20_pins = (
+        "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+        "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+    )
+    for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        text = workflow.read_text(encoding="utf-8")
+        for pin in node20_pins:
+            assert pin not in text, f"{workflow.name} still pins {pin}"
+        for line in text.splitlines():
+            if "uses: actions/setup-python@" in line or "uses: actions/upload-artifact@" in line:
+                reference = line.split("@", 1)[1].split()[0]
+                assert len(reference) == 40 and all(char in "0123456789abcdef" for char in reference), line
