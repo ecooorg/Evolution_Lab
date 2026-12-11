@@ -2,29 +2,39 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
-import importlib.util
 import json
 import statistics
 import time
 from pathlib import Path
-from types import ModuleType
 from typing import Callable
-
-from aether_lab.target import unique_sorted as baseline_function
 
 Proposal = Callable[[str, str], str]
 FIXTURES = [[], [3, 1, 3, 2, 1], [0, -1, 5, 0], list(range(80, -1, -1))]
+_ALLOWED_NODES = (
+    ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Expr,
+    ast.Constant, ast.Name, ast.Load, ast.Call, ast.List, ast.Subscript,
+)
+_SAFE_GLOBALS = {"__builtins__": {"sorted": sorted, "set": set, "list": list, "int": int}}
 
 
-def _load_source(source: str) -> ModuleType:
-    compile(source, "candidate.py", "exec")
-    module = ModuleType("candidate")
-    exec(compile(source, "candidate.py", "exec"), module.__dict__)
-    function = getattr(module, "unique_sorted", None)
-    if not callable(function):
+def _load_source(source: str):
+    tree = ast.parse(source, filename="candidate.py", mode="exec")
+    if len(tree.body) != 1 or not isinstance(tree.body[0], ast.FunctionDef):
+        raise ValueError("candidate must contain exactly one function")
+    function = tree.body[0]
+    if function.name != "unique_sorted" or len(function.args.args) != 1:
         raise ValueError("candidate must define unique_sorted(values)")
-    return module
+    if any(not isinstance(node, _ALLOWED_NODES) for node in ast.walk(tree)):
+        raise ValueError("candidate contains syntax outside the lab's safe subset")
+    allowed_names = {"unique_sorted", "values", "sorted", "set", "list", "int"}
+    if any(isinstance(node, ast.Name) and node.id not in allowed_names for node in ast.walk(tree)):
+        raise ValueError("candidate references a name outside the lab's safe subset")
+    code = compile(tree, "candidate.py", "exec")
+    namespace = dict(_SAFE_GLOBALS)
+    exec(code, namespace)
+    return namespace["unique_sorted"]
 
 
 def _measure(function: Callable[[list[int]], list[int]]) -> float:
@@ -41,9 +51,9 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
     output_dir.mkdir(parents=True, exist_ok=True)
     source_path = Path(__file__).with_name("target.py")
     baseline_source = source_path.read_text(encoding="utf-8")
-    baseline = _load_source(baseline_source).unique_sorted
+    baseline = _load_source(baseline_source)
     candidate_source = proposer(baseline_source, task)
-    candidate = _load_source(candidate_source).unique_sorted
+    candidate = _load_source(candidate_source)
 
     mismatches = []
     for fixture in FIXTURES:
@@ -73,6 +83,6 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
     }
     (output_dir / "candidate.py").write_text(candidate_source, encoding="utf-8")
     (output_dir / "evolution-report.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
     )
     return report
