@@ -47,6 +47,7 @@ jobs:
             fi
           fi
           started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export STARTED_AT="$started_at"
           python - <<'PY' > /tmp/session-state.json
           import json, os
           state = {
