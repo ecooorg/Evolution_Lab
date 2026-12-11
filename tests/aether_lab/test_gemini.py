@@ -64,7 +64,11 @@ class GeminiCarouselTests(unittest.TestCase):
             result, "def unique_sorted(values):\\n    return sorted(set(values))\\n"
         )
         self.assertEqual(
-            [request.headers["x-goog-api-key"] for request in requests], keys
+            [
+                {name.lower(): value for name, value in request.header_items()}["x-goog-api-key"]
+                for request in requests
+            ],
+            keys,
         )
         self.assertTrue(all("key=" not in request.full_url for request in requests))
 
