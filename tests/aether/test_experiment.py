@@ -244,3 +244,13 @@ def test_ev07_prefilter_prefers_pairs_with_an_exact_operation_count():
     assert experiment.exact_ops_pairs(experiment.e4_relevant_pairs(pairs)) == {"M-04": ["src/analysis-binary.ts"]}
     only_wall = {"M-03": ["src/benchmark-engine.ts"]}
     assert experiment.exact_ops_pairs(only_wall) == only_wall and experiment.exact_ops_pairs(None) == {}
+
+
+def test_test_lane_skips_model_when_attribution_shows_no_exact_ops_headroom(monkeypatch):
+    experiment, prompts, pipeline = _prefilter_env(monkeypatch, TEST_LANE, {"M-04": ["src/analysis-binary.ts"]})
+    monkeypatch.setattr(experiment, "_attribute_baseline", lambda: {"status": "completed", "metrics": {
+        "M-04": {"src/core-util.ts": 3808, "src/analysis-binary.ts": 5}}})
+    result = experiment.propose_hypothesis("reduce latency", reset_budget=False)
+    assert result["status"] == "proposal_only" and result["reason"] == "no_exact_ops_headroom"
+    assert prompts == [] and pipeline == []
+    assert result["admission_prefilter"]["exact_ops_dropped"] is True

@@ -1,3 +1,9 @@
+## 4.39 — Drop exact-count pairs that have no editable hot spot
+
+- `experiment._steer_prefilter`: when the baseline attribution completed and no exact-count pair has its operations in the target file (attempts 85 and 86 spent a full cycle on M-04 `analysis-binary.ts`, 5 of 3820 operations), the exact-count pairs are dropped and only the admitted wall-time pairs stay; if none remain the lane returns `proposal_only` / `no_exact_ops_headroom` without a model call. An unavailable attribution still keeps the old pairs. Tests: `test_mutation_operators.py` (steer cases extended; the earlier fall-back assertion changed because the fall-back itself changed, not weakened) and `test_experiment.py`.
+- This is a narrowing of the offered choices only; every gate is unchanged. A push under `aether/core` also starts the sleep index, which now sees `tests/analysis-source.test.ts`.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.38 — Dedicated tests for the source inventory analyzer
 
 - New `tests/analysis-source.test.ts` (6 tests on real temporary trees): counts, excluded and hidden directories, comment-aware import extraction and ranking, manifest handling, the size limit, evidence and limitations. `analysis-source.ts` had one consumer test (`research-cycle.test.ts`) and therefore only two graph evidence items; the admission forecast rejected it (robustness 0.834 < 0.90) although it is the only editable M-05 hot spot. The new test is genuine coverage (a second `tested_by` relation) and also pins the behaviour that EV-09 operators must preserve. No gate, threshold or allowlist changed; whether the target is admitted is decided by the unchanged T2-03 computation after the next sleep index.

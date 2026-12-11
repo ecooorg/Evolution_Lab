@@ -162,9 +162,19 @@ def _steer_prefilter(prefilter):
                for metric_id, counts in (attribution.get("metrics") or {}).items()}
     steered = steer_by_attribution(prefilter["pairs"], attribution)
     prefilter["steered_by_attribution"] = bool(steered)
+    prefilter["exact_ops_dropped"] = False
     if steered:
         prefilter["pairs"] = steered
-    return {"status": attribution.get("status"), "top_files": compact, "steered": bool(steered)}
+    elif attribution.get("status") == "completed":
+        # A measured attribution found no exact-count pair whose target produces the operations (attempts 85, 86:
+        # M-04 spends them in core-util.ts): an ops E4 is provably hopeless, so keep only the wall-time pairs, if any.
+        rest = {metric_id: targets for metric_id, targets in e4_relevant_pairs(prefilter.get("admitted_pairs")).items()
+                if metric_id not in OPS_METRIC_NAMES}
+        prefilter["pairs"] = rest
+        prefilter["exact_ops_only"] = False
+        prefilter["exact_ops_dropped"] = True
+    return {"status": attribution.get("status"), "top_files": compact, "steered": bool(steered),
+            "exact_ops_dropped": prefilter["exact_ops_dropped"]}
 
 
 def _shadow_outcome_forecast(prefilter, metric_id, target):
@@ -231,7 +241,8 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
         if not prefilter["pairs"]:
             return {
                 "status": "proposal_only",
-                "reason": "no_forecast_admitted_target",
+                "reason": ("no_exact_ops_headroom" if prefilter.get("exact_ops_dropped")
+                           else "no_forecast_admitted_target"),
                 "admission_prefilter": prefilter,
                 "note": "No (metric, target) pair would pass the T2-03 admission gate; no model call was made.",
             }

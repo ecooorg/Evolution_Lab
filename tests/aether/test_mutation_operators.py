@@ -57,10 +57,22 @@ def test_attribution_steering_keeps_only_pairs_whose_operations_are_in_the_targe
 def test_steer_prefilter_falls_back_when_nothing_qualifies_and_skips_wall_time_only_pairs(monkeypatch):
     monkeypatch.setattr(experiment, "_attribute_baseline", lambda: {"status": "completed", "metrics": {
         "M-04": {"src/core-util.ts": 3772, "src/analysis-binary.ts": 3}}})
-    report = {"pairs": {"M-04": ["src/analysis-binary.ts"]}}
+    report = {"pairs": {"M-04": ["src/analysis-binary.ts"]},
+              "admitted_pairs": {"M-03": ["src/benchmark-engine.ts"], "M-04": ["src/analysis-binary.ts"]}}
     summary = experiment._steer_prefilter(report)
-    assert report["pairs"] == {"M-04": ["src/analysis-binary.ts"]} and report["steered_by_attribution"] is False
+    # 4.39: a completed attribution without an editable hot spot drops the hopeless exact-count pair and keeps wall time.
+    assert report["pairs"] == {"M-03": ["src/benchmark-engine.ts"]} and report["steered_by_attribution"] is False
+    assert report["exact_ops_dropped"] is True and report["exact_ops_only"] is False
     assert summary["steered"] is False and summary["top_files"]["M-04"]["src/core-util.ts"] == 3772
+    hopeless_only = {"pairs": {"M-04": ["src/analysis-binary.ts"]}, "admitted_pairs": {"M-04": ["src/analysis-binary.ts"]}}
+    experiment._steer_prefilter(hopeless_only)
+    assert hopeless_only["pairs"] == {} and hopeless_only["exact_ops_dropped"] is True
+    monkeypatch.setattr(experiment, "_attribute_baseline", lambda: {"status": "unavailable", "metrics": {}})
+    unknown = {"pairs": {"M-04": ["src/analysis-binary.ts"]}, "admitted_pairs": {"M-04": ["src/analysis-binary.ts"]}}
+    experiment._steer_prefilter(unknown)
+    assert unknown["pairs"] == {"M-04": ["src/analysis-binary.ts"]} and unknown["exact_ops_dropped"] is False
+    monkeypatch.setattr(experiment, "_attribute_baseline", lambda: {"status": "completed", "metrics": {
+        "M-04": {"src/core-util.ts": 3772, "src/analysis-binary.ts": 3}}})
     wall_only = {"pairs": {"M-03": ["src/benchmark-engine.ts"]}}
     assert experiment._steer_prefilter(wall_only) is None and wall_only["pairs"] == {"M-03": ["src/benchmark-engine.ts"]}
 
