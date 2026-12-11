@@ -54,7 +54,11 @@ jobs:
               "Do not treat lab commits or candidate artifacts as production releases."
           )
           if role not in agent_text:
-              agent_text = agent_text.replace("# AGENTS.md", "# AGENTS.md\n\n" + role, 1)
+              lines = agent_text.splitlines()
+              if lines and lines[0].startswith("# AGENTS.md"):
+                  agent_text = lines[0] + chr(10) * 2 + role + chr(10) * 2 + chr(10).join(lines[1:]) + chr(10)
+              else:
+                  agent_text = role + chr(10) * 2 + agent_text
               agents.write_text(agent_text, encoding="utf-8")
           PY
           git config user.name "github-actions[bot]"
