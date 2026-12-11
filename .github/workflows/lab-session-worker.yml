@@ -2,71 +2,96 @@ name: Aether Lab Session Worker
 
 on:
   workflow_dispatch:
-    inputs:
-      interval_minutes:
-        description: "Internal session interval"
-        required: true
-        type: string
-      duration_hours:
-        description: "Internal session duration"
-        required: true
-        type: string
-      session_started_at:
-        description: "UTC session start"
-        required: true
-        type: string
-      cycle_number:
-        description: "Current cycle number"
-        required: true
-        type: string
-      previous_run_id:
-        description: "Previous worker run ID"
-        required: false
-        default: ""
-        type: string
+  schedule:
+    - cron: "*/5 * * * *"
 
 permissions:
   contents: read
   actions: write
 
 concurrency:
-  group: aether-lab-session-${{ inputs.session_started_at }}
+  group: aether-lab-session-worker
   cancel-in-progress: false
 
 jobs:
   experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 20
     env:
       AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
     steps:
+      - name: Load session state and check whether an experiment is due
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value' > "$RUNNER_TEMP/session-state.json"
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          path = os.path.join(os.environ["RUNNER_TEMP"], "session-state.json")
+          state = json.load(open(path, encoding="utf-8"))
+          now = datetime.now(timezone.utc)
+          started = datetime.fromisoformat(state["started_at"].replace("Z", "+00:00"))
+          due = datetime.fromisoformat(state["next_at"].replace("Z", "+00:00"))
+          deadline = started.timestamp() + int(state["duration_hours"]) * 3600
+          active = bool(state.get("active"))
+          if active and now.timestamp() >= deadline:
+              state["active"] = False
+              state["stop_reason"] = "duration_elapsed"
+              json.dump(state, open(path, "w", encoding="utf-8"), separators=(",", ":"))
+              active = False
+          run = active and now >= due
+          outputs = {
+              "run": str(run).lower(),
+              "previous_run_id": str(state.get("previous_run_id", "")),
+              "cycle_number": str(state.get("cycle_number", 1)),
+              "started_at": state["started_at"],
+              "interval_minutes": str(state["interval_minutes"]),
+              "duration_hours": str(state["duration_hours"]),
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              for key, value in outputs.items():
+                  stream.write(f"{key}={value}\n")
+          print(f"active={active}; due={run}; cycle={outputs['cycle_number']}; next_at={state['next_at']}")
+          PY
+          if ! python -c 'import json,sys; s=json.load(open(sys.argv[1])); raise SystemExit(0 if s.get("active") else 1)' "$RUNNER_TEMP/session-state.json"; then
+            gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/session-state.json")" >/dev/null
+          fi
+
       - name: Check out laboratory
+        if: ${{ steps.gate.outputs.run == 'true' }}
         uses: actions/checkout@v4
 
       - name: Set up Python
+        if: ${{ steps.gate.outputs.run == 'true' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Prepare evidence directories
+        if: ${{ steps.gate.outputs.run == 'true' }}
         run: mkdir -p aether-lab-output aether-lab-previous
 
       - name: Download previous cycle evidence
-        if: ${{ inputs.previous_run_id != '' }}
+        if: ${{ steps.gate.outputs.run == 'true' && steps.gate.outputs.previous_run_id != '' }}
         uses: actions/download-artifact@v4
         with:
-          name: aether-evolution-lab-session-${{ inputs.previous_run_id }}
-          run-id: ${{ inputs.previous_run_id }}
+          name: aether-evolution-lab-session-${{ steps.gate.outputs.previous_run_id }}
+          run-id: ${{ steps.gate.outputs.previous_run_id }}
           github-token: ${{ github.token }}
           path: aether-lab-previous
 
       - name: Record session metadata
+        if: ${{ steps.gate.outputs.run == 'true' }}
         env:
-          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
-          DURATION_HOURS: ${{ inputs.duration_hours }}
-          CYCLE_NUMBER: ${{ inputs.cycle_number }}
-          PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+          SESSION_STARTED_AT: ${{ steps.gate.outputs.started_at }}
+          INTERVAL_MINUTES: ${{ steps.gate.outputs.interval_minutes }}
+          DURATION_HOURS: ${{ steps.gate.outputs.duration_hours }}
+          CYCLE_NUMBER: ${{ steps.gate.outputs.cycle_number }}
+          PREVIOUS_RUN_ID: ${{ steps.gate.outputs.previous_run_id }}
           CURRENT_RUN_ID: ${{ github.run_id }}
           SOURCE_SHA: ${{ github.sha }}
           MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
@@ -80,10 +105,12 @@ jobs:
           PY
 
       - name: Run laboratory regression tests
+        if: ${{ steps.gate.outputs.run == 'true' }}
         id: tests
         run: python -m unittest discover -s tests/aether_lab -v
 
       - name: Choose next task from previous evidence and run one experiment
+        if: ${{ steps.gate.outputs.run == 'true' && steps.tests.outcome == 'success' }}
         id: experiment
         continue-on-error: true
         env:
@@ -97,7 +124,8 @@ jobs:
         run: python -m aether_lab.session --previous-dir aether-lab-previous --output-dir aether-lab-output
 
       - name: Upload cycle evidence
-        if: always()
+        if: ${{ steps.gate.outputs.run == 'true' }}
+        id: upload
         uses: actions/upload-artifact@v4
         with:
           name: aether-evolution-lab-session-${{ github.run_id }}
@@ -105,51 +133,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - name: Decide whether to continue the session
-        if: ${{ steps.tests.outcome == 'success' }}
-        id: continuation
-        env:
-          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
-          DURATION_HOURS: ${{ inputs.duration_hours }}
-        run: |
-          python - <<'PY'
-          import os
-          from datetime import datetime, timezone
-          started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
-          now = datetime.now(timezone.utc)
-          elapsed = (now - started).total_seconds()
-          duration = int(os.environ["DURATION_HOURS"]) * 3600
-          interval = int(os.environ["INTERVAL_MINUTES"]) * 60
-          # Reserve two minutes for runner startup and dispatch overhead.
-          keep_going = elapsed + interval + 120 < duration
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"continue={'true' if keep_going else 'false'}\n")
-              out.write(f"delay={interval}\n")
-          print(f"Elapsed: {elapsed:.0f}s; duration: {duration}s; next interval: {interval}s; continue: {keep_going}")
-          PY
-
-      - name: Wait configured interval
-        if: ${{ steps.continuation.outputs.continue == 'true' }}
-        run: sleep "${{ steps.continuation.outputs.delay }}"
-
-      - name: Dispatch the next experiment
-        if: ${{ steps.continuation.outputs.continue == 'true' }}
+      - name: Persist next due time and previous run evidence pointer
+        if: ${{ always() && steps.gate.outputs.run == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
-          DURATION_HOURS: ${{ inputs.duration_hours }}
-          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          CYCLE_NUMBER: ${{ inputs.cycle_number }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          SESSION_STARTED_AT: ${{ steps.gate.outputs.started_at }}
+          INTERVAL_MINUTES: ${{ steps.gate.outputs.interval_minutes }}
+          DURATION_HOURS: ${{ steps.gate.outputs.duration_hours }}
+          CYCLE_NUMBER: ${{ steps.gate.outputs.cycle_number }}
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          next_cycle="$((CYCLE_NUMBER + 1))"
-          gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
-            -f interval_minutes="$INTERVAL_MINUTES" \
-            -f duration_hours="$DURATION_HOURS" \
-            -f session_started_at="$SESSION_STARTED_AT" \
-            -f cycle_number="$next_cycle" \
-            -f previous_run_id="$CURRENT_RUN_ID"
-          echo "Dispatched cycle $next_cycle."
+          python - <<'PY' > "$RUNNER_TEMP/next-session-state.json"
+          import json, os
+          from datetime import datetime, timedelta, timezone
+          started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
+          now = datetime.now(timezone.utc)
+          interval = int(os.environ["INTERVAL_MINUTES"])
+          duration = int(os.environ["DURATION_HOURS"])
+          deadline = started + timedelta(hours=duration)
+          tests_ok = os.environ.get("TESTS_OUTCOME") == "success"
+          upload_ok = os.environ.get("UPLOAD_OUTCOME") == "success"
+          active = tests_ok and upload_ok and now + timedelta(minutes=interval) < deadline
+          reason = "" if active else ("regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
+          state = {
+              "active": active,
+              "started_at": started.isoformat().replace("+00:00", "Z"),
+              "interval_minutes": interval,
+              "duration_hours": duration,
+              "next_at": (now + timedelta(minutes=interval)).isoformat().replace("+00:00", "Z"),
+              "cycle_number": int(os.environ["CYCLE_NUMBER"]) + 1,
+              "previous_run_id": os.environ["CURRENT_RUN_ID"],
+              "stop_reason": reason,
+          }
+          print(json.dumps(state, separators=(",", ":")))
+          print(f"Session state: active={active}; next_at={state['next_at']}; reason={reason}", file=__import__("sys").stderr)
+          PY
+          gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/next-session-state.json")" >/dev/null
