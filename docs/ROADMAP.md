@@ -1,5 +1,7 @@
 # Roadmap
 
+Production repository: `ecooorg/Aether_Reverse`. Isolated evolution research and experiment repository: `ecooorg/Evolution_Lab`. Older repository names in historical CI/run links below are retained as provenance for those past runs.
+
 The design behind each item is described in [ARCHITECTURE.md](ARCHITECTURE.md). Rules for assistants are in [AGENTS.md](../AGENTS.md); the reasons behind accepted tasks are in [AUDIT.md](AUDIT.md).
 
 Aether stage references: [GROUND specification](AETHER_GROUNDING_SPEC.md) and [roadmap](AETHER_GROUNDING_ROADMAP.md); [TRACE concept](TRACE.md), [specification](AETHER_TRACE_SPEC.md), [decisions](AETHER_TRACE_DECISIONS.md) and [roadmap](AETHER_TRACE_ROADMAP.md); approved cross-stage [motivation and Research Goals specification](AETHER_MOTIVATION.md).

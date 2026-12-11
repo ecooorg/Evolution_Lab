@@ -4,7 +4,8 @@ from aether.config_loader import load_settings
 def test_aether_settings_are_loaded_from_package_directory():
     settings=load_settings()
     assert settings["runtime"]["global_workspace_capacity"]==3
-    assert settings["runtime"]["max_api_calls_per_pulse"] == 14
+    assert settings["runtime"]["max_api_calls_per_pulse"] == 98
+    assert settings["runtime"]["max_tokens_per_pulse"] == 84000
     assert settings["security"]["evolution_enabled"] is False
 
 

@@ -206,7 +206,7 @@ def test_sleep_pipeline_propagates_python_failures_and_only_counts_dispatch_fail
 
 def test_controlled_trial_guard_allows_only_remaining_cumulative_attempts():
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
-    assert "run_trial = attempts < 21" in workflow
+    assert "run_trial = attempts < 147" in workflow
     assert "complete = state.get(\"complete\") is True" not in workflow
 
 
