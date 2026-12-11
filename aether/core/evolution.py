@@ -287,9 +287,7 @@ def _update_safety_ledger(ledger_id, status, verdict, pushed_sha=None, close=Fal
 SANDBOX_VALIDATION_STEPS = ("build", "format_check", "node_tests", "capability_check", "python_tests")
 
 
-def _validate_sandbox_tree(workspace):
-    """Build and run both test suites in one disposable container/workspace."""
-    script = """import json
+_SANDBOX_VALIDATION_SCRIPT = """import json
 import subprocess
 import sys
 import time
@@ -332,10 +330,32 @@ for name, argv in commands.items():
             "seconds": round(time.monotonic() - started, 3),
             "error": str(exc)[:500],
         }
-print("AETHER_VALIDATION_RESULT=" + json.dumps(results, sort_keys=True))
+# The sandbox keeps only the first 8 KiB of output and the caller keeps its last 2500 characters, so the
+# marker line must stay well below that. Detail is shed in a fixed order until it fits (attempt 60).
+def compact(include_tails, summary_items):
+    out = {}
+    for step, item in results.items():
+        entry = {key: item[key] for key in ("ok", "exit_code", "seconds") if key in item}
+        entry["failure_summary"] = [line[:120] for line in item.get("failure_summary", [])][:summary_items]
+        if "error" in item:
+            entry["error"] = item["error"][:160]
+        if include_tails and not item["ok"]:
+            entry["tail"] = (item.get("stdout", "") + item.get("stderr", ""))[-200:]
+        out[step] = entry
+    return "AETHER_VALIDATION_RESULT=" + json.dumps(out, sort_keys=True)
+
+for include_tails, summary_items in ((True, 3), (False, 3), (False, 1), (False, 0)):
+    line = compact(include_tails, summary_items)
+    if len(line) <= 2000:
+        break
+print(line)
 sys.exit(0 if all(item["ok"] for item in results.values()) else 1)
 """
-    result = _run(["python", "-c", script], workspace, timeout=300)
+
+
+def _validate_sandbox_tree(workspace):
+    """Build and run both test suites in one disposable container/workspace."""
+    result = _run(["python", "-c", _SANDBOX_VALIDATION_SCRIPT], workspace, timeout=300)
     marker = "AETHER_VALIDATION_RESULT="
     payload = next(
         (line[len(marker):] for line in result.get("stdout", "").splitlines()

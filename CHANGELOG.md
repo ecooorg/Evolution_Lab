@@ -1,3 +1,10 @@
+## 4.13 — Sandbox result line fits the output caps
+
+- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
+- Attempt 60 (`48769122582`, base `da9b7ef`) was refused at `baseline_validation` with `steps: {}` although Node tests (233) and Python tests (563) passed. Cause: the in-container script printed one result line containing a 500-character stdout and stderr tail for every step; with the fifth step from 4.12.0 that line (about 9.7 KB in a reproduction) exceeded what is kept (the sandbox output limiter keeps the first 8 KiB, `_run` keeps the last 2500 characters), so the `AETHER_VALIDATION_RESULT=` marker was cut off and parsing failed closed.
+- Fix: the script now emits a compact line (status, exit code, seconds, at most three 120-character failure lines, a 200-character tail only for failed steps) and sheds detail in a fixed order until the line is at most 2000 characters. The output caps, the timeout and the fail-closed parsing are unchanged. The script moved to the module constant `_SANDBOX_VALIDATION_SCRIPT` so tests can execute it. Measured on a stripped tree copy: all five steps passed and the whole output was 456 bytes.
+- New test `test_sandbox_result_line_survives_the_output_caps_even_when_every_step_fails` executes the real script in-process with verbose stubbed commands and applies both caps (passing, all failing, capability-only failing). Not CI-verified at the time of writing.
+
 ## 4.12 — Capability suite inside the evolution sandbox
 
 - Owner instruction (quoted): "делай, проверяй, и вноси правки и новые алгоритмы если считаешь это полезным для проекта."

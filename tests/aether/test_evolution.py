@@ -929,3 +929,48 @@ def test_sandbox_runs_the_capability_suite_after_node_tests_build_it():
     assert '"dist-tests/capabilities.check.js"' in source
     assert "--test-concurrency=1" in source[source.index("commands = {"):source.index("results = {}")]
 
+
+def _run_sandbox_script_in_process(monkeypatch, outcome):
+    """Execute the real in-container script with stubbed commands and return what the sandbox would keep."""
+    import contextlib
+    import io
+    import subprocess
+
+    import aether.core.evolution as evolution
+
+    def fake_run(argv, **kwargs):
+        ok, size = outcome(argv)
+        noise = "".join(f"not ok {index} - AssertionError ERR_X {'x' * 150}\n" for index in range(size))
+        return subprocess.CompletedProcess(argv, 0 if ok else 1, stdout=noise + "y" * size * 40, stderr="z" * size * 20)
+
+    buffer = io.StringIO()
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", fake_run)
+        with contextlib.redirect_stdout(buffer), contextlib.suppress(SystemExit):
+            exec(compile(evolution._SANDBOX_VALIDATION_SCRIPT, "sandbox", "exec"), {"__name__": "__main__"})
+    captured = buffer.getvalue().encode("utf-8")[:8192].decode("utf-8", "ignore")  # output limiter
+    return captured[-2500:]  # _run keeps the tail
+
+
+def test_sandbox_result_line_survives_the_output_caps_even_when_every_step_fails(monkeypatch, tmp_path):
+    """Attempt 60 (48769122582): five verbose steps made the result line longer than the kept tail, so the
+    marker was cut off and a passing baseline was reported failed with `steps: {}`."""
+    import aether.core.evolution as evolution
+
+    for outcome, expected in (
+        (lambda argv: (True, 50), True),
+        (lambda argv: (False, 50), False),
+        (lambda argv: ("capabilities" not in " ".join(argv), 50), False),
+    ):
+        kept = _run_sandbox_script_in_process(monkeypatch, outcome)
+        monkeypatch.setattr(evolution, "_run", lambda args, workspace, timeout, kept=kept: {
+            "ok": expected, "seconds": 1.0, "stdout": kept, "stderr": ""})
+        result = evolution._validate_sandbox_tree(tmp_path)
+        assert set(result["steps"]) == set(evolution.SANDBOX_VALIDATION_STEPS)
+        assert result["ok"] is expected
+        line = next(item for item in kept.splitlines() if item.startswith("AETHER_VALIDATION_RESULT="))
+        assert len(line) <= 2000
+        if not expected:
+            failed = [name for name, item in result["steps"].items() if not item["ok"]]
+            assert failed and all("exit_code" in result["steps"][name] for name in failed)
+

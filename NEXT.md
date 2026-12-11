@@ -476,3 +476,8 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - The Capabilities failure was a real regression (concurrent benchmark repetitions, no stop after a timeout). 4.12.0 adds the capability suite to sandbox validation so such candidates fail locally.
 - A3/EV-01 observations so far: 55 `rolled_back` (pre-fix), 56 and 57 baseline defects (fixed in 4.9.0/4.10.0), 58 T2-03 admission rejection (legitimate), 59 remote Capabilities failure (legitimate, now caught in the sandbox). No phase has stopped three consecutive attempts for the same reason.
 
+## Attempt 60 and the sandbox output cap — 2026-12-11 (4.13.0)
+
+- 4.12.0 on `da9b7ef`: Aether CI `48769053532`, Capabilities `48769051337`, Structure `48769051396`, Supply chain `48769051377`, sleep `48769051281`, measurement `48769051772` PASS.
+- Attempt 60 (`48769122582`): `rolled_back` at `baseline_validation` (44.9 s) with `steps: {}`; the five-step result line no longer fitted the kept output tail. Fixed in 4.13.0 (compact result line ≤ 2000 characters; caps unchanged). This is the third pipeline defect found by a live attempt today (after 56/57); each fix has a test that executes the real code path.
+
