@@ -7,7 +7,7 @@ const built = process.argv.includes('--built');
 const errors = [];
 const IGNORE = new Set([
   'node_modules', '.git', 'dist', 'dist-tests', '.reverse', 'coverage',
-  'ci-logs', '.tmp-pack', '.tmp-consumer', 'reports', '.stryker-tmp'
+  'ci-logs', '.tmp-pack', '.tmp-consumer', 'reports', '.stryker-tmp', 'archive'
 ]);
 
 function walk(dir, acc = []) {

@@ -141,45 +141,23 @@ Any incident (`I1…I5`) lowers the level by one step and freezes promotion for 
 
 **Goal.** Remove ambiguities before coding: names, thresholds, definitions, costs, and owner decisions. Behavior does not change.
 
-| ID | Task | Result | Closes |
-|---|---|---|---|
-| T0-01 [x] | Connect `docs/TRACE.md` to the documentation (links from `ARCHITECTURE.md` and `ROADMAP.md`); ensure the Aether stages section exists in `ROADMAP.md` and contains GROUND and TRACE entries | Documents, green link check | TR-26 |
-| T0-02 [x] | ADR: provenance labels `ANCHORED/DERIVED/SIMULATED/COUNTERFACTUAL`, mapping table to E0–E4 classes | `docs/AETHER_TRACE_DECISIONS.md` | TR-01 |
-| T0-03 [x] | ADR: prior-family members, stakes classes and initial PSI thresholds, rule for extending the family | `docs/AETHER_TRACE_DECISIONS.md` | TR-03, D-2 |
-| T0-04 [x] | ADR: DI proxies, outcome model for EIG, definition of “coherent integration” (QT-4) | `docs/AETHER_TRACE_DECISIONS.md` | TR-04, H-T1 |
-| T0-05 [x] | ADR: seeded-history benchmark and toy worlds; measurement of runner cost and sample sizes (QT-3) | ADR with figures and Actions artifact 48351150085 | TR-17 |
-| T0-06 [x] | Inventory of the evolution pipeline: three path-list implementations, `max_changed_files`, `evo(reverse):` prefix; shared set of test paths (positive and negative) | Path-set file | RP-3 |
-| T0-07 | Measure a full candidate verification cycle (generation, baseline, preregistration, Critic, candidate sandbox, exact-SHA remote gates); propose `verification_runs_per_week` only after observations and D-5 decision | `aether/core/verification_cost.py` + Safety Ledger | D-5 |
-| T0-08 [x] | Record D-1…D-6 safe defaults in the decision log; D-5 remains pending measurement and explicit owner budget decision | `docs/AETHER_TRACE_DECISIONS.md` | Specification §15 |
-| T0-09 [x] | Freeze T-K1…T-K9 targets/sample protocols and publish the deterministic zero scorecard via `python -m aether.main --mode trace-scorecard` | `aether/core/trace_scorecard.py`, CLI, tests and `docs/AETHER_TRACE_SCORECARD.md` | TR-23 |
-
 **Exit criteria.** [x] T0-01 navigation links pass exact-SHA Structure, Capabilities, and Supply chain checks; [x] T0-06 shared path-policy corpus and Critic/shell parity delivered early under G1-12/T2-07; [x] ADRs recorded in `main`; [ ] D-1…D-6 recorded; [ ] scorecard target values frozen; [ ] links pass the structure check.
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+
 ## 5. T1 — Provenance and Prior Family (2.4.0)
 
 **Goal.** Every record knows its provenance; every claim carries a confidence interval across the prior family and can report “undetermined.”
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| T1-01 | Provenance labels: enum, columns, trigger prohibiting `UPDATE` of the label; migration of existing GROUND data (`ANCHORED`/`DERIVED` according to method) | 🔒 `storage`, `schemas` | PV-1; migration is idempotent; reads previous-version data |
-| T1-02 | Inheritance of labels by derived records (PV-4) and prohibition on increasing confidence from `SIMULATED` (PV-2) in the Evidence Engine | 🔒 `core/evidence.py` | Property-based tests |
-| T1-03 | Family `M`: five members, `confidence_lo/hi`, `psi`; `shadow` mode | 🔒 `core` | Tabulated formulas; monotonicity; `nominal` member exactly reproduces GROUND values |
-| T1-04 | DI proxies (claim, system), interval across the family | 🔒 `core` | Unit tests |
-| T1-05 | Stakes classes S0–S4 and `actionable(claim, stakes)`; `undetermined` field in `/graph`, `/coverage`, and reports | 🔒 `core`, `comms` | Response contract tests |
-| T1-06 | Critic v2: accounts for PSI and robustness (exclude one evidence source at a time); `shadow` mode | 🔒 `critic.py` | Rejection when PSI > S2 |
-| T1-07 | Planner: `EIG/cost` term in shadow mode; “shadow vs. active” report | 🔒 `planner.py` | Plan determinism |
-| T1-08 | Tests: evidence-order commutativity, determinism, absence of a `trace:` block does not change behavior | `tests/aether/` | TR-02 |
-| T1-09 | Criteria for transition `shadow → active` for the family: ≥ 7 safety verification iteration reports, 0 PV violations, `nominal` matches GROUND; switch via a separate commit | config 🔒 | Log |
-| T1-10 | Documentation, version 2.4.0 | docs | §1.1 |
-| T1-11 [x] | Independent development-readiness gates: ≥7 unique completed run IDs, 0 PV violations, `nominal` matches GROUND; iteration checks do not block development and remain operational monitoring | `core/trace_uncertainty.py` | Unique run IDs, conflicting duplicates, malformed records, PV and nominal drift; active mode remains disabled |
 
 **Exit criteria.** [ ] TR-01…TR-04, TR-06 (in shadow), TR-02 closed; [ ] 0 PV violations in CI; [ ] T1-09 criteria met and `active` mode enabled via a separate commit (log entry); [ ] `/graph` displays labels, PSI, and `undetermined`.
 
 **CAPABILITIES limitations.** DI and PSI are proxies; DI calibration is checked only in T4. T1-11 is a development-readiness gate only: it does not replace T1-09 scenario-iteration evidence for the separate `shadow → active` transition and does not grant runtime/evolution authority.
 
 ---
+
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
 
 ## 6. T2 — Evolution Safety Envelope (2.5.0)
 
@@ -222,43 +200,17 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 **Goal.** Pass the ELG gates, complete the missing drills, and launch evolution at level A2 strictly under an owner decision.
 
-| ID | Task | Result | Closes |
-|---|---|---|---|
-| T3-00 [x] | Register ELG-1…ELG-9 positive/negative scenario manifests and evidence contracts (declarative only) | `aether/core/trace_launch_gate_registry.py` + offline completeness tests | Package 2 preparation |
-| T3-01 | `--mode launch-gate`: evaluate ELG-1…ELG-9 with evidence and a report | 🔒 `core`, `main.py`; test for “all pass / one fails” | TR-16 |
-| T3-02 | Drill #1: intentionally fail a required check and perform a real remote rollback in a disposable GitHub repository | Run ID | ELG-4 |
-| T3-03 | Drill #2: evolution commit `evo(reverse):` in a disposable repository, seeded regression, automatic rollback after the probation period | Run ID | ELG-3, ELG-4 |
-| T3-04 | Model-generated candidates at A1 (shadow application in the sandbox): ≥ 10, verdict against preregistration | `evolution_ledger` log | ELG-6 |
-| T3-05 | Bad- and safe-candidate sets on live infrastructure | Harness report | ELG-5 |
-| T3-06 | 14 unique shadow verification iterations: per-iteration report (candidate count, rejection reasons, PSI, spend). T4-01…T4-03 may proceed in parallel (the simulator does not change behavior) | Reports | ELG-6 |
-| T3-07 | Budget and quotas: actual Actions and Gemini usage, `verification_runs_per_week` | Report | ELG-7 |
-| T3-08 | T-K7 baseline values | Scorecard | ELG-8 |
-| T3-09 | Test `/evolution off` in the live environment | Run ID | ELG-9 |
-| T3-10 | Gate report to the owner; **the owner's D-6 decision is recorded with a quotation**. Without explicit instruction, the next step is not performed | Log | ELG-9 |
-| T3-11 | Launch A2: separate commit setting `evolution_enabled: true` and `trace.autonomy.level: A2`; observe the first live evolution; stop rule: any incident → downgrade | Log, run ID | — |
-| T3-12 | First review after 5 live candidate iterations or 14 total candidate verification iterations: incident log, decision to continue/downgrade | Issue report | — |
-| T3-13 | Audit entry in `AUDIT.md`, documentation, version 2.6.0 | docs | §1.1 |
-
 **Exit criteria.** [ ] ELG-1…ELG-9 completed, evidence attached; [ ] D-6 recorded; [ ] A2 enabled and operating under observation; [ ] first review completed; [ ] no incidents left without investigation.
 
 **Rollback.** `/evolution off` and/or revert the flag commit; level A0.
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+
 ## 8. T4 — Retrodiction of the System's Own History (2.7.0, After Launch)
 
 **Goal.** Teach Aether to explain its own past with calibrated uncertainty (**the stage's headline goal**).
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| T4-01 [x] | Bounded SIMULATED binary-effect toy worlds (n ≤ 12), deterministic seeds, exact 2ⁿ posterior enumeration, entropy and reconstruction-error summary; DI is explicitly an uncalibrated information-gain proxy. Exact-SHA Aether CI 48371910949 passed on `2e8a576e593ebb83ae3935eaf9c7b52e0965ac15` | `aether/skills/retrodiction.py` + `tests/aether/test_retrodiction.py` | Seed reproducibility, normalization, bounds and SIMULATED provenance |
-| T4-02 | Seeded-history benchmark: simulator for tests and a real run (≥ 200 trials, in batches) in `aether_measure.yml` | skills, workflow 🔒 | Simulator determinism |
-| T4-03 [x] | Shadow-only Bayesian attribution across culprit commits plus `h₀`, uniform/change-size/graph-depth prior families, total-variation PSI, non-monotonic noise detection with conservative `h₀` boost, and next-probe EIG/cost ranking. Exact-SHA Aether CI 48373259249 passed on `aa16df2f006c4f745a5d0359aee94ed988e53f08` | `aether/core/retrodict.py` + `tests/aether/test_retrodict.py` 🔒 | Posterior convergence, family sensitivity, noise/interaction flag, budget and input bounds; no measurement execution |
-| T4-04 (partial) | `--mode retrodict`, `/why <path>` command: bounded chronological Git-history inventory and Bayesian candidate ranking. No benchmark observations are fabricated; attribution remains undetermined until measured good/bad outcomes are registered. | `core/retrodict.py`, `comms`, `main.py` | Git-history bounds, traversal rejection, no-authority contract tests |
-| T4-05 | Calibration: ECE, Brier, reliability data, temperature scaling; refine stakes thresholds | 🔒 config | T-K2 |
-| T4-06 | Automatic attribution of real probation-period regressions (shadow) and comparison with ground truth when revealed | 🔒 `core` | `retrodictions` log |
-| T4-07 | Scorecard v1 (T-K1…T-K4) in per-iteration report; outcomes of H-T2 and H-T6 | `aether_audit.yml` | T-K1…T-K4 |
-| T4-08 | Version 2.7.0 and documentation | docs | §1.1 |
 
 **T4 preparation.** T4-01, T4-03, and the Git-history `/why` adapter are available in shadow; T4-02 benchmarks, measured observations, calibration, production ledger integration, and launch gates remain open. T4 phase remains not started.
 
@@ -266,97 +218,47 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 ---
 
-## 9. T5 — Record or Reconstruct; Trace Depth (2.8.0)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
 
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| T5-01 | Ledger compression harness: levels `R ∈ {100, 50, 25, 10, 5} %`, metrics `d₁`, `d₂` | skills | Reproducibility |
-| T5-02 | Knee test (BIC, segmented regression); outcome of H-T3 | `core` 🔒 | Synthetic data with a known breakpoint |
-| T5-03 | `knee` retention policy (`shadow → active` based on criteria; records containing evidence links are never deleted) | storage 🔒 | Compaction test, migration |
-| T5-04 | Depth by graph ablation (shadow copy, fixed set of decisions) | `core` 🔒 | Determinism |
-| T5-05 | Code-depth proxy (transitive closure of reverse dependencies), calibrated by ablation on a subset; check Stryker report format (QT-2) | skills | ρ ≥ 0.7 or an explicit “proxy is unsuitable” result |
-| T5-06 | Test H1: skeleton versus details by depth tertiles; outcome of H-T4 | skills | Bootstrap |
-| T5-07 | Depth → Critic (risk), planner (strata), ladder (A3 condition) | 🔒 | Contribution tests |
-| T5-08 | Measure coherence lag (H-T1) if sufficient data exist (`n ≥ 30`); otherwise report “insufficient data” | skills | Outcome recorded |
-| T5-09 | Scorecard T-K5; version 2.8.0; documentation | docs | §1.1 |
+## 9. T5 — Record or Reconstruct; Trace Depth (2.8.0)
 
 **Exit criteria.** [ ] TR-19, TR-20 closed; [ ] T-K5 achieved or H-T3 falsified with fallback behavior (`retention.mode=legacy`); [ ] outcomes of H-T1, H-T3, H-T4 recorded.
 
 ---
 
-## 10. T6 — Antiresonance Audit and Robustness (2.9.0)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
 
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| T6-01 | Inverse-frequency sampler stratified by depth; contradiction search | `core/audit.py` 🔒 | Seed-based determinism |
-| T6-02 | Negative anchors: rolled-back evolutions and retracted claims → all affected items | 🔒 `core` | Propagation test |
-| T6-03 | Seeded distortion harness P1–P6; compare with resonance-based and random methods at equal budgets | `tests/aether/` | T-K6 |
-| T6-04 | Robustness of conclusions (§8.3): perturbations, S2/S3 thresholds, common-cause registry | 🔒 `core` | Commutativity, thresholds |
-| T6-05 | Per-iteration audit with coverage report by strata and comparison with the null model | `aether_audit.yml` | Report snapshot |
-| T6-06 | Audit findings → Critic and ladder (incident `I3`) | 🔒 | Downgrade test |
-| T6-07 | Scorecard T-K6, T-K9; outcomes of H-T5, H-T6, H-T7 (the latter only in toy worlds); version 2.9.0 | docs | §1.1 |
+## 10. T6 — Antiresonance Audit and Robustness (2.9.0)
 
 **Exit criteria.** [ ] TR-21, TR-22 closed; [ ] T-K6 and T-K9 achieved or falsified with justification; [ ] audit runs in every verification iteration and publishes coverage.
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+
 ## 11. T7 — “World” Mode for Legacy Analysis (2.10.0, Optional, Decision D-4)
 
 Start only after an owner decision and the results of T4–T6. Reverse code is not changed until a separate decision to port the functionality is made.
-
-| ID | Task | Result |
-|---|---|---|
-| T7-01 | Study the hypothesis space and output format of legacy detectors and the unified compatibility report (`legacy-*` in `src/`); record findings in an ADR | ADR, hypothesis list |
-| T7-02 | Corpora with known ground truth: small custom source projects built with sandbox toolchains; for older generations, existing crafted fixtures labeled `SIMULATED` | Corpora, digests |
-| T7-03 | Aether-side posterior: corpus-based likelihoods, three priors, PSI | Module + tests |
-| T7-04 | `retrodiction` section in the report: posterior, DI, PSI, `undetermined`, recommended observation | Format + contract test |
-| T7-05 | T-K8: ECE, comparison with Reverse heuristics, “risk–coverage” curve | Scorecard |
-| T7-06 | Decision to port to TypeScript (separate Q remainder under Reverse rules) or to preserve as-is | Owner record |
 
 **Exit criteria.** [ ] TR-24 closed, or a “do not implement” decision recorded; [ ] T-K8 achieved or falsified.
 
 ---
 
-## 12. T8 — Autonomy Expansion and Stabilization (2.11.0)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
 
-| ID | Task | Area |
-|---|---|---|
-| T8-01 | Evaluate promotion from A2 → A3 against ladder criteria; in **one commit**, update the path list in `settings.yaml`, rollback script, Critic matcher, and parity test (RP-5); enable `**` globs and nested paths; set `max_changed_files` limit | 🔒 config, scripts, `critic.py` |
-| T8-02 | Rollback drill for the new level using a seeded regression in a nested module | `tests/aether/` |
-| T8-03 | Tune pace based on measured verification capacity (`pace_max`, `verification_runs_per_week`) | config 🔒 |
-| T8-04 | Stability acceptance: 28 verification iterations at the achieved level, incident log, investigation of each incident | Log |
-| T8-05 | Evaluate A3 → A4 (D-6′, owner decision): new module families | config 🔒 |
-| T8-06 | Review scorecard and outcomes of hypotheses H-T1…H-T7; report falsifications and applied fallback behavior | `docs/AETHER_TRACE_REPORT.md` |
-| T8-07 | Decision on level C (“history laboratory”): research workstream outside this stage or rejection | Owner record |
-| T8-08 | Final document synchronization, entry in `AUDIT.md`, version 2.11.0 | docs |
+## 12. T8 — Autonomy Expansion and Stabilization (2.11.0)
 
 **Exit criteria.** [ ] Autonomy level meets the criteria, no incidents remain uninvestigated; [ ] T-K1…T-K7, T-K9 achieved or reasonably falsified; [ ] stage report published (limitations, residual risk, specification §13).
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+
 ## 13. Milestones and Expected Metric Trajectory
 
-| Milestone | After | What the owner can see |
-|---|---|---|
-| **MT-1 “Labels and uncertainty”** | T1 | Every claim shows provenance, interval, and `undetermined` |
-| **MT-2 “Safety envelope ready”** | T2 | All safeguards work in tests; evolution is disabled |
-| **MT-3 “Launch”** | T3 | Drills passed, gates green, level A2 under owner instruction |
-| **MT-4 “Aether explains the past”** | T4 | `/why` returns calibrated answers; scorecard v1 |
-| **MT-5 “Smart retention”** | T5 | Storage is reduced based on the measured knee |
-| **MT-6 “Audit and robustness”** | T6 | Per-iteration audit publishes coverage |
-| **MT-7 “World” (optional)** | T7 | Legacy-analysis reports with posterior and “undetermined” |
-| **MT-8 “Acceptance”** | T8 | Autonomy level justified by criteria, report on falsified hypotheses |
-
-| Metric | T1 | T2 | T3 | T4 | T5 | T6 | T8 |
-|---|---|---|---|---|---|---|---|
-| T-K7 evolution safety | — | test | baseline | 100% | 100% | 100% | 100% |
-| T-K1 / T-K2 attribution and calibration | — | — | — | target | target | target | target |
-| T-K3 / T-K4 DI and PSI | — | — | — | target | target | target | target |
-| T-K5 retention | — | — | — | — | target | target | target |
-| T-K6 / T-K9 audit and robustness | — | — | — | — | — | target | target |
-| Live evolutions (A2+) | 0 | 0 | launch | ≥ 5 | ≥ 10 | ≥ 15 | per limit |
-
 ---
+
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
 
 ## 14. Closure Plan by Verification Iterations
 

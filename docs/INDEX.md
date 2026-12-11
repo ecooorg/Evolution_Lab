@@ -7,7 +7,7 @@ Read this first. It names the one authoritative document per topic, so nothing i
 1. Every `docs/*.md` file is listed below. A new document needs a row here and a size limit in the test. Prefer editing an existing one.
 2. One topic, one document. Status lives only in `docs/ROADMAP.md` (*Status at a glance*) and `NEXT.md`. Other documents link there and never restate status.
 3. Per-release changes go in `CHANGELOG.md`: one entry per version, at most 2500 characters, 4.x only. Older text is in git history. Run ids and evidence belong in `NEXT.md` or in the bot state, not copied into several files.
-4. A document that is finished or superseded is deleted, not kept with a "historical" banner. Git history is the archive.
+4. A document that is finished or superseded is deleted, not kept with a "historical" banner. Long documents are kept condensed; their frozen originals are in `archive/` (see `archive/README.md`) and are read only when a task needs old wording. Before condensing another document, copy its original into `archive/`.
 5. Do not paste logs, run output or long evidence into documents; give the run id and the SHA.
 
 ## Map
@@ -31,6 +31,7 @@ Read this first. It names the one authoritative document per topic, so nothing i
 | Iteration rule | `docs/ITERATION_READINESS.md`, `docs/PRODUCT_AND_ITERATION_PLAN.md` | pointers to `AGENTS.md` and `NEXT.md` |
 | Session checkpoint | `docs/EXECUTION_STATE.md` | checkpoint (see `AGENTS.md` 14.8; may be stale) |
 | Investigation skill text | `docs/research/skill-investigation.md` | skill |
+| Frozen originals of condensed documents | `archive/` | archive (do not read by default) |
 | Documentation map | `docs/INDEX.md` | this file |
 
 Last reviewed against product version **4.18.0**.

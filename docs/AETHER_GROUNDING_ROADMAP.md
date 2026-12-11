@@ -108,54 +108,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 **Objective.** Eliminate assumptions: exact CLI signatures, output schemas, sandbox capabilities, and runner constraints; align process rules and repository tooling with direct assistant delivery and nested directories. Aether and Reverse runtime behavior remains unchanged.
 
-| ID | Task | Deliverable | Closes |
-|---|---|---|---|
-| G0-01 | One-off CI workflow/step capturing `reverse --help` and `--json` output for: `doctor`, `analyzers`, `source`, `dependencies`, `binary` (on a tiny file), `hotspots`, `compare`, `fixtures`, `benchmark`, `validate` | Sample catalog in Actions artifact | Q-2 |
-| G0-02 | Store verified samples as golden fixtures in `tests/reverse/samples/` and draft per-profile output schemas | Files + tests ("schema accepts valid sample, rejects corrupted") | GR-02 (foundation) |
-| G0-03 | Determine whether Reverse evidence can be retrieved/referenced via CLI (Q-1) | ADR entry | Q-1 |
-| G0-04 | Verify `benchmark`/`validate` execution inside Docker sandbox under `REVERSE_MODE=CONTROLLED_EXECUTION` and strict allowlist (Q-3) | ADR entry; fallback plan if unsupported | Q-3 |
-| G0-05 | Series of "zero-change runs" (single command ×10 across two Actions runs) to measure runner noise | Per-command CV table | RK-1 |
-| G0-06 | ADR decisions: E0–E4 weights, thresholds, corpus structure, artifact storage location, retention. Committed by assistant to `main`; owner reviews in report and may contest | `docs/AETHER_GROUNDING_DECISIONS.md` | Spec foundation |
-| G0-07 | Fix documentation drift (version in README), add GROUND stage to `ROADMAP.md` as "not started" | Documents | GR-20 (start), RK-10 |
-| G0-08 | Finalize profile set for G1 (drop unverified profiles) | Updated spec §6.1 table | Q-2 |
-| G0-09 | Align process docs with actual workflow: `AGENTS.md` §2 (nested directories permitted), §3 (direct assistant delivery to `main` is permanent mode—no branches, PRs, ZIPs, or manual confirmations), §3.0 (owner does not upload files manually); `docs/GITHUB.md` and README (remove web-UI upload, ZIP fallback, and PR checks as primary path) | Updated documents | GR-20, GR-22 |
-| G0-10 | Backward-compatibly prepare tooling for nesting: `tsconfig.json` (`include` → `src/**/*.ts`), `knip.json`, `biome.json`, `tests/check-structure.mjs` (lift depth limit and "imports do not leave flat `src/`" rule, validate imports recursively), `aether/skills/repo_inspector.py` (recursive), `aether/core/critic.py` 🔒 (matcher with explicit `**` semantics), `allowed_evolution_paths` patterns | Green Aether CI, Capabilities, and Structure on flat layout and temporary nested-path fixture | GR-21, RK-11, RK-12 |
-| G0-11 | Inventory remaining scripts/configs reading `src/` non-recursively (`size-gate`, `quality-static`, `format-check`, `mcp-docs`, capability-suite, Stryker, Docker sandbox); verify Reverse `source`/`binary` behavior on nested fixture (Q-8) | "Fix / confirmed unaffected" list in ADR | Q-7, Q-8 |
-| G0-12 | Enforce sequencing: prior to the first nested product file, all checks are green on updated tooling (record run ID in G0 log) | G0 log entry | RK-11 |
-
-**Deliverables & Exit.**
-- [x] Command output samples attached to green run, run ID recorded (47907750608; artifact 16100115483).
-- [x] ADRs recorded in `main` (`docs/AETHER_GROUNDING_DECISIONS.md`, 2.0.47).
-- [x] Specification updated to v1.2 incorporating discovered discrepancies (G0-08).
-- [x] `AGENTS.md`, `docs/GITHUB.md`, and README reflect actual process (direct assistant delivery) and permitted directory nesting.
-- [x] Tooling accepts nested directories: temporary nested fixture green on Aether CI 47971783788; Capabilities 47971783810 and Structure 47971784010 green on same SHA.
-- [x] G0-04: controlled benchmark + golden validation passed in Docker on Aether CI 47971783788 (repeated on 47971220087).
-- [x] G0-05: 10/10 runs on each of two Aether CI runs; CV 8.55% and 3.02%, pooled CV 6.46%. High-load flag remains a caveat; G4 calibrates per-metric noise.
-- [x] G0-12: four mandatory workflows green on single SHA `577c219edb22b38d487f15f60cb55ebf2b0a3c49`.
-- [x] Exit quality criterion: zero "TBD/clarify" rows remain in the specification without an explicit "include / exclude" decision.
-
-**Phase Risks.** CLI signatures differ from expectations (RK-7)—normal outcome; profile is simply dropped or redefined. Repository tooling breaks on nesting (RK-11)—addressed via small backward-compatible commits, fixing forward or reverting red runs.
-
----
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
 ## 4. G1 — Measurement Bridge and Ledger (2.1.0)
 
 **Objective.** Every Aether invocation of Reverse leaves a verifiable `Observation` record. Read-only profiles only at this phase.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G1-01 | 🔒 DB migration: `schema_version`, `measurement_runs`, `observations`, `metric_samples`, `evidence`, `contradictions`, `measure_queue`, `baselines` (idempotent) | `aether/storage/db.py` | repeated migration run; existing data preserved |
-| G1-02 | Pydantic models `Observation`, `Evidence`, `Profile` | `aether/storage/schemas.py` 🔒 | round-trip, range validation |
-| G1-03 | `profiles.py`: `health`, `analyzers`, `source_inventory`, `dependencies`, `binary_header` (per G0 outcomes) | `aether/bridge/` | schemas validated against G0 golden samples |
-| G1-04 [x] | `measurement.py`: profile execution, path normalization, limits, statuses, `Observation` persistence, digest | `aether/bridge/` | negative tests §6.2; Aether CI 47985186944 |
-| G1-05 [x] | Keep `reverse_adapter.run_reverse` backward-compatible; update `test_adapter.py` (new profile list, legacy contract intact) | `aether/bridge/`, `tests/reverse/` | test "`optimize` remains `rejected`"; Aether CI 47986031919 |
-| G1-06 [x] | `main.py`: `--mode measure --profile`, `--mode ledger` | `aether/main.py`, `aether/storage/db.py` | CLI tests, `--dry-run`, read-only SQLite ledger; Aether CI 47987275668 |
-| G1-07 [x] | Corpus v0: `mini-project/` (with nested subdirectories), `build_corpus.py` (ELF/PE/Mach-O header generation) | `tests/aether/corpus/` 🔒 | digest determinism (GR-17) |
-| G1-08 [x] | Untrusted data: "untrusted" wrapper for all Reverse output entering prompts | `aether/core/loop.py` 🔒 | GR-19 test |
-| G1-09 [x] | `/ledger` command (read-only report) | `aether/comms/` 🔒, `main.py` | contract test |
-| G1-10 [x] | Extend `settings.yaml` with `grounding:` block (`enabled` defaults to `true` for shadow-write mode only) | `aether/config/` 🔒 | `test_config.py` |
-| G1-11 [x] | Scenario-based shadow collection: health + corpus + nested mini-project; persist-before-gate and read-only ledger acceptance | `.github/workflows/` 🔒 | sleep 48019937221 success; 3 persisted observations; exact-SHA CI green |
-| G1-12 [x] | Documentation and version sync 2.1.0; owner-authorized T2-07 rollback parity pull-forward | docs, scripts, tests | §1.2 checklist + parity tests + real rollback run 48019109786 |
 
 **Phase Exit.**
 - [x] GR-01, GR-02, GR-17 (partial), GR-19 closed.
@@ -167,21 +124,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 5. G2 — Structural Indexer and Graph v2 (2.1.1)
 
 **Objective.** Populate the graph with real, verifiable structural facts about Reverse without using LLMs.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G2-01 [x] | 🔒 Extend schemas: node types `test`, `mcp_tool`, `cli_command`, `measurement`; edge types `tested_by`, `exposes`, `measured_as`, `regressed_by`; fields `origin`, `status`, `evidence_ids`, `content_hash` | `schemas.py` | v1 compatibility |
-| G2-02 [x] | 🔒 Graph v2: v1→v2 loader, persistence, atomicity, size limit (sharding stubbed until needed) | `aether/core/hypergraph.py` | reading empty v1; idempotent migration |
-| G2-03 [x] | `structural_indexer.py`: recursive traversal of `src/**/*.ts`, hashes, imports (`./`, `../`, `index.ts`), exports, MCP/CLI registrations, test links; full-path node IDs; versioned method (`indexer@3`); test `dist/*.js` imports normalized to `src/*.ts`, MCP nodes sourced from `mcp-tools-*.ts` | `aether/skills/` | golden on corpus and `src/` slice; nested fixture (same-named files, symlink loop) |
-| G2-04 [x] | Every structural fact → E1 with `input_hash`; E1 updates on content hash change, unchanged pass is a no-op | `aether/skills/structural_indexer.py` | `test_structural_e1.py`; Aether CI 48087436775 |
-| G2-05 [x] | `repo_inspector.inspect_repository` delegates to indexer; `indexed/total/coverage` fields and external source-root API preserved | `aether/skills/repo_inspector.py` | Aether CI 48087436775 |
-| G2-06 | `--mode index [--full]` and `/graph` displaying `confidence/origin/evidence` | `main.py`, comms 🔒 | contract tests |
-| G2-07 [x] | Invariants I-1…I-7 verified by tests and nightly shadow report on real graph | `aether/core/evidence.py`, sleep workflow | Aether sleep 48087436701: 0 findings |
-| G2-08 [x] | Every consolidation iteration updates the structural graph and publishes a report | `.github/workflows/aether_sleep.yml` | Aether sleep 48087436701 success |
-| G2-09 [x] | Documentation, version 2.1.1 | docs | docs/capabilities/structure accepted on 3.1.5 |
 
 **Phase Exit.**
 - [x] K-1: 100% of `src/**/*.ts` (162/162) are nodes backed by E1 evidence (Aether sleep 48087436701).
@@ -193,20 +140,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 6. G3 — Evidence and Contradiction Engine (2.1.2)
 
 **Objective.** Graph confidence is computed from evidence per §4 of the specification and protected against model inflation.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G3-01 [x] | 🔒 `aether/core/evidence.py`: classes E0–E4, formula `1 − Π(1 − w·q)`, deduplication by `(method, input_hash)`, `q_fresh`, `q_age` | core | Aether CI 48157699518 success (3.1.5); formula/freshness/age/dedup regression suite |
-| G3-02 [x] | 🔒 Ceiling of 0.30 for E0-only edges; LLM hypotheses added strictly as `origin=hypothesis` | core, `memory.py`/`loop.py` | GR-06 E0-cap regression test; Aether CI 48157699518 success |
-| G3-03 [x] | 🔒 Staleness: `content_hash` change → `status=stale`, queued into `measure_queue` | core | GR-07 stale propagation regression test; Aether CI 48157699518 success |
-| G3-04 [x] | 🔒 Contradictions: logging, `coherence` reduction, priority 1.0, manual resolution via `/ledger resolve <id> <reason>` | core, comms | owner-authorized `/ledger resolve` tests; Aether CI 48157699518 success |
-| G3-05 [x] | Shadow evaluation without graph writes; comparison of prior vs. proposed confidence and delta reporting | `aether/core/sleep_engine.py` | Aether sleep 48087436701: 0 delta >0.2 |
-| G3-06 | Switch `grounding.engine`: `shadow` → `active` only after 7 unique graph-verification scenario iterations; 100% E1 for structural nodes; 0 violations of I-1…I-7 and 0 confidence discrepancies > 0.2. Repeating the same scenario does not increase coverage. Separate commit, decision log entry, and owner notification; rollback flag to `shadow` mandatory and tested | config 🔒 | new soak-report gate |
-| G3-07 [x] | Exclude hypotheses from `spreading_activation` by default (I-3) | `hypergraph.py` 🔒 | `test_hypothesis_edges_are_excluded_from_spreading_activation_by_default` |
-| G3-08 [x] | Documentation, version 2.1.2 | docs | synced 3.1.6 |
 
 **Phase Exit.**
 - [x] GR-05, GR-06, GR-07, GR-08 closed.
@@ -216,23 +154,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 7. G4 — Performance and Correctness Measurement (2.2.0)
 
 **Objective.** Establish an external verification suite independent of evolution: golden correctness and performance metrics with noise thresholds.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G4-01 [x] | Corpus v1: `bench/` (CPU, I/O, startup scenarios), `expected/` (golden fixtures for `validate`) | `tests/aether/corpus/` 🔒 | determinism |
-| G4-02 [x] | 🔒 `aether/config/metrics.yaml`: M-01…M-08, noise thresholds, run counts, CV | config | schema validation |
-| G4-03 | `bench_cli`, `validate_golden`, and M-01 `ci_build` run inside fixed Docker sandbox; M-02 `ci_test` runs on fixed CI test-suite runner | `aether/bridge/` | run 48161753794 showed M-01 CV 12.03%; 3.1.9: 21-sample calibration + 14+14 no-change control; exact-SHA rerun pending |
-| G4-04 [x] | Median/MAD/CI, CV, host/code-fingerprint-scoped `baselines`, `noisy` status; baseline `min_runs=21` for M-01/M-04/M-06; M-01 same-code `control_min_runs=14`, M-04/M-06=10; live candidate comparison stays on full `min_runs` | bridge/core 🔒 | M-01 expanded-window tests in 3.1.9; accelerated exact-SHA G4 run 48361501728 passed; long-term acceptance open |
-| G4-05 [x] | Regression detector; E3 requires registry `min_runs` (M-03: 7) on identical host/repo/code fingerprint with CV within threshold | core 🔒 | E3 provenance/min_runs tests; Aether CI 48157699518 success (3.1.5) |
-| G4-06 [x] | 🔒 `aether_measure.yml`: daily schedule + `workflow_dispatch`, Docker sandbox, 30-day artifacts, ledger persistence, shared concurrency lock | workflows | measurement run 48087436811 success |
-| G4-07 [x] | Repeated zero-change runs; per-metric/host CV and noise calibration; thresholds must not be loosened without report | config 🔒 | G4 run 48138960773: 20 real no-change observations split 10+10; same-code gate passed |
-| G4-08 [x] | Seeded regression: 20 interleaved baseline + 20 candidate runs; +25% workload detected on real runner | workflows | Run 48088689459: +32.3%, CV 3.74%/5.06%, `regression`, not noisy |
-| G4-09 [x] | Quality gate computed and output; correctly reports `insufficient_data` on initial series | core 🔒 | measurement run 48087436811 |
-| G4-10 [x] | 90-day retention, daily summaries, preservation of evidence-linked observations, 8 MiB DB size limit (GR-16) | storage 🔒 | schema v2 idempotent compaction/size tests; Aether CI 48157699518 + measurement 48156640890 success |
-| G4-11 [x] | Documentation, version 2.2.0 | docs | synced 3.1.6 |
 
 **Phase Exit.**
 - [ ] GR-03, GR-09, GR-10, GR-15, GR-17, GR-18 closed.
@@ -245,24 +171,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 8. G5 — Scheduler, Real Codelets, and Drives (2.2.1)
 
 **Objective.** Aether's attention and motivation begin operating on real empirical data.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G5-01 [x] | 🔒 `aether/core/planner.py`: §8.2 priority formula, execution budget, deterministic tie-breakers, `planned_json` logging | core | GR-11; Aether CI 48157699518 success (3.1.5) |
-| G5-02 [x] | 🔒 `NoveltyScorer` (Jaccard similarity over last 20 episodes) | `attention.py` | `test_cognition.py`; Aether CI 48245804697 (299 passed) |
-| G5-03 [x] | 🔒 `ReverseAnomalyCodelet` driven by ledger data (regressions, contradictions, failure streaks) | attention | `test_cognition.py`; Aether CI 48245804697 |
-| G5-04 [x] | 🔒 `CuriosityCodelet`/`HomeostasisCodelet` driven by queue and drive bounds | attention | `test_cognition.py`; Aether CI 48245804697 |
-| G5-05 [x] | 🔒 Real drives: `reverse_mastery`, `allowlist_mastery`, `coherence`, `efficiency`, `curiosity` | `homeostasis.py` | `test_cognition.py` manual computation / E1 freshness; Aether CI 48245804697 |
-| G5-06 | Implementation complete; iteration acceptance open. Implemented `grounding.codelets=shadow`: independent replay of legacy/shadow ranking, unique pulse run IDs, winner diff/overlap/drive deltas, latency and owner-priority telemetry; evaluator requires eight unique G5 scenario iterations, zero determinism/owner-priority violations, and ≤ 5s overhead. Seven-day monitoring is collected separately and does not block bounded transition | `aether/core/attention.py`, `loop.py`, `sleep_engine.py` | Aether CI 48253594167 (306 passed); scenario-iteration evidence not yet accumulated |
-| G5-07 | Automation ready; actual switch and iteration acceptance open. Implemented owner-authorized gate: only after all eight required G5 scenario iterations, required independent scenario coverage, zero pipeline/determinism/owner-priority failures, and overhead ≤ 5s does workflow make a separate commit to `active`, write `aether/state/g5_codelet_activation.json`, and notify the owner; upon stale/failed gate, makes a separate rollback commit to `legacy`. Runtime always falls back to legacy selection if gate is closed or owner message loses priority. Rolling iteration monitor continues in background | `aether/core/g5_activation.py`, `.github/workflows/aether_sleep.yml`, `aether/config/settings.yaml` | Aether CI 306 passed; G5 activation remains blocked until all 8 registered scenario iterations pass and separate owner authorization is verified; current mode=`shadow`, owner authorization reference missing/unconfirmed |
-| G5-08 | Verification-iteration trigger: `measure --plan` within 20-minute budget | workflows 🔒 | runtime measurement |
-| G5-09 | Documentation, version 2.2.1 | docs | §1.2 checklist |
-| G5-10 [x] | 🔒 Typed signals: Knowledge Gap, Information Gain, Prediction Error, Novelty, Goal Relevance, Actionability, Resource Cost, Risk, Evidence Quality; `allowlist_mastery` separated from `reverse_mastery`; deterministic shadow ranking | `aether/core/motivation.py`, `attention.py`, `homeostasis.py` | Aether CI 48154885560; Capabilities 48154885605; Structure 48154885665; Supply chain 48154885850 (3.1.3) |
-| G5-11 [x] | Preregistration of M-05 duration forecast prior to measurement; MAD/registry noise floor, normalized Prediction Error, geometric novelty decay with 0.05 floor | planner/ledger | Aether CI 48159236958; Capabilities 48159236788; Structure 48159236792; Supply chain 48159236749; measurement 48159237117 (3.1.6) |
-| G5-12 [x] | Owner/System/Development/Research Goal hierarchy in `goal_records`; Research Goal is proposal-only, requires parent, safe method, budget, and stop condition; owner approval does not grant execution authority | `aether/core/goals.py`, storage | schema v4 + hierarchy/authorization tests in 3.1.7; exact-SHA checks passed in 3.1.8: Aether CI 48162095167, Capabilities 48162100796, Structure 48162106170, Supply chain 48162110361 |
 
 **Phase Exit.**
 - [ ] GR-11, GR-12 closed.
@@ -272,22 +185,11 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 9. G6 — Critic v2 and Owner Interface (2.3.0)
 
 **Objective.** Critic decisions are grounded in the graph and baselines; the owner sees exactly what was measured and how trustworthy it is.
-
-| ID | Task | Area | Tests |
-|---|---|---|---|
-| G6-01 [x] | 🔒 Critic v2: `no_baseline` condition, graph-based risk scoring, structural matching against reflections, score component logging, evidence citations | `critic.py` | Aether CI 48138960868 (164 tests); Capabilities 48138960711; Structure 48138960740; Supply chain 48138960628 |
-| G6-02 [x] | 🔒 Requirement: `expected_effect` must reference a registry metric (schema/prompt update in `experiment.py`) | experiment/schemas | Aether CI 48138960868 (164 tests); Capabilities 48138960711; Structure 48138960740; Supply chain 48138960628 |
-| G6-03 [x] | `/measure` command (read-only, ≤ 5 observations, ≤ 60s, rate-limited) | comms 🔒 | `test_g6_owner_commands.py`; Aether CI 48245804697 |
-| G6-04 [x] | `/coverage`, extended `/graph`; three response tiers: measured / derived / hypothesis | comms 🔒, main | `test_g6_owner_commands.py`, `test_trace_owner_reports.py`; Aether CI 48245804697 |
-| G6-05 | PWA report: compact "coverage and trust" card (no tokens or secrets); sourced from Worker/Actions response | `aether-ui/` | `node --check`, manual review |
-| G6-06 [x] | Per-iteration report: what was measured, what went stale, open contradictions, top-5 "blind" modules | sleep/comms | `test_sleep_soak.py`; Aether CI 48245804697 |
-| G6-07 [x] | §7.2 gate displayed in reports (non-blocking) | core | `test_sleep_soak.py`; Aether CI 48245804697 |
-| G6-08 | Documentation, version 2.3.0 | docs | §1.2 checklist |
-| G6-09 [x] | Structured Reflexion `reflexion@1`: forecast → outcome → cause with uncertainty → lesson → applicability; Critic uses only relevant, non-expired E1+ lessons with uncertainty ≤ 0.5 and blocks on open contradictions | `aether/core/reflexion.py`, `critic.py` | implementation 3.1.8; exact-SHA checks passed on 3.1.8: Aether CI 48162095167, Capabilities 48162100796, Structure 48162106170, Supply chain 48162110361 |
-| G6-09 | Structured Reflexion: forecast → outcome → cause with uncertainty → lesson → applicability scope; Critic validates lesson relevance and contradictions | memory/critic/sleep | tests on failures, false inferences, and lesson reuse |
 
 **Phase Exit.**
 - [ ] GR-13, GR-14, GR-18, GR-19 closed.
@@ -296,94 +198,46 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 10. G7 — Stabilization and Stage Acceptance (2.3.x)
 
 **Objective.** Prove resilience across retention/recovery scenarios and decide whether the metric suite is suitable as a foundation for evolution.
-
-| ID | Task | Deliverable |
-|---|---|---|
-| G7-01 | Retention/recovery scenario iterations: all 9 unique G7 retention/recovery scenarios passed; every failure explained; all failures logged in ledger and explained | K-10 |
-| G7-02 | Repeated calibration "zero-change" runs; recalibrate thresholds if drift occurs | Updated `metrics.yaml`, decision log entry |
-| G7-03 | Storage growth verification (memory, graph, artifacts) | K-9, enable sharding if needed |
-| G7-04 | Reproducibility verification across two independent runs on the same commit | K-5 |
-| G7-05 | Principles P-1…P-8 audit: no paths where LLM raises confidence without evidence; no untrusted text leaks into prompts | Entry in `AUDIT.md` (new audit row) |
-| G7-06 | Final boundary report: what was measured, where, with what confidence; which metrics are `noisy`; known indexer limitations | `docs/AETHER_GROUNDING_REPORT.md` |
-| G7-07 | Go/no-go decision on wiring the §7.2 gate to the evolution pipeline (separate stage, not part of GROUND). This is an owner product decision, not a code delivery sign-off | Owner record |
-| G7-08 | Final documentation and version synchronization | §1.2 checklist |
-| G7-09 | Motivation loop shadow soak: calibration, ranking, novelty decay, no-action, budgets, loop-freedom, no Critic bypasses; active-read-only only upon separate owner decision | G7 report with run IDs; source evolution remains disabled |
 
 **Stage Exit.** See §12 (acceptance criteria) and §15 of the specification.
 
 ---
 
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+
 ## 11. Milestones and Per-Phase Metrics
 
-| Milestone | After Phase | What Must Be Visible to the Owner |
-|---|---|---|
-| **M1 "First Observation"** | G1 | `/ledger` displays real Reverse observations with host, timestamp, and digest |
-| **M2 "Graph Alive"** | G2 | Graph contains hundreds of real E1-backed edges; `/graph` answers substantively |
-| **M3 "Trust Computed"** | G3 | Every edge shows confidence and its source; LLM hypotheses are labeled and capped |
-| **M4 "Ruler Ready"** | G4 | Every measurement iteration outputs correctness and performance metrics with baselines and noise bounds |
-| **M5 "Aether Chooses What to Measure"** | G5 | Every measurement iteration plan is assembled by the planner; drives reflect ground reality |
-| **M6 "Critic Sees Data"** | G6 | Hypotheses without baselines are rejected; reports separate measured / derived / hypothesis |
-| **M7 "Acceptance"** | G7 | KPIs achieved, boundary report published, go/no-go decision recorded |
-
 Expected KPI trajectory (targets, not guarantees):
-
-| KPI | G2 | G3 | G4 | G5 | G6 | G7 |
-|---|---|---|---|---|---|---|
-| K-1 indexer coverage | 100% | 100% | 100% | 100% | 100% | 100% |
-| K-2 `reverse_mastery` | 0 | 0 | 0.10–0.25 | ≥ 0.40 | ≥ 0.50 | **≥ 0.60** |
-| K-3 `allowlist_mastery` | 0 | 0 | 0.20–0.40 | ≥ 0.60 | ≥ 0.80 | **≥ 0.90** |
-| K-4 edge provenance | — | 100% | 100% | 100% | 100% | 100% |
-| K-7 regression detector | — | — | ≥ 95% / ≤ 5% | same | same | same |
-| K-10 consecutive failure-free days | — | — | — | 3–7 | 7–10 | **≥ 14** |
 
 (`reverse_mastery` growth in G4–G6 is driven by behavioral evidence: measurements and `tested_by` links. If G4 gains fall below target, that signals expanding the corpus or test links rather than weakening the metric definition.)
 
 ---
 
-## 12. Stage Acceptance Criteria and Stop Conditions
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
-### 12.1. Acceptance
+## 12. Stage Acceptance Criteria and Stop Conditions
 
 1. Checklist §1.2 completed for all phases G0–G7.
 2. K-1…K-11 achieved; every value backed by an Actions run with run ID recorded in `ROADMAP.md`.
 3. ADRs and final boundary report (G7-06) committed to `main`; go/no-go decision recorded by owner (G7-07).
 4. `evolution_enabled: false` remained unchanged.
 
-### 12.2. Stop / Re-Plan Conditions
-
-| Trigger | Response |
-|---|---|
-| Key profiles turn out unavailable in G0 (e.g., `binary` fails on tiny corpus) | Drop profile, adjust corpus and KPIs, record in ADR |
-| In G4, CV ≥ 10% for majority of perf metrics post-calibration | Demote perf metrics to informational, base gate on correctness (normal outcome) |
-| `memory.db`/graph grows above 10 MiB before G7 | Enable sharding and compaction ahead of schedule before continuing phases |
-| Two consecutive phases close > 50% over estimate | Pause, re-scope, trim MUST set in agreement with owner |
-| Path discovered where LLM raises confidence without evidence, or untrusted text enters prompts | Blocking defect: fix before proceeding; add row to `AUDIT.md` |
-| Gemini/Actions quotas impede progress | New functionality uses zero LLMs (NR-03); if Actions minutes are tight, reduce `aether_measure.yml` cadence |
-| Red CI check | Blocks activation and further changes to affected surface until fix-forward/revert; independent workstreams proceed in isolation without masking red status (RK-9) |
-| Repository tool rejects nested directories | Do not add nested product files until tool is fixed; backward-compatible fix (G0-10) or record limitation in ADR (RK-11) |
-
 ---
 
-## 13. Verification-Iteration Closure Plan
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
-| Workstream | Required Iterations | Next Deliverable |
-|---|---:|---|
-| G3 | 7 | Close each unique graph-verification scenario from manifest |
-| G4 | Per `metrics.yaml` | Collect `min_runs` per metric, run no-change controls, and confirm noise |
-| G5 | 8 | Close selection, authority, owner priority, overhead, capacity, drive replay, pipeline failure, and runtime-safety scenarios |
-| G6 | 1 manual PWA acceptance + coverage/trust scenarios | Save owner-verified browser acceptance and automated reports |
-| G7 | 9 | Close logical-time retention and real storage/restart/crash/backup/recovery scenarios |
-| TRACE T0-07 | 1 full end-to-end candidate verification cycle | Capture exact candidate/pushed SHA and full remote-check set; strictly separate owner-authorized controlled trial |
-| TRACE T1 | 7 unique complete verification cycles | Zero PV violations, alignment with GROUND, and independent run IDs |
-| TRACE T2-03 | 7 acceptance scenarios | Positive/negative exact-candidate matrix with preregistration and independent Critic |
-| TRACE T3–T8 | Scenario inventory required | First freeze verifiable scenarios and dependencies, then count remaining iterations |
+## 13. Verification-Iteration Closure Plan
 
 The next iteration is selected from `next_iterations` in the launch-gate report. A failed, duplicated, unsigned, or Critic-rejected run does not close a scenario. Logical time is used strictly for simulated timers/expiry; storage reopen, restart, crash/WAL recovery, and backup restore require real infrastructure evidence.
 
 ---
+
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
 ## 18. Package 1 Integrity and Recovery Follow-Up (2026-12-10; product 3.1.28)
 
@@ -391,18 +245,15 @@ The next iteration is selected from `next_iterations` in the launch-gate report.
 - The same run failed G4: M-04, M-05 and M-06 were classified noisy, and the same-code no-change gate did not pass. The earlier successful G4 control run 48489069225 remains historical evidence only; thresholds are unchanged.
 - Aether Sleep 48490837769 completed two same-SHA reproducibility windows and the read-only G7 capture. Those windows do not replace the nine registered G7 scenarios.
 - Added a G7 corrupt-database negative regression. Snapshot telemetry must fail closed and leave the corrupted database bytes unchanged.
-- Iteration manifests now require Ed25519 verification against the pinned Actions public-key variable. The signing payload binds gate, scenario, iteration/run IDs, source SHA, evidence IDs/digest, time model and Critic result. Missing key material, tampering, duplicate scenarios and reused evidence IDs are rejected.
-- Owner configuration remains required: Actions secret `AETHER_ITERATION_SIGNING_PRIVATE_KEY` and matching Actions variable `AETHER_ITERATION_TRUSTED_PUBLIC_KEY`. No gate is promoted by this change; G3/G5/G7 stay in progress and G5 stays shadow.
+- Iteration manifests now require Ed25519 verification against the pinned Actions public-key variable. The signing payload binds gate, scenario, iteration/run IDs, source SHA, …
 
----
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
 ## Package 1 — Current Security and Deployment Parity (2026-12-10)
 
 The current Aether security posture has two distinct trust boundaries: (1) static Owner Console assets are public and contain only non-secret runtime routing configuration; (2) chat messages and owner mutations are private Worker API data and require an authenticated owner session. Missing API configuration fails closed, and the UI has no GitHub Issues fallback. The Worker webhook uses fail-closed secret validation, constant-time comparison, bounded JSON parsing and duplicate-reply protection. Successful deployment runs `48511531099` (Worker) and `48511531273` (Pages) on SHA `42ffbdbf7ba4bf399060b7907dc48a78306638a3` establish deployment only; the owner subsequently confirmed OAuth, private send/reply, history/scroll and no-public-Issue behavior as PASS.
 
-GROUND iteration signatures use a pinned Actions public-key variable, not a key embedded in the manifest. The matching private key must remain an Actions secret. The owner reports both values configured; the owner-only signing workflow is present, but source workflows still need real scenario artifacts and distinct independent Critic runs before scenario evidence can be accepted. G5 remains shadow and `evolution_enabled=false`.
-
----
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
 
 ## Package 1 Transport and Signature Integration Checkpoint — 2026-12-10
 

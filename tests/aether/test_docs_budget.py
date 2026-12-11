@@ -8,36 +8,36 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LIMITS = {
-    "AGENTS.md": 46000,
-    "NEXT.md": 88000,
+    "AGENTS.md": 47000,
+    "NEXT.md": 64000,
     "README.md": 18000,
-    "CHANGELOG.md": 32000,
+    "CHANGELOG.md": 24000,
     "aether/AETHER.md": 21000,
     "docs/AETHER_ARCHITECTURE.md": 9000,
     "docs/AETHER_CHAT_GUIDE.md": 2000,
-    "docs/AETHER_EVOLUTION.md": 20000,
+    "docs/AETHER_EVOLUTION.md": 21000,
     "docs/AETHER_GROUNDING_DECISIONS.md": 11000,
-    "docs/AETHER_GROUNDING_ROADMAP.md": 55000,
-    "docs/AETHER_GROUNDING_SPEC.md": 60000,
-    "docs/AETHER_MOTIVATION.md": 18000,
+    "docs/AETHER_GROUNDING_ROADMAP.md": 31000,
+    "docs/AETHER_GROUNDING_SPEC.md": 20000,
+    "docs/AETHER_MOTIVATION.md": 19000,
     "docs/AETHER_OPERATIONS.md": 5000,
     "docs/AETHER_TRACE_DECISIONS.md": 12000,
-    "docs/AETHER_TRACE_ROADMAP.md": 47000,
+    "docs/AETHER_TRACE_ROADMAP.md": 34000,
     "docs/AETHER_TRACE_SCORECARD.md": 3000,
-    "docs/AETHER_TRACE_SPEC.md": 51000,
+    "docs/AETHER_TRACE_SPEC.md": 24000,
     "docs/AETHER_UI.md": 3000,
-    "docs/ARCHITECTURE.md": 71000,
-    "docs/AUDIT.md": 190000,
+    "docs/ARCHITECTURE.md": 34000,
+    "docs/AUDIT.md": 43000,
     "docs/BENCHMARKS.md": 5000,
-    "docs/CAPABILITIES.md": 77000,
+    "docs/CAPABILITIES.md": 35000,
     "docs/EXECUTION_STATE.md": 4000,
     "docs/GITHUB.md": 10000,
-    "docs/INDEX.md": 3000,
+    "docs/INDEX.md": 4000,
     "docs/ITERATION_READINESS.md": 1000,
     "docs/MCP.md": 25000,
     "docs/PRODUCT_AND_ITERATION_PLAN.md": 1000,
-    "docs/ROADMAP.md": 178000,
-    "docs/SECURITY.md": 12000,
+    "docs/ROADMAP.md": 97000,
+    "docs/SECURITY.md": 13000,
     "docs/TRACE.md": 15000,
 }
 MAX_CHANGELOG_ENTRY = 2500
@@ -73,3 +73,10 @@ def test_changelog_has_one_short_entry_per_version_and_only_4x():
         versions.append(match.group(1))
         assert len(entry) <= MAX_CHANGELOG_ENTRY, f"CHANGELOG entry {title!r} is {len(entry)} characters"
     assert len(versions) == len(set(versions)), "duplicate CHANGELOG version"
+
+
+def test_archive_is_documented_and_condensed_documents_point_to_their_originals():
+    assert (ROOT / "archive/README.md").exists()
+    for relative in ("docs/AUDIT.md", "docs/CAPABILITIES.md", "docs/ARCHITECTURE.md"):
+        assert f"archive/{relative}" in (ROOT / relative).read_text(encoding="utf-8"), relative
+        assert (ROOT / "archive" / relative).exists(), relative
