@@ -3,7 +3,8 @@
 After the first candidate is generated and type-checked, the test lane may ask for up to ``count - 1`` alternative
 edits for the same preregistered hypothesis. Every alternative that has a full updated text is written into a
 copy of the baseline tree and measured with ``e4_sandbox.measure_candidate_e4`` against the unchanged baseline.
-The candidate with exact operation-count E4 evidence (EV-07) wins first, then wall-time E4 evidence and the largest effect; otherwise the largest effect; ties and the case
+A candidate whose correctness fingerprint changed ranks last. Among the rest, exact operation-count E4 evidence
+(EV-07) wins first, then wall-time E4 evidence and the largest effect; otherwise the largest effect; ties and the case
 where nothing could be measured keep the first candidate (index 0). The chosen candidate then goes through every
 unchanged gate (path policy, formatting, baseline and candidate sandbox validation, T2-03, independent Critic,
 remote checks). The pre-screen only selects among candidates; it grants no authority and skips no gate.
@@ -27,13 +28,22 @@ def alternative_context(base_context, earlier_patches, index, count):
             '<untrusted_data source="earlier candidate diffs">\n' + shown + "\n</untrusted_data>")
 
 
+def _correctness(*measurements):
+    """False when any measurement saw changed behaviour, True when one confirmed it, else None (unknown)."""
+    flags = [item.get("correctness_unchanged") for item in measurements]
+    return False if False in flags else (True if True in flags else None)
+
+
 def _score(row):
     effect = row.get("effect")
     number = effect if isinstance(effect, (int, float)) and math.isfinite(effect) else None
     ops = row.get("ops_effect")
     ops_number = ops if isinstance(ops, (int, float)) and math.isfinite(ops) else None
     # EV-07: exact operation-count evidence outranks noisy wall-time evidence, then the larger exact effect.
-    return (row.get("ops_status") == "e4_produced", row.get("status") == "e4_produced",
+    # A candidate whose correctness fingerprint changed (for example one that drops the evidence hash) is never
+    # preferred, however large its measured effect looks (attempt 82: three "99.9% faster" edits broke the evidence).
+    return (row.get("correctness_unchanged") is not False,
+            row.get("ops_status") == "e4_produced", row.get("status") == "e4_produced",
             ops_number if ops_number is not None else 0.0, number is not None, number if number is not None else 0.0)
 
 
@@ -66,7 +76,8 @@ def prescreen_candidates(generations, baseline_root, target, work_root, run, *, 
         rows.append({"index": index, "status": result.get("status"), "reason": result.get("reason"),
                      "effect": measurements.get("effect"), "noise_floor": measurements.get("noise_floor"),
                      "sign_test_wins": measurements.get("sign_test_wins"),
-                     "ops_status": ops.get("status"), "ops_effect": ops_measurements.get("effect")})
+                     "ops_status": ops.get("status"), "ops_effect": ops_measurements.get("effect"),
+                     "correctness_unchanged": _correctness(measurements, ops_measurements)})
     shutil.rmtree(work, ignore_errors=True)
     chosen = 0
     best = _score(rows[0]) if rows else None

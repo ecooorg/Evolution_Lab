@@ -86,3 +86,18 @@ def test_ev07_exact_ops_evidence_outranks_wall_time_evidence(tmp_path, monkeypat
                                   _base(tmp_path), "src/x.ts", tmp_path / "w", None, metric_id="M-04", min_effect=0.05)
     assert report["chosen"] == 1
     assert [row["ops_status"] for row in report["candidates"]] == ["rejected", "e4_produced", "rejected"]
+
+
+def test_attempt_82_candidate_that_changes_behaviour_is_never_preferred(tmp_path, monkeypatch):
+    table = {"broken": (0.999, False), "honest": (0.02, True), "same": (0.0, True)}
+
+    def fake_measure(baseline, tree, work, run, *, metric_id, min_effect):
+        effect, correct = table[(tree / "src" / "x.ts").read_text(encoding="utf-8")]
+        return {"status": "rejected", "measurements": {"effect": effect, "correctness_unchanged": correct},
+                "ops": {"status": "rejected", "measurements": {"effect": effect, "correctness_unchanged": correct}}}
+
+    monkeypatch.setattr(candidate_prescreen, "measure_candidate_e4", fake_measure)
+    report = prescreen_candidates([{"updated": "broken"}, {"updated": "honest"}, {"updated": "same"}],
+                                  _base(tmp_path), "src/x.ts", tmp_path / "w", None, metric_id="M-04", min_effect=0.05)
+    assert report["chosen"] == 1
+    assert [row["correctness_unchanged"] for row in report["candidates"]] == [False, True, True]

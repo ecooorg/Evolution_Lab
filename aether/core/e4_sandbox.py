@@ -53,7 +53,7 @@ def measurement_context(metric_id):
         return None
     ops = (" The same call is also counted deterministically (file-system calls + hash updates + 64 KiB blocks "
            "read or hashed, after the warm-up call): fewer such operations give exact, noise-free E4 evidence, "
-           "so prefer edits that remove file reads, stats, directory scans or hash work." if metric_id in OPS_METRIC_NAMES
+           "so prefer edits that remove repeated file reads, stats or directory scans, or that hash in larger chunks. Never drop or change evidence such as the file SHA-256 or any finding: that changes the correctness digest and the edit is rejected." if metric_id in OPS_METRIC_NAMES
            else "")
     return (f"{metric_id} is measured as the {text}, in 7 interleaved baseline/candidate/control triples; "
             "publication evidence needs a median speedup above the same-code noise floor in all 7 pairs and "

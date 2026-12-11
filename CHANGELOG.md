@@ -1,3 +1,10 @@
+## 4.34 — Pre-screen never prefers a candidate that changed behaviour
+
+- Attempt 82 (`48822586050`, base `55d7878`, 4.33.0, M-04) was `rolled_back` at candidate validation: all three pre-screen candidates removed the file SHA-256 hashing (operation count -99.9%, wall -97%), the E4 correctness digest rejected them, but the pre-screen still chose one by effect and the capability test "Binary result carries a SHA-256 evidence record" failed in the sandbox. Gates and tests worked as designed; main was not touched.
+- `candidate_prescreen`: a candidate whose correctness fingerprint changed ranks last (`correctness_unchanged` in each row). The EV-04 context now tells the model not to drop or change evidence and to prefer fewer repeated reads or larger hash chunks.
+- New test `test_attempt_82_candidate_that_changes_behaviour_is_never_preferred`; no test changed.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.33 — Test lane offers pairs with an exact operation count first
 
 - Attempt 81 (`48820902066`, base `cc6cf32`, 4.32.0) chose M-03 (CLI wall time), which has no exact count, so `ops` was `unavailable`: `e4_shadow` rejected (effect -0.002, floor 0.029). The 88 forecast-admitted pairs included M-03.
@@ -96,16 +103,8 @@
 - Tests: none had to change. Every ROADMAP and NEXT assertion (patch table A-Q, A-D checkbox rule, 0.2/0.3 markers, audit id rows, package headings, phrases and task ids) still passes as written, so no expectation was altered or weakened. Document size limits in `tests/aether/test_docs_budget.py` were lowered to the new sizes.
 - Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
 
-## 4.21 — Evidence commit no longer rewrites memory.db after every attempt
-
-- Owner decision (quoted): "делай вариант 1" (answer to: commit only the state JSON after every attempt and `memory.db` less often).
-- Cause: `chore(aether): retain controlled test-evolution evidence` ran `git add -A aether/state aether/memory` after every attempt, so the ~4 MB binary `memory.db` was stored as a new Git object each time (26 such commits by attempt 68).
-- Change (production workflow `aether_test_evolution.yml`): `aether/state` is still committed after every attempt, so the attempt counter, ceiling and history are unchanged. `aether/memory` is committed only on every 10th attempt or when the remote checks passed; otherwise its working-tree change is discarded before the rebase. `memory.db` is still uploaded as a 90-day artifact on every run. The lab has no such workflow; only its version and notes changed.
-- Verification: new test `test_evidence_commit_keeps_state_every_attempt_but_the_database_only_sometimes`; the step logic was run locally on a scratch repository (attempt 69 staged only the state JSON, attempt 70 staged both). Not verified on GitHub until the next attempt runs.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
 ## Older releases
 
-Releases before 4.21 were removed from this file (before 4.0 in 4.19, 4.1-4.20 in 4.23-4.33; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.22 were removed from this file (before 4.0 in 4.19, 4.1-4.21 in 4.23-4.34; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
