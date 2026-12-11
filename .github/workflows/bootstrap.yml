@@ -28,6 +28,9 @@ jobs:
           cd testrepo
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name aether_lab ! -name tests -exec rm -rf {} +
           tar -C ../source --exclude=.git --exclude=.github/workflows -cf - . | tar -C . -xf -
+          for workflow in capabilities.yml structure.yml supply-chain.yml aether_ci.yml; do
+            cp "../source/.github/workflows/$workflow" ".github/workflows/$workflow"
+          done
           python - <<'PY'
           from pathlib import Path
           readme = Path("README.md")
