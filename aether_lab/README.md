@@ -22,3 +22,17 @@ The only mutable research target is `aether_lab/target.py`, which implements `un
 A run writes `aether-lab-output/candidate.py`, `evolution-report.json`, and append-only `diagnostics.jsonl`. The JSONL diagnostics include a cycle ID, UTC timestamps, stage durations, source hashes and byte counts, per-fixture expected/actual results and input hashes, individual benchmark samples, critic decision, and sanitized exception details if a cycle fails. API credentials and raw prompts are not logged. The workflow uploads the output directory as the `aether-evolution-lab-evidence` artifact even when a run fails. It never edits tracked source, creates branches, pushes commits, or promotes a candidate. Acceptance requires exact output agreement on the fixture set and at least a 5% median runtime improvement. The small fixture suite and timing threshold are research controls, not a claim of general correctness or statistical significance.
 
 The adapter uses only Python's standard library. No credentials or generated candidates are committed.
+
+## Automated operation
+
+The GitHub Actions workflow `.github/workflows/lab-automation.yml` runs the laboratory automatically:
+
+- on pushes to `main` that change `aether_lab/**`, `tests/aether_lab/**`, or the automation workflow;
+- once daily at 04:17 UTC;
+- manually through `workflow_dispatch`, when an ad-hoc run is useful.
+
+Each run executes the offline unittest suite first. Only if all tests pass does it make one bounded Gemini-backed experiment. The run uploads its report, candidate and append-only diagnostics as a uniquely named Actions artifact, including partial diagnostics on failure. The seven Gemini keys are read only from GitHub Actions secrets; values are never written to logs or artifacts.
+
+The workflow has `contents: read` permission. It cannot commit, create branches, edit the source target, or promote a candidate. Candidates remain evidence-only. The daily schedule is an execution trigger, not proof of readiness or correctness. Production evolution remains disabled and no workflow in this repository writes to `ecooorg/Aether_Reverse`.
+
+For the history of experiments, open the repository's Actions tab and inspect artifacts named `aether-evolution-lab-evidence-<run-id>`. GitHub retains each artifact for 90 days.
