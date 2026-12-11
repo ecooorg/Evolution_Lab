@@ -390,3 +390,18 @@ def test_only_the_models_available_to_the_owner_keys_are_configured():
                 continue
             names = set(re.findall(r"gemini-[0-9][\w.\-]*", line))
             assert names <= available, (workflow.name, line.strip())
+
+
+@production_workflow_only
+def test_evidence_commit_keeps_state_every_attempt_but_the_database_only_sometimes():
+    workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+    step = workflow.split("name: Persist test-evolution evidence only", 1)[1].split("name: Publish trial outcome", 1)[0]
+    assert "git add -A aether/state\n" in step
+    assert "git add -A aether/state aether/memory" not in step
+    assert 'if [ "$keep_db" = "yes" ]; then' in step and "attempts % 10 == 0" in step
+    assert 'passed = (state.get("remote_checks") or {}).get("ok") is True' in step
+    assert "git restore --worktree --staged -- aether/memory" in step
+    assert "aether/memory/memory.db" in workflow.split("name: Persist test-evolution evidence only")[0]
+    # The step must still be valid YAML with the heredoc inside the run block.
+    assert yaml.safe_load(workflow)["jobs"]["controlled-test-evolution"]["steps"]
+

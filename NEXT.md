@@ -502,3 +502,4 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - 4.18.0: owner stated the keys can use only `gemini-3.5-flash-lite,gemini-3.1-flash-lite`; the 4.17.0 model change is reverted and CG-10 is closed as not feasible. Model defaults are pinned by a test.
 - 4.19.0: documentation optimized (map `docs/INDEX.md`, size budgets in `tests/aether/test_docs_budget.py`, dead and historical documents deleted). Open: condense `docs/AUDIT.md`, `docs/CAPABILITIES.md`, `docs/ARCHITECTURE.md` …
 - 4.20.0: documentation condensed; frozen originals in `archive/` (read only when old wording is needed). Open: `docs/ROADMAP.md` (88K) and `docs/AUDIT.md` can shrink further only together with the capability tests that read them.
+- 4.21.0: the evidence commit of the test-evolution workflow keeps the state JSON per attempt and `memory.db` only every 10th attempt or on passed remote checks (owner chose option 1). Verify on the next attempt that a state-only commit appears.

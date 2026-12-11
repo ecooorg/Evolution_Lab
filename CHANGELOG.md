@@ -1,3 +1,11 @@
+## 4.21 — Evidence commit no longer rewrites memory.db after every attempt
+
+- Owner decision (quoted): "делай вариант 1" (answer to: commit only the state JSON after every attempt and `memory.db` less often).
+- Cause: `chore(aether): retain controlled test-evolution evidence` ran `git add -A aether/state aether/memory` after every attempt, so the ~4 MB binary `memory.db` was stored as a new Git object each time (26 such commits by attempt 68).
+- Change (production workflow `aether_test_evolution.yml`): `aether/state` is still committed after every attempt, so the attempt counter, ceiling and history are unchanged. `aether/memory` is committed only on every 10th attempt or when the remote checks passed; otherwise its working-tree change is discarded before the rebase. `memory.db` is still uploaded as a 90-day artifact on every run. The lab has no such workflow; only its version and notes changed.
+- Verification: new test `test_evidence_commit_keeps_state_every_attempt_but_the_database_only_sometimes`; the step logic was run locally on a scratch repository (attempt 69 staged only the state JSON, attempt 70 staged both). Not verified on GitHub until the next attempt runs.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.20 — Maximum documentation condensation; originals in archive/
 
 - Owner instruction (quoted): "все большие документы нужно максимально сжать для того чтобы ускорить разработку и чтобы ии ассистенты не тратили время на прочтение всего большого документа. если в документе много исторических данных которые сейчас не нужны Но удалять их нельзя, то создай в репозитории папку archive и положим туда оригиналы этих документов а в работе будем использовать их сжатые версии."
