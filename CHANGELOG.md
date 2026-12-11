@@ -127,13 +127,8 @@
 - Controlled attempts 50–52 on 4.2.0–4.4.0 passed generation, early application, baseline and preview-commit preparation and were rejected by the T2-03 gate (`stake_or_leave_one_out_gate`). Details and the owner decision are in the NEXT.md section "T2-03 gate reachability". No gate, threshold or safeguard was changed.
 - Owner authorization in this conversation (quoted): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Not CI-verified at the time of writing.
 
-## 4.4 — Lab-aware test skips for production-only workflow assertions
-
-- Add `tests/aether/repo_role.py`: `IS_LAB` is true only when `lab-session-worker.yml` exists and `aether_test_evolution.yml` is absent. Twenty tests that assert the exact text of production-only workflows (15 in `test_workflow_safety.py`, 4 in `test_chat_api_contract.py`, 1 in `test_accelerated_acceptance.py`) carry `@production_workflow_only` and are skipped with an explicit reason only in the lab. In production the condition is false, so all of them still run; `test_repo_role.py` guards this.
-- No workflow, threshold, allowlist, protected path or `evolution_enabled` …
-
 ## Older releases
 
-Releases before 4.4 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23, 4.2 in 4.24; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.5 were removed from this file (before 4.0 in 4.19, 4.1 in 4.23, 4.2 and 4.4 in 4.24; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.
