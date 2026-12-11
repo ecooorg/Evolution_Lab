@@ -1,6 +1,6 @@
 # Evolution Lab repository
 
-This is the isolated research/test repository. Production Reverse/Aether is maintained in [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). Lab changes and candidates are not production releases.
+This is the isolated research/test repository. Production Aether/Reverse is maintained in [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). Lab changes and candidates are not production releases.
 
 # Aether and Reverse (A&R)
 
