@@ -18,12 +18,16 @@ permissions:
   contents: read
   actions: write
 
+concurrency:
+  group: aether-lab-session-control
+  cancel-in-progress: false
+
 jobs:
   start:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Validate settings and initialize session state
+      - name: Validate settings and check for an active session
         env:
           GH_TOKEN: ${{ github.token }}
           MINUTES: ${{ inputs.minutes }}
@@ -40,34 +44,13 @@ jobs:
           if not 1 <= duration <= 24:
               raise SystemExit("duration_hours must be between 1 and 24")
           PY
-          if gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value' >/tmp/existing-state.json 2>/dev/null; then
-            if python -c 'import json,sys; s=json.load(open(sys.argv[1])); raise SystemExit(0 if s.get("active") else 1)' /tmp/existing-state.json; then
-              echo "A lab session is already active. Stop it before starting another."
-              exit 1
-            fi
+          active_runs="$(gh api "/repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress")] | length')"
+          if [ "$active_runs" -gt 0 ]; then
+            echo "A lab session worker is already queued or running. Stop it before starting another session."
+            exit 1
           fi
           started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          export STARTED_AT="$started_at"
-          python - <<'PY' > /tmp/session-state.json
-          import json, os
-          state = {
-              "active": True,
-              "started_at": os.environ["STARTED_AT"],
-              "interval_minutes": int(os.environ["MINUTES"]),
-              "duration_hours": int(os.environ["DURATION_HOURS"]),
-              "next_at": os.environ["STARTED_AT"],
-              "cycle_number": 1,
-              "previous_run_id": "",
-              "stop_reason": "",
-          }
-          print(json.dumps(state, separators=(",", ":")))
-          PY
-          if gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat /tmp/session-state.json)" >/dev/null 2>&1; then
-            echo "Updated existing session state."
-          else
-            gh api --method POST "/repos/$REPOSITORY/actions/variables" -f name=LAB_SESSION_STATE -f value="$(cat /tmp/session-state.json)" >/dev/null
-          fi
-          echo "Session configured: every $MINUTES minutes for $DURATION_HOURS hours (started $started_at)."
+          echo "Starting bounded lab session: every $MINUTES minutes, duration $DURATION_HOURS hours."
           gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
             -f interval_minutes="$MINUTES" \
             -f duration_hours="$DURATION_HOURS" \
