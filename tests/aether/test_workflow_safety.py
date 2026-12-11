@@ -275,3 +275,34 @@ def test_gemini_workflows_inject_primary_and_all_six_fallback_secrets():
         assert mapping in smoke
         assert mapping in pulse
         assert mapping in sleep
+
+
+def _push_path_list(workflow: str, key: str) -> list[str]:
+    lines = workflow.splitlines()
+    start = next(index for index, line in enumerate(lines) if line.strip() == f"{key}:")
+    paths = []
+    for line in lines[start + 1:]:
+        stripped = line.strip()
+        if not stripped.startswith("- "):
+            break
+        paths.append(stripped[2:].strip("'\""))
+    return paths
+
+
+@production_workflow_only
+def test_controlled_evolution_is_not_a_third_concurrent_arrival_in_the_cognitive_lock():
+    """WF-01: pushes that queue sleep and measurement must chain the attempt after sleep."""
+    evolution = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+    sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
+    measure = (ROOT / ".github/workflows/aether_measure.yml").read_text(encoding="utf-8")
+    sleep_paths = _push_path_list(sleep, "paths")
+    assert sleep_paths and _push_path_list(evolution, "paths-ignore") == sleep_paths
+    measure_paths = _push_path_list(measure, "paths")
+    assert {path for path in measure_paths if path.startswith(("aether/core", "tests/aether/**"))} <= set(sleep_paths)
+    assert 'workflows: ["Aether sleep"]' in evolution
+    assert "github.event.workflow_run.event == 'push'" in evolution
+    assert "github.actor == 'ecooorg'" in evolution
+    assert "run_trial = attempts < 147" in evolution
+    for workflow in (evolution, sleep, measure):
+        assert "group: aether-cognitive-lock" in workflow
+        assert "cancel-in-progress: false" in workflow

@@ -111,7 +111,7 @@ def test_trial_state_records_phase_timings_and_current_authorization():
     assert '"last_completed_phase"' in runner
     assert "2026-12-11-standing-authorization" in runner
     evolution = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
-    assert '"phase_timings":dict(phase_timings)' in evolution
+    assert "**_phase_details(phase_timings)" in evolution
 
 
 def test_every_ledger_status_written_by_evolution_satisfies_the_schema_check():
@@ -210,3 +210,28 @@ def test_failed_checks_on_main_still_use_the_main_rollback(monkeypatch):
     result, calls = _remote_check_failure(monkeypatch, "main")
     assert result["ok"] is False and result["rollback"] == {"verified": False}
     assert calls == {"main_rollback": 1, "ref_delete": 0}
+
+
+def test_last_completed_phase_names_a_phase_not_a_counter():
+    from aether.core.evolution import _last_completed_phase, _phase_details
+    timings = {
+        "candidate_generation_seconds": 1.0, "candidate_generation_attempts": 2,
+        "candidate_application_seconds": 0.1, "candidate_formatting_seconds": 0.2,
+        "candidate_formatting_changed": False,
+    }
+    assert _last_completed_phase(timings) == "candidate_formatting"
+    assert _last_completed_phase({}) is None
+    finished = {**timings, "remote_required_checks_seconds": 9.0, "full_verification_cycle_seconds": 99.0,
+                "full_verification_cycle_wall_minutes": 1.65}
+    assert _last_completed_phase(finished) == "remote_required_checks"
+    details = _phase_details(timings)
+    assert details["last_completed_phase"] == "candidate_formatting"
+    assert details["phase_timings"] == timings and details["phase_timings"] is not timings
+
+
+def test_every_published_failure_path_records_phase_timings():
+    """CG-11: attempt 54 ended on an exception after publication and lost its timings."""
+    source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
+    handler = source[source.index("    except Exception as exc:\n        if published_commit and test_mode:"):]
+    handler = handler[:handler.index("_update_safety_ledger(ledger_id,\"rejected\"")]
+    assert handler.count("**_phase_details(phase_timings)") == 3

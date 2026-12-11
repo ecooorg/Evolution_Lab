@@ -198,6 +198,17 @@ def _apply_candidate_patch(worktree, patch, target):
     finally:
         patch_file.unlink(missing_ok=True)
 
+def _last_completed_phase(phase_timings):
+    """Name of the last phase whose duration was recorded (CG-11), or None."""
+    phases=[key[:-len("_seconds")] for key in phase_timings
+            if key.endswith("_seconds") and not key.startswith("full_verification_cycle")]
+    return phases[-1] if phases else None
+
+
+def _phase_details(phase_timings):
+    return {"phase_timings":dict(phase_timings),"last_completed_phase":_last_completed_phase(phase_timings)}
+
+
 def _log(target,hypothesis,status,details):
     with connect() as db:
         db.execute("INSERT INTO evolution_log(target,hypothesis,status,details) VALUES(?,?,?,?)",
@@ -612,6 +623,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                  "candidate_seconds":candidate_seconds,"gates":"T2-03 + independent Critic + sandbox baseline/candidate build/npm/pytest",
                  "safety_ledger_id":ledger_id,"t2_03_gate":t2_gate,
                  "independent_critic":independent_gate,"verification_cycle":phase_timings,
+                 "last_completed_phase":_last_completed_phase(phase_timings),
                  "remote_checks":remote_checks,"test_evolution":test_mode,
                  "test_branch":test_branch,"test_publication":test_publication,
                  "global_evolution_enabled":bool(security.get("evolution_enabled",False))}
@@ -657,7 +669,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
             details={"reason":str(exc)[:1500],"commit":published_commit,"remote_checks":remote_checks,
                      "test_branch":test_branch,"test_branch_cleanup":cleanup,
                      "global_evolution_enabled":False,
-                     "publication_state":"isolated test ref only; main was not modified"}
+                     "publication_state":"isolated test ref only; main was not modified",**_phase_details(phase_timings)}
             if cleanup.get("verified") is True:
                 _update_safety_ledger(ledger_id,"test_rolled_back",details,pushed_sha=published_commit,close=True)
                 _log(target,hypothesis.model_dump(),"test_rolled_back",details)
@@ -672,7 +684,8 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                 except Exception as remote_exc:
                     remote_checks={"ok":False,"reason":"Remote check dispatch raised: "+str(remote_exc)[:1000]}
             details={"reason":str(exc)[:1500],"commit":published_commit,"remote_checks":remote_checks,
-                     "publication_state":"commit may be present on origin; reconcile checks and rollback before claiming recovery"}
+                     "publication_state":"commit may be present on origin; reconcile checks and rollback before claiming recovery",
+                     **_phase_details(phase_timings)}
             rollback=remote_checks.get("rollback",{})
             try:
                 if rollback.get("verified") is True:
@@ -695,7 +708,7 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
                 details["bookkeeping_error"]=str(bookkeeping_exc)[:1000]
                 return {"status":"applied_unlogged","commit":published_commit,"details":details}
         details={"reason":str(exc)[:1500],"rollback":"isolated worktree discarded; main was not modified",
-                 "phase_timings":dict(phase_timings),"last_completed_phase":(list(phase_timings)[-1] if phase_timings else None)}
+                 **_phase_details(phase_timings)}
         try:
             _update_safety_ledger(ledger_id,"rejected",details,close=True)
         except Exception:
