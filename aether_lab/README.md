@@ -16,7 +16,7 @@ The only mutable research target is `aether_lab/target.py`, which implements `un
 ## Run
 
 - Tests: `python -m unittest discover -s tests/aether_lab -v`
-- One Gemini-backed cycle: set `GEMINI_API_KEY`, then run `python -m aether_lab.run`.
+- One Gemini-backed cycle: set any of the seven ordered secrets `GEMINI_API_KEY`, `GEMINI_API_KEY_4` through `GEMINI_API_KEY_9`, then run `python -m aether_lab.run`. The adapter retries configured, distinct project keys in order.
 - Optional model override: `AETHER_LAB_MODEL` (default `gemini-2.5-flash`).
 
 A run writes `aether-lab-output/candidate.py` and `evolution-report.json`. It never edits tracked source, creates branches, pushes commits, or promotes a candidate. Acceptance requires exact output agreement on the fixture set and at least a 5% median runtime improvement. The small fixture suite and timing threshold are research controls, not a claim of general correctness or statistical significance.
