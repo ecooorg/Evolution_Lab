@@ -70,3 +70,19 @@ def test_prescreen_runs_only_in_the_test_lane_before_any_gate():
     assert "if test_mode and _prescreen_count(" in source[call - 200:call]
     assert call < source.index("decision=validate_changed_paths(paths,settings)")
     assert call < source.index("baseline_validation=_validate_sandbox_tree(baseline_root)")
+
+
+def test_ev07_exact_ops_evidence_outranks_wall_time_evidence(tmp_path, monkeypatch):
+    table = {"noisy": ("e4_produced", 0.4, "rejected", 0.0), "exact": ("rejected", 0.01, "e4_produced", 0.2),
+             "worse": ("rejected", -0.1, "rejected", -0.3)}
+
+    def fake_measure(baseline, tree, work, run, *, metric_id, min_effect):
+        status, effect, ops_status, ops_effect = table[(tree / "src" / "x.ts").read_text(encoding="utf-8")]
+        return {"status": status, "measurements": {"effect": effect, "noise_floor": 0.05},
+                "ops": {"status": ops_status, "measurements": {"effect": ops_effect}}}
+
+    monkeypatch.setattr(candidate_prescreen, "measure_candidate_e4", fake_measure)
+    report = prescreen_candidates([{"updated": "noisy"}, {"updated": "exact"}, {"updated": "worse"}],
+                                  _base(tmp_path), "src/x.ts", tmp_path / "w", None, metric_id="M-04", min_effect=0.05)
+    assert report["chosen"] == 1
+    assert [row["ops_status"] for row in report["candidates"]] == ["rejected", "e4_produced", "rejected"]

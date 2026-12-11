@@ -3,7 +3,7 @@
 After the first candidate is generated and type-checked, the test lane may ask for up to ``count - 1`` alternative
 edits for the same preregistered hypothesis. Every alternative that has a full updated text is written into a
 copy of the baseline tree and measured with ``e4_sandbox.measure_candidate_e4`` against the unchanged baseline.
-The candidate with E4 evidence and the largest effect wins; otherwise the largest effect; ties and the case
+The candidate with exact operation-count E4 evidence (EV-07) wins first, then wall-time E4 evidence and the largest effect; otherwise the largest effect; ties and the case
 where nothing could be measured keep the first candidate (index 0). The chosen candidate then goes through every
 unchanged gate (path policy, formatting, baseline and candidate sandbox validation, T2-03, independent Critic,
 remote checks). The pre-screen only selects among candidates; it grants no authority and skips no gate.
@@ -30,7 +30,11 @@ def alternative_context(base_context, earlier_patches, index, count):
 def _score(row):
     effect = row.get("effect")
     number = effect if isinstance(effect, (int, float)) and math.isfinite(effect) else None
-    return (row.get("status") == "e4_produced", number is not None, number if number is not None else 0.0)
+    ops = row.get("ops_effect")
+    ops_number = ops if isinstance(ops, (int, float)) and math.isfinite(ops) else None
+    # EV-07: exact operation-count evidence outranks noisy wall-time evidence, then the larger exact effect.
+    return (row.get("ops_status") == "e4_produced", row.get("status") == "e4_produced",
+            ops_number if ops_number is not None else 0.0, number is not None, number if number is not None else 0.0)
 
 
 def prescreen_candidates(generations, baseline_root, target, work_root, run, *, metric_id, min_effect):
@@ -57,9 +61,12 @@ def prescreen_candidates(generations, baseline_root, target, work_root, run, *, 
         finally:
             shutil.rmtree(tree, ignore_errors=True)
         measurements = result.get("measurements") if isinstance(result.get("measurements"), dict) else {}
+        ops = result.get("ops") if isinstance(result.get("ops"), dict) else {}
+        ops_measurements = ops.get("measurements") if isinstance(ops.get("measurements"), dict) else {}
         rows.append({"index": index, "status": result.get("status"), "reason": result.get("reason"),
                      "effect": measurements.get("effect"), "noise_floor": measurements.get("noise_floor"),
-                     "sign_test_wins": measurements.get("sign_test_wins")})
+                     "sign_test_wins": measurements.get("sign_test_wins"),
+                     "ops_status": ops.get("status"), "ops_effect": ops_measurements.get("effect")})
     shutil.rmtree(work, ignore_errors=True)
     chosen = 0
     best = _score(rows[0]) if rows else None

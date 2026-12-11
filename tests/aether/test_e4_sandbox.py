@@ -18,7 +18,7 @@ def _trees(tmp_path):
     return tmp_path / "baseline", tmp_path / "candidate"
 
 
-def _fake_run(times, built=(True, True), exit_code=0, seen=None, digests=None):
+def _fake_run(times, built=(True, True), exit_code=0, seen=None, digests=None, ops=None):
     def run(command, cwd, timeout):
         spec = json.loads(command[-1])
         schedule = spec["schedule"]
@@ -30,6 +30,9 @@ def _fake_run(times, built=(True, True), exit_code=0, seen=None, digests=None):
         rows = [[step["arm"], step["pair"], times[step["arm"]], exit_code, "completed",
                  digest.get(step["arm"], "same")] for step in schedule]
         payload = {"built": list(built), "obs": rows if all(built) else []}
+        if ops is not None:
+            payload["ops_obs"] = [[step["arm"], step["pair"], ops[step["arm"]], 0, "completed", "same"]
+                                  for step in schedule]
         return {"ok": True, "stdout": e4_sandbox.MARKER + json.dumps(payload), "exit_code": 0, "seconds": 3.0}
     return run
 
@@ -155,3 +158,42 @@ def test_correctness_digest_covers_evidence_without_run_specific_fields():
     script = e4_sandbox.E4_MEASURE_SCRIPT
     assert "evidence: ev" in script and "k !== 'artifactPath'" in script
     assert "sha256: e.sha256" in script and "observedAt" not in script
+
+
+def test_ev07_deterministic_ops_give_noise_free_e4_even_when_wall_time_is_noisy(tmp_path):
+    baseline, candidate = _trees(tmp_path)
+    times = {"baseline": 100.0, "candidate": 101.0, "control": 100.0}  # wall time: no effect
+    ops = {"baseline": 3777, "candidate": 1900, "control": 3777}  # exact work count: halved
+    result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work",
+                                             _fake_run(times, ops=ops), metric_id="M-04", min_effect=0.05,
+                                             created_at="2026-12-11T00:00:00+00:00")
+    assert result["status"] == "rejected"
+    assert result["ops"]["metric"] == "analyze_binary_ops" and result["ops"]["status"] == "e4_produced"
+    assert result["ops"]["measurements"]["noise_floor"] == 0.0
+    assert result["ops"]["measurements"]["sign_test_wins"] == 7
+    assert {item["class"] for item in result["ops"]["evidence"]} == {"E4"}
+    assert result["evolution_authority"] is False
+
+
+def test_ev07_ops_equal_or_higher_and_missing_ops_give_no_e4(tmp_path):
+    baseline, candidate = _trees(tmp_path)
+    times = {"baseline": 100.0, "candidate": 70.0, "control": 100.0}
+    for candidate_ops in (3777, 5000):
+        ops = {"baseline": 3777, "candidate": candidate_ops, "control": 3777}
+        result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work",
+                                                 _fake_run(times, ops=ops), metric_id="M-05", min_effect=0.05, created_at="t")
+        assert result["ops"]["status"] == "rejected" and result["ops"]["evidence"] == []
+    result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work", _fake_run(times),
+                                             metric_id="M-06", min_effect=0.05, created_at="t")
+    assert result["ops"] == {"status": "unavailable", "reason": "ops_observations_missing"}
+    result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "work", _fake_run(times),
+                                             metric_id="M-03", min_effect=0.05, created_at="t")
+    assert result["ops"] == {"status": "unavailable", "reason": "metric_has_no_ops_count"}
+
+
+def test_ev07_script_counts_only_after_warm_up_and_keeps_the_digest_hash_unwrapped():
+    script = e4_sandbox.E4_MEASURE_SCRIPT
+    assert "c.fs = 0; c.h = 0; c.b = 0;" in script and "realHash('sha256')" in script
+    assert "syncBuiltinESMExports" in script and "ops_obs" in script
+    assert "M-04" in e4_sandbox.measurement_context("M-04") and "deterministically" in e4_sandbox.measurement_context("M-04")
+    assert "deterministically" not in e4_sandbox.measurement_context("M-03")

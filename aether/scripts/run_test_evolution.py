@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from aether.core.experiment import propose_hypothesis
+from aether.core.outcome_predictor import attempt_features
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / "aether" / "state" / "test_evolution_trial.json"
@@ -68,6 +69,7 @@ def main() -> int:
             "workflow_run_id": previous.get("workflow_run_id"),
             "base_sha": previous.get("base_sha"),
             "candidate_sha": previous.get("candidate_sha"),
+            "features": attempt_features(previous),
         })
     base_sha = _sha()
     try:

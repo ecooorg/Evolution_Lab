@@ -94,6 +94,20 @@ def e4_relevant_pairs(pairs):
     return relevant
 
 
+def _shadow_outcome_forecast(prefilter, metric_id, target):
+    """B5 shadow: the attempt-archive predictor's view of the chosen pair; never changes the choice."""
+    if prefilter is None:
+        return None
+    try:
+        from aether.core.outcome_predictor import load_history, shadow_report
+
+        return shadow_report(load_history(), prefilter.get("admitted_pairs") or prefilter.get("pairs") or {},
+                             metric_id, target)
+    except Exception as exc:
+        return {"mode": "shadow", "status": "unavailable", "reason": type(exc).__name__,
+                "evolution_authority": False}
+
+
 def _test_lane_prefilter(settings, eligible_targets, metric_ids):
     """Forecast-admitted (metric, target) pairs for the isolated test lane, or None when inactive.
 
@@ -278,14 +292,19 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
                         "admission_forecast": admission_forecast,
                         "note": "The chosen pair would fail the T2-03 admission gate; no sandbox run was started.",
                     }
+            outcome_forecast = _shadow_outcome_forecast(
+                prefilter, hypothesis.metric_id, hypothesis.target_component
+            )
             from aether.core.evolution import run_evolution
             result = run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)
             if isinstance(result, dict):
                 details = result.get("details")
                 if isinstance(details, dict):
                     details["admission_forecast"] = admission_forecast
+                    details["outcome_forecast"] = outcome_forecast
                 else:
                     result["admission_forecast"] = admission_forecast
+                    result["outcome_forecast"] = outcome_forecast
             return result
 
         return {

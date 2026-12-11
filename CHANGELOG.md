@@ -1,3 +1,12 @@
+## 4.32 — Exact operation-count E4, fitness score, shadow outcome predictor, improved path
+
+- Owner agreed (2026-12-11) to change course: wall-time E4 is bound by a 4-8% noise floor while edits give 1-2%, so the plan now removes noise first (NEXT.md Wave G, EV-07..EV-11).
+- EV-07: `e4_sandbox` also counts file-system calls, hash updates and 64 KiB blocks for one call after warm-up (M-04..M-06), in the same 7 interleaved pairs with the same correctness digest. The exact count has noise floor 0; `min_effect`, the 7/7 sign test and the same-code control are unchanged. Result: `details.e4_shadow.ops`. The B3 pre-screen ranks exact evidence first. Local check on an emulated sandbox: counts 3777/3775/3777, so a cached `readPrefix` was seen as a 2-operation effect and correctly rejected by `min_effect`.
+- B4: `evolution_fitness.candidate_fitness` (score in [0, 1], 0 when behaviour changed). B5: `outcome_predictor` ranks admitted pairs from archived attempt `features` (shadow, `details.outcome_forecast`); `run_test_evolution.py` now archives `features`, older rows have none.
+- EV-10: LeWorldModel (arXiv 2603.19312) reads as a pixel-based control world model, not an LLM replacement; recorded in NEXT.md.
+- New tests: `test_outcome_predictor.py` plus ops cases in `test_e4_sandbox.py` and `test_candidate_prescreen.py`. No test was changed, weakened or removed.
+- Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Not verified: the ops counters inside the real Docker sandbox on GitHub.
+
 ## 4.31 — archive/ files renamed to NAME_arch.EXT and frozen
 
 - Owner instruction (quoted): "Добавь в обоих репо к именам всех файлов в папке archive и вложенных в нее папках суффикс _arch. ... Чтобы не было путаницы из-за файлов с одинаковыми именами. ... В документации необходимо зафиксировать что файлы в архиве не изменяются и не удаляются."
@@ -98,25 +107,8 @@
 - One check was adjusted on purpose: `tests/check-structure.mjs` now skips `archive/` when it verifies Markdown links, because frozen originals keep their old relative links. Everything else it verifies is unchanged.
 - Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
 
-## 4.19 — Documentation optimization for AI readers
-
-- Owner instruction (quoted): "проведи аудит документации и подумай как её можно оптимизировать так чтобы она не разрасталась и чтобы устаревшие документы не вводили в заблуждение разработчиков. ... документы должны быть понятны исключительно искусственному интеллекту ... Прямо сейчас проанализируй и оптимизируй документацию."
-- Audit result: 43 Markdown files, 1.3 MB. Largest: `docs/ROADMAP.md` 244 KB, `docs/AUDIT.md` 183 KB, `CHANGELOG.md` 135 KB. Duplicate status text in ROADMAP, README, NEXT and CHANGELOG; a "previous:" chain in the ROADMAP version row that grew with every release; dead research notes; stale status snapshots.
-- Removed (history stays in git): `docs/research/*` except `skill-investigation.md` (7 files, philosophical and old assessment notes), `docs/AETHER_STATE_ASSESSMENT.md`, `docs/ROADMAP_STATUS_HISTORY.md`; CHANGELOG entries before 4.0; ROADMAP closed-patch working plans for N, O, P, Q (a short closure record with the facts the tests require remains); ROADMAP status paragraphs that restated NEXT.md; long cells of the status table now end in "Details: NEXT.md". `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md` are now short pointers to `NEXT.md` and `AGENTS.md`.
-- Added: `docs/INDEX.md` (one authoritative document per topic, five documentation rules) and `tests/aether/test_docs_budget.py` (size limit per document, every `docs/*.md` registered in the index, CHANGELOG 4.x only, one entry per version of at most 2500 characters). `AGENTS.md` section 1 points to the index.
-- Not changed: no code, workflow, gate, threshold or safety mechanism. No test expectation was weakened; the NEXT.md invariants and the ROADMAP phrases read by tests are intact. `docs/AUDIT.md`, `docs/CAPABILITIES.md`, `docs/ARCHITECTURE.md` and `NEXT.md` were left as they are because capability tests and the package-queue tests read them; condensing them is a separate, riskier step.
-
-## 4.18 — Model availability corrected; 4.17.0 model choice reverted (CG-10)
-
-- Owner statement (quoted): "Для всех ключей которые есть в обоих репозиториях доступны только вот эти модели: MODEL_CASCADE_LIGHT=\"gemini-3.5-flash-lite,gemini-3.1-flash-lite\" MODEL_CASCADE_STRONG=\"gemini-3.5-flash-lite,gemini-3.1-flash-lite\" Исправь и зафиксируй это в документации и коде."
-- Correction of 4.17.0: it introduced `gemini-3.8-flash` and `gemini-4-argon`, which the keys cannot use. The 4.17.0 claim that the Critic lane already ran those models successfully was an unverified inference from the hard-coded workflow value and is withdrawn; the stronger-model change is not possible with the available keys, so CG-10 is closed as not feasible, not as done. `deep_model` is again `gemini-3.5-flash-lite`.
-- Code: `aether_test_evolution.yml` (production) no longer hard-codes `MODEL_CASCADE_LIGHT: gemini-3.8-flash,gemini-4-argon` (a pre-existing value that every attempt before this change would have had to fall through) and uses `vars.MODEL_CASCADE_LIGHT || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite'`; its strong default is the same pair. In the lab, the smoke and positive-test defaults that named `gemini-3.8-flash` use the same pair.
-- Documentation: `aether/AETHER.md` states the available models and no longer suggests `gemini-3.8-flash` or `gemini-3.1-pro`. `NEXT.md`: CG-10 status corrected.
-- Tests: the two 4.17.0 model tests are replaced by `test_only_the_models_available_to_the_owner_keys_are_configured`, which fails if any default in settings or any workflow cascade names another model. Not changed: Critic threshold, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-- Consequence: candidate quality cannot be raised by model choice; remaining levers are prompt/context quality and target selection (EV-02, CG-06, CG-07).
-
 ## Older releases
 
-Releases before 4.18 were removed from this file (before 4.0 in 4.19, 4.1-4.17 in 4.23-4.31; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.20 were removed from this file (before 4.0 in 4.19, 4.1-4.19 in 4.23-4.32; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
