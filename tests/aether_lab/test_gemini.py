@@ -48,7 +48,7 @@ class GeminiCarouselTests(unittest.TestCase):
                 "candidates": [{
                     "content": {
                         "parts": [{
-                            "text": "def unique_sorted(values):\\n    return sorted(set(values))"
+                            "text": "def unique_sorted(values):\n    return sorted(set(values))"
                         }]
                     }
                 }]
@@ -61,7 +61,7 @@ class GeminiCarouselTests(unittest.TestCase):
             )
 
         self.assertEqual(
-            result, "def unique_sorted(values):\\n    return sorted(set(values))\\n"
+            result, "def unique_sorted(values):\n    return sorted(set(values))\n"
         )
         self.assertEqual(
             [
