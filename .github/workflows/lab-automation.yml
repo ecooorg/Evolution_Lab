@@ -25,13 +25,6 @@ jobs:
     timeout-minutes: 15
     env:
       AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
-      GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
-      GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
-      GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
-      GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
-      GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
     steps:
       - name: Check out isolated laboratory
         uses: actions/checkout@v4
@@ -58,6 +51,14 @@ jobs:
         run: python -m unittest discover -s tests/aether_lab -v
 
       - name: Run one bounded Gemini experiment
+        env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+      GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+      GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+      GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+      GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+      GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
         run: python -m aether_lab.run
 
       - name: Upload experiment evidence
