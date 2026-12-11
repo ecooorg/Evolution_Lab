@@ -168,7 +168,7 @@ def test_sandbox_runs_the_repository_format_gate_and_evolution_formats_before_ba
     source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
     assert '"format_check": ["node", "tests/format-check.mjs"]' in source
     assert source.index("_canonicalize_typescript_target(worktree,target)") < source.index(
-        "baseline_validation=_validate_sandbox_tree(baseline_root)")
+        "baseline_validation=_baseline_validation_with_cache(baseline_root,head,test_mode)")
 
 
 def _remote_check_failure(monkeypatch, ref):

@@ -261,7 +261,7 @@ def test_evolution_sandbox_runs_build_and_test_suites_in_one_container():
     assert '["npm", "run", "build"]' in source
     assert '["npm", "test"]' in source
     assert '["python", "-m", "pytest", "-q", "tests/aether", "tests/reverse"]' in source
-    assert "baseline_validation=_validate_sandbox_tree(baseline_root)" in source
+    assert "baseline_validation=_baseline_validation_with_cache(baseline_root,head,test_mode)" in source
     assert "candidate_validation=_validate_sandbox_tree(worktree)" in source
 
 

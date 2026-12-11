@@ -262,6 +262,33 @@ def _operator_generations(target,source_text,verify,room):
     return found
 
 
+def _canonical_text(target,text,temp_root):
+    """EV-09: the text the canonical printer would leave in the worktree, or None when it cannot be computed."""
+    if not isinstance(text,str) or not str(target).endswith(".ts"):
+        return None
+    scratch=Path(temp_root)/"canonical"
+    try:
+        file=scratch/target
+        file.parent.mkdir(parents=True,exist_ok=True)
+        file.write_text(text,encoding="utf-8")
+        _canonicalize_typescript_target(scratch,target)
+        return file.read_text(encoding="utf-8")
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(scratch,ignore_errors=True)
+
+
+def _canonicalize_generations(generations,target,temp_root):
+    """Measure and style-check candidates in the exact form that will land (the later formatting is idempotent)."""
+    for generation in generations:
+        canonical=_canonical_text(target,generation.get("updated") if isinstance(generation,dict) else None,temp_root)
+        if canonical is not None and canonical!=generation["updated"]:
+            generation["updated_unformatted"]=generation["updated"]
+            generation["updated"]=canonical
+    return generations
+
+
 def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root,head,count,base_context=None):
     """Generate alternative edits and keep the one the shadow E4 pre-screen measures best (never raises)."""
     from aether.core.candidate_prescreen import alternative_context, prescreen_candidates
@@ -278,6 +305,7 @@ def _prescreen_alternatives(first,target,hypothesis,source_text,verify,temp_root
             continue
     if len(generations)<2:
         return first,{"mode":"test_lane","chosen":0,"candidates":[],"reason":"no_alternative_generated"}
+    _canonicalize_generations(generations,target,temp_root)
     base=temp_root/"prescreen-base"
     try:
         _archive_head(head,base)
@@ -512,6 +540,62 @@ def _validate_sandbox_tree(workspace):
     }
 
 
+BASELINE_CACHE_MAX_REUSE=2
+BASELINE_CACHE_MAX_AGE_SECONDS=24*3600
+BASELINE_CACHE_STATE=ROOT/"aether"/"state"/"test_evolution_trial.json"
+LAST_BASELINE_CACHE={"updated":False,"entry":None}
+
+
+def _baseline_cache_key(head):
+    """B2/CG-05: digest of everything the baseline sandbox run depends on, except the state files Aether rewrites
+    after every attempt (aether/state, aether/memory), plus the validation script itself."""
+    listing=subprocess.run(["git","ls-tree","-r",head],cwd=ROOT,capture_output=True,text=True,check=True,timeout=60).stdout
+    kept=[line for line in listing.splitlines() if not line.split("\t",1)[-1].startswith(("aether/state/","aether/memory/"))]
+    return hashlib.sha256(("\n".join(kept)+"\n"+_SANDBOX_VALIDATION_SCRIPT).encode("utf-8")).hexdigest()
+
+
+def _baseline_cache_hit(key,entry,now=None):
+    """The cached passing baseline when the key matches, it is fresh and it was reused fewer than MAX_REUSE times."""
+    if not isinstance(entry,dict) or entry.get("key")!=key or entry.get("ok") is not True or not key:
+        return None
+    if int(entry.get("reuse_count",0))>=BASELINE_CACHE_MAX_REUSE:
+        return None
+    try:
+        recorded=datetime.fromisoformat(str(entry.get("recorded_at")))
+    except ValueError:
+        return None
+    age=((now or datetime.now(timezone.utc))-recorded).total_seconds()
+    return entry if 0<=age<=BASELINE_CACHE_MAX_AGE_SECONDS else None
+
+
+def _baseline_validation_with_cache(baseline_root,head,test_mode):
+    """Validate the baseline in the sandbox, reusing an identical earlier pass in the test lane (never in production).
+
+    Candidate validation is never cached. The cache holds only a pass, is reused at most BASELINE_CACHE_MAX_REUSE
+    times and expires after a day, so runner or image drift is re-verified regularly.
+    """
+    LAST_BASELINE_CACHE.update(updated=False,entry=None)
+    if not test_mode:
+        return _validate_sandbox_tree(baseline_root)
+    try:
+        key=_baseline_cache_key(head)
+        previous=json.loads(BASELINE_CACHE_STATE.read_text(encoding="utf-8")).get("baseline_validation_cache")
+    except (OSError,ValueError,subprocess.SubprocessError):
+        key,previous=None,None
+    hit=_baseline_cache_hit(key,previous)
+    if hit:
+        LAST_BASELINE_CACHE.update(updated=True,entry={**hit,"reuse_count":int(hit.get("reuse_count",0))+1})
+        return {"ok":True,"seconds":float(hit["seconds"]),"steps":hit.get("steps",{}),"stdout":"","stderr":"","cached":True}
+    result=_validate_sandbox_tree(baseline_root)
+    entry=None
+    if key and result["ok"]:
+        entry={"key":key,"ok":True,"seconds":result["seconds"],"reuse_count":0,
+               "recorded_at":datetime.now(timezone.utc).isoformat(),
+               "steps":{name:{"ok":True,"seconds":item.get("seconds")} for name,item in result["steps"].items()}}
+    LAST_BASELINE_CACHE.update(updated=True,entry=entry)
+    return result
+
+
 def _only_mutable_state_is_dirty():
     status=subprocess.run(["git","status","--porcelain","--untracked-files=all"],cwd=ROOT,
                           capture_output=True,text=True,check=True).stdout.splitlines()
@@ -718,8 +802,9 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         if (baseline_root/".git").exists():
             raise RuntimeError("Baseline snapshot unexpectedly contains Git metadata")
         phase_started=time.monotonic()
-        baseline_validation=_validate_sandbox_tree(baseline_root)
+        baseline_validation=_baseline_validation_with_cache(baseline_root,head,test_mode)
         phase_timings["baseline_validation_seconds"]=round(time.monotonic()-phase_started,3)
+        phase_timings["baseline_cache_hit"]=1 if baseline_validation.get("cached") else 0
         if not baseline_validation["ok"]:
             failures = {
                 name: result for name, result in baseline_validation["steps"].items()

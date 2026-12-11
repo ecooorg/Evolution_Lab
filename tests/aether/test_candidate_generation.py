@@ -164,7 +164,7 @@ def test_patch_for_other_path_is_not_accepted_from_legacy_diff():
 def test_evolution_checks_applicability_before_baseline_sandbox():
     source = (ROOT / "aether/core/evolution.py").read_text(encoding="utf-8")
     apply_at = source.index("_apply_candidate_patch(worktree, patch, target)")
-    baseline_at = source.index("baseline_validation=_validate_sandbox_tree(baseline_root)")
+    baseline_at = source.index("baseline_validation=_baseline_validation_with_cache(baseline_root,head,test_mode)")
     assert apply_at < baseline_at
     assert "generate_candidate_patch(" in source
     assert "approved: " not in source.split("Generated patch path rejected")[0][-200:]

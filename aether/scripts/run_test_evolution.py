@@ -115,6 +115,12 @@ def main() -> int:
         "result": result,
         "recorded_at": datetime.now(timezone.utc).isoformat(),
     }
+    # B2: an attempt that reached baseline validation refreshes the cache entry; others carry it forward.
+    from aether.core import evolution
+    cache = (evolution.LAST_BASELINE_CACHE["entry"] if evolution.LAST_BASELINE_CACHE["updated"]
+             else previous.get("baseline_validation_cache"))
+    if cache:
+        record["baseline_validation_cache"] = cache
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(record, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: record[key] for key in (

@@ -69,7 +69,7 @@ def test_prescreen_runs_only_in_the_test_lane_before_any_gate():
     call = source.index("generation,prescreen=_prescreen_alternatives(")
     assert "if test_mode and _prescreen_count(" in source[call - 200:call]
     assert call < source.index("decision=validate_changed_paths(paths,settings)")
-    assert call < source.index("baseline_validation=_validate_sandbox_tree(baseline_root)")
+    assert call < source.index("baseline_validation=_baseline_validation_with_cache(baseline_root,head,test_mode)")
 
 
 def test_ev07_exact_ops_evidence_outranks_wall_time_evidence(tmp_path, monkeypatch):
