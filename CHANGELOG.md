@@ -1,3 +1,8 @@
+## 4.35 — Record attempt 83 (exact operation counts observed on GitHub)
+
+- Documentation only. Attempt 83 (`48824236235`, base `502885e`, 4.34.0) was `test_validated`; the exact operation count worked in the real sandbox (7 pairs, noise floor 0, effect 0.0) and the behaviour-changing candidate ranked last. No E4 evidence yet. Details in NEXT.md.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.34 — Pre-screen never prefers a candidate that changed behaviour
 
 - Attempt 82 (`48822586050`, base `55d7878`, 4.33.0, M-04) was `rolled_back` at candidate validation: all three pre-screen candidates removed the file SHA-256 hashing (operation count -99.9%, wall -97%), the E4 correctness digest rejected them, but the pre-screen still chose one by effect and the capability test "Binary result carries a SHA-256 evidence record" failed in the sandbox. Gates and tests worked as designed; main was not touched.
@@ -96,15 +101,8 @@
 - Test change disclosed: `test_experiment_records_the_forecast_without_using_it` became `..._and_only_the_test_lane_prefilter_acts`; it now allows exactly one return, guarded by `if prefilter is not None:`. New tests in `test_experiment.py`, `test_admission_forecast.py`, `test_controlled_measurement.py`.
 - Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Lab: same code as production; the 4.1 entry was removed here (full text in `archive/CHANGELOG_to_4.18_arch.md`).
 
-## 4.22 — ROADMAP and NEXT condensed again
-
-- Owner instruction (quoted): "теперь ужимай ROADMAP и NEXT с правкой связанных тестов."
-- `docs/ROADMAP.md` 88K to 49K: the version index keeps 4.x rows only (older releases are in the archive), Patches A-D and the 0.2 section shrink to a paragraph, backlog and debt rows are clipped to their id, title and status. `NEXT.md` 60K to 36K: Package 6 lines lost their repeated blocker text (the shared blocker is stated once), the per-attempt notes of attempts 1-52 and the 4.7-4.16 attempt sections became a short outcome log; open tasks, owner decisions, test-bound phrases and all task ids are kept. Frozen copies: `archive/docs/ROADMAP_pre_4.22_arch.md` and `archive/NEXT_pre_4.22_arch.md`.
-- Tests: none had to change. Every ROADMAP and NEXT assertion (patch table A-Q, A-D checkbox rule, 0.2/0.3 markers, audit id rows, package headings, phrases and task ids) still passes as written, so no expectation was altered or weakened. Document size limits in `tests/aether/test_docs_budget.py` were lowered to the new sizes.
-- Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
-
 ## Older releases
 
-Releases before 4.22 were removed from this file (before 4.0 in 4.19, 4.1-4.21 in 4.23-4.34; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.23 were removed from this file (before 4.0 in 4.19, 4.1-4.22 in 4.23-4.35; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
