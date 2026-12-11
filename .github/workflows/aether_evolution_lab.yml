@@ -26,11 +26,17 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
         run: |
-          if [ -n "$GEMINI_API_KEY" ]; then
+          if [ -n "${GEMINI_API_KEY}${GEMINI_API_KEY_4}${GEMINI_API_KEY_5}${GEMINI_API_KEY_6}${GEMINI_API_KEY_7}${GEMINI_API_KEY_8}${GEMINI_API_KEY_9}" ]; then
             python -m aether_lab.run
           else
-            echo "GEMINI_API_KEY is not configured; deterministic checks passed, model experiment skipped."
+            echo "No Gemini carousel key is configured; deterministic checks passed, model experiment skipped."
           fi
       - name: Upload experiment evidence
         if: always()
