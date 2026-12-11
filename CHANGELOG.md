@@ -1,3 +1,11 @@
+## 4.12 — Capability suite inside the evolution sandbox
+
+- Owner instruction (quoted): "делай, проверяй, и вноси правки и новые алгоритмы если считаешь это полезным для проекта."
+- Attempt 59 (`48767457755`) was the first full isolated cycle since 54: admission, independent Critic, sandbox baseline and candidate validation passed; the candidate `8e69db9` (one file, `src/benchmark-engine.ts`) was published only to `aether-test-evolution/aa2a1c15…`; remote Aether CI `48767778751`, Structure `48767785156` and Supply chain `48767789246` passed and Capabilities `48767782003` failed; the test ref was deleted and cleanup verified; main untouched. Full cycle 162 s (remote checks 112 s).
+- Cause of the Capabilities failure: the candidate ran benchmark repetitions concurrently and removed the stop-after-failure `break`; capability check "a timeout kills the command, flags the run and stops further repetitions" failed. Reproduced locally: `npm test` passes with the candidate, the capability suite fails 1 of 192. The gate worked as intended.
+- Change (stricter, not looser): the sandbox now also runs `dist-tests/capabilities.check.js` (`capability_check`, after `node_tests` builds it), so such candidates are refused before a remote check is spent. `SANDBOX_VALIDATION_STEPS` now has five steps; a missing or failing step fails validation. The in-container script was run on a stripped tree copy with a `noexec` temp dir and `HOME` under it: all five steps passed in 65 s (capability suite 30.7 s), inside the unchanged 300 s sandbox limit. No limit, threshold, allowlist or `evolution_enabled` changed.
+- Test changes: the sandbox-result fixture in `test_sandbox_build_and_both_test_suites_share_one_container` gains `capability_check`; `test_sandbox_validation_completeness_matches_the_commands_it_runs` also rejects a result without it; new `test_sandbox_runs_the_capability_suite_after_node_tests_build_it`. Not CI-verified at the time of writing.
+
 ## 4.11 — Node 24 action pins (WF-02) and diagnosable T2-03 rejections
 
 - Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."

@@ -798,6 +798,7 @@ def test_sandbox_build_and_both_test_suites_share_one_container(tmp_path, monkey
         "build": {"ok": True, "seconds": 1.0},
         "format_check": {"ok": True, "seconds": 0.5},
         "node_tests": {"ok": True, "seconds": 2.0},
+        "capability_check": {"ok": True, "seconds": 2.5},
         "python_tests": {"ok": True, "seconds": 3.0},
     }
     def fake_run(args, workspace, timeout):
@@ -814,7 +815,7 @@ def test_sandbox_build_and_both_test_suites_share_one_container(tmp_path, monkey
     monkeypatch.setattr(evolution, "_run", fake_run)
     result = evolution._validate_sandbox_tree(tmp_path)
     assert result["ok"] is True
-    assert set(result["steps"]) == {"build", "format_check", "node_tests", "python_tests"}
+    assert set(result["steps"]) == {"build", "format_check", "node_tests", "capability_check", "python_tests"}
     assert result["seconds"] == 6.0
 
 
@@ -839,6 +840,9 @@ def test_sandbox_validation_completeness_matches_the_commands_it_runs(monkeypatc
     monkeypatch.setattr(evolution, "_run", result_for(evolution.SANDBOX_VALIDATION_STEPS))
     assert evolution._validate_sandbox_tree(tmp_path)["ok"] is True
     monkeypatch.setattr(evolution, "_run", result_for(("build", "node_tests", "python_tests")))
+    assert evolution._validate_sandbox_tree(tmp_path)["ok"] is False
+    without_capabilities = tuple(name for name in evolution.SANDBOX_VALIDATION_STEPS if name != "capability_check")
+    monkeypatch.setattr(evolution, "_run", result_for(without_capabilities))
     assert evolution._validate_sandbox_tree(tmp_path)["ok"] is False
     monkeypatch.setattr(evolution, "_run", result_for(evolution.SANDBOX_VALIDATION_STEPS, ok=False))
     assert evolution._validate_sandbox_tree(tmp_path)["ok"] is False
@@ -912,3 +916,16 @@ def test_disposable_ref_cleanup_failure_is_not_reported_as_verified(monkeypatch,
     assert result["branch"] == branch
     assert calls[0] == ["push", "origin", "--delete", branch]
     assert calls[1] == ["ls-remote", "origin", f"refs/heads/{branch}"]
+
+
+def test_sandbox_runs_the_capability_suite_after_node_tests_build_it():
+    """Attempt 59 (48767457755): the candidate passed npm test and pytest in the sandbox and failed only the
+    remote Capabilities check (benchmark timeout must stop further repetitions)."""
+    import aether.core.evolution as evolution
+
+    steps = evolution.SANDBOX_VALIDATION_STEPS
+    assert steps.index("node_tests") < steps.index("capability_check")
+    source = open(evolution.__file__, encoding="utf-8").read()
+    assert '"dist-tests/capabilities.check.js"' in source
+    assert "--test-concurrency=1" in source[source.index("commands = {"):source.index("results = {}")]
+

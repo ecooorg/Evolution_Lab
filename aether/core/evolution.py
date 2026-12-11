@@ -282,7 +282,9 @@ def _update_safety_ledger(ledger_id, status, verdict, pushed_sha=None, close=Fal
 
 
 # Every step the in-container script runs; a result is complete only if all of them reported.
-SANDBOX_VALIDATION_STEPS = ("build", "format_check", "node_tests", "python_tests")
+# capability_check runs the behavioural capability suite (built by node_tests) locally, so a candidate that
+# passes unit tests but breaks documented behaviour is refused before any remote check is spent (attempt 59).
+SANDBOX_VALIDATION_STEPS = ("build", "format_check", "node_tests", "capability_check", "python_tests")
 
 
 def _validate_sandbox_tree(workspace):
@@ -296,6 +298,9 @@ commands = {
     "build": ["npm", "run", "build"],
     "format_check": ["node", "tests/format-check.mjs"],
     "node_tests": ["npm", "test"],
+    "capability_check": [
+        "node", "--test", "--test-concurrency=1", "--test-timeout=200000", "dist-tests/capabilities.check.js"
+    ],
     "python_tests": ["python", "-m", "pytest", "-q", "tests/aether", "tests/reverse"],
 }
 results = {}
