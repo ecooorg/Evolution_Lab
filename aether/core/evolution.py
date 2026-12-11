@@ -446,6 +446,10 @@ for name, argv in commands.items():
             or "AssertionError" in line
             or "ERR_" in line
         ][:5]
+        drift = [line.split()[1] for line in (completed.stdout + chr(10) + completed.stderr).splitlines()
+                 if line.startswith("FORMAT_BASE64 ") and len(line.split()) > 2]
+        if drift:
+            failure_summary = ["format drift: " + ", ".join(drift)[:140]] + failure_summary[:4]
         results[name] = {
             "ok": completed.returncode == 0,
             "exit_code": completed.returncode,

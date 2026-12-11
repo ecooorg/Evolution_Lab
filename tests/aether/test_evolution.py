@@ -974,3 +974,31 @@ def test_sandbox_result_line_survives_the_output_caps_even_when_every_step_fails
             failed = [name for name, item in result["steps"].items() if not item["ok"]]
             assert failed and all("exit_code" in result["steps"][name] for name in failed)
 
+
+
+def test_sandbox_summary_names_the_files_with_format_drift(monkeypatch, tmp_path):
+    """Attempt 89 (48854719616): format_check failed after canonical formatting and the kept tail was cut base64,
+    so the drifting file was unknown; the summary now lists the file names without the payload."""
+    import contextlib
+    import io
+    import subprocess
+
+    import aether.core.evolution as evolution
+
+    def fake_run(argv, **kwargs):
+        if "format-check.mjs" in " ".join(argv):
+            err = ("TypeScript formatting drift in 1 file(s):" + chr(10) + "src/benchmark-engine.ts" + chr(10)
+                   + "FORMAT_BASE64 src/benchmark-engine.ts " + "QUJD" * 200 + chr(10))
+            return subprocess.CompletedProcess(argv, 1, stdout="", stderr=err)
+        return subprocess.CompletedProcess(argv, 0, stdout="ok", stderr="")
+
+    buffer = io.StringIO()
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", fake_run)
+        with contextlib.redirect_stdout(buffer), contextlib.suppress(SystemExit):
+            exec(compile(evolution._SANDBOX_VALIDATION_SCRIPT, "sandbox", "exec"), {"__name__": "__main__"})
+    monkeypatch.setattr(evolution, "_run", lambda args, workspace, timeout: {
+        "ok": False, "seconds": 1.0, "stdout": buffer.getvalue(), "stderr": ""})
+    result = evolution._validate_sandbox_tree(tmp_path)
+    assert result["ok"] is False
+    assert result["steps"]["format_check"]["failure_summary"] == ["format drift: src/benchmark-engine.ts"]
