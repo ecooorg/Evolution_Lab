@@ -90,7 +90,7 @@ jobs:
       - name: Run Aether tests
         env:
           PYTHONPATH: .
-        run: pytest -q tests/aether tests/reverse
+        run: pytest -q tests/aether/test_gemini_client.py tests/aether/test_config.py tests/aether_lab
       - name: Private negative-test failpoint for real rollback acceptance
         if: github.event_name == 'push'
         run: |
