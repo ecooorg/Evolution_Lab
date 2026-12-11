@@ -72,6 +72,10 @@ class GeminiCarouselTests(unittest.TestCase):
         )
         self.assertTrue(all("key=" not in request.full_url for request in requests))
         self.assertTrue(all("models/gemini-3.5-flash-lite:generateContent" in request.full_url for request in requests))
+        prompt_payload = json.loads(requests[0].data.decode("utf-8"))
+        prompt_text = prompt_payload["contents"][0]["parts"][0]["text"]
+        self.assertIn("strict AST allowlist", prompt_text)
+        self.assertIn("Allowed identifiers are exactly", prompt_text)
 
     def test_failure_report_never_contains_key_material(self):
         os.environ["GEMINI_API_KEY"] = "secret-primary"
