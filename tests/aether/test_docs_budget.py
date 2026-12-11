@@ -1,0 +1,75 @@
+"""Documentation budget: stops documents from growing without bound and from going stale.
+
+The limits sit just above the current sizes. To add text to a document that is at its limit, first remove
+or condense older text in the same document (git history is the archive), then raise nothing.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LIMITS = {
+    "AGENTS.md": 46000,
+    "NEXT.md": 88000,
+    "README.md": 18000,
+    "CHANGELOG.md": 32000,
+    "aether/AETHER.md": 21000,
+    "docs/AETHER_ARCHITECTURE.md": 9000,
+    "docs/AETHER_CHAT_GUIDE.md": 2000,
+    "docs/AETHER_EVOLUTION.md": 20000,
+    "docs/AETHER_GROUNDING_DECISIONS.md": 11000,
+    "docs/AETHER_GROUNDING_ROADMAP.md": 55000,
+    "docs/AETHER_GROUNDING_SPEC.md": 60000,
+    "docs/AETHER_MOTIVATION.md": 18000,
+    "docs/AETHER_OPERATIONS.md": 5000,
+    "docs/AETHER_TRACE_DECISIONS.md": 12000,
+    "docs/AETHER_TRACE_ROADMAP.md": 47000,
+    "docs/AETHER_TRACE_SCORECARD.md": 3000,
+    "docs/AETHER_TRACE_SPEC.md": 51000,
+    "docs/AETHER_UI.md": 3000,
+    "docs/ARCHITECTURE.md": 71000,
+    "docs/AUDIT.md": 190000,
+    "docs/BENCHMARKS.md": 5000,
+    "docs/CAPABILITIES.md": 77000,
+    "docs/EXECUTION_STATE.md": 4000,
+    "docs/GITHUB.md": 10000,
+    "docs/INDEX.md": 3000,
+    "docs/ITERATION_READINESS.md": 1000,
+    "docs/MCP.md": 25000,
+    "docs/PRODUCT_AND_ITERATION_PLAN.md": 1000,
+    "docs/ROADMAP.md": 178000,
+    "docs/SECURITY.md": 12000,
+    "docs/TRACE.md": 15000,
+}
+MAX_CHANGELOG_ENTRY = 2500
+
+
+def test_every_document_fits_its_size_limit():
+    for relative, limit in LIMITS.items():
+        path = ROOT / relative
+        if path.exists():
+            assert path.stat().st_size <= limit, f"{relative} is {path.stat().st_size} bytes, limit {limit}"
+
+
+def test_every_docs_file_is_registered_in_the_index_and_has_a_limit():
+    index = (ROOT / "docs/INDEX.md").read_text(encoding="utf-8")
+    for path in sorted((ROOT / "docs").glob("*.md")):
+        relative = f"docs/{path.name}"
+        assert relative in index or path.name == "INDEX.md", f"{relative} is not listed in docs/INDEX.md"
+        assert relative in LIMITS or path.name == "INDEX.md", f"{relative} has no size limit in test_docs_budget.py"
+    nested = {p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").rglob("*.md") if p.parent != ROOT / "docs"}
+    assert nested <= {"docs/research/skill-investigation.md"}, nested
+
+
+def test_changelog_has_one_short_entry_per_version_and_only_4x():
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entries = re.split(r"(?m)^## ", text)[1:]
+    versions = []
+    for entry in entries:
+        title = entry.split("\n", 1)[0]
+        if title.startswith("Older releases"):
+            continue
+        match = re.match(r"(4\.\d+)\b", title)
+        assert match, f"CHANGELOG entry is not a 4.x release: {title}"
+        versions.append(match.group(1))
+        assert len(entry) <= MAX_CHANGELOG_ENTRY, f"CHANGELOG entry {title!r} is {len(entry)} characters"
+    assert len(versions) == len(set(versions)), "duplicate CHANGELOG version"

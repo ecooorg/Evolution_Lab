@@ -1,0 +1,36 @@
+# Documentation map
+
+Read this first. It names the one authoritative document per topic, so nothing is read twice or trusted when stale. Written for AI assistants; there are no human maintainers of the code.
+
+## Rules (enforced by `tests/aether/test_docs_budget.py`)
+
+1. Every `docs/*.md` file is listed below. A new document needs a row here and a size limit in the test. Prefer editing an existing one.
+2. One topic, one document. Status lives only in `docs/ROADMAP.md` (*Status at a glance*) and `NEXT.md`. Other documents link there and never restate status.
+3. Per-release changes go in `CHANGELOG.md`: one entry per version, at most 2500 characters, 4.x only. Older text is in git history. Run ids and evidence belong in `NEXT.md` or in the bot state, not copied into several files.
+4. A document that is finished or superseded is deleted, not kept with a "historical" banner. Git history is the archive.
+5. Do not paste logs, run output or long evidence into documents; give the run id and the SHA.
+
+## Map
+
+| Need | Read | Kind |
+|---|---|---|
+| Rules for assistants | `AGENTS.md` | rules |
+| What to do next, task ids, evidence | `NEXT.md` | queue (append-only) |
+| Current status, patch history A–Q, debts | `docs/ROADMAP.md` | status + history |
+| What changed in each version | `CHANGELOG.md` | ledger |
+| Project overview | `README.md` | overview |
+| Reverse design, implemented vs planned | `docs/ARCHITECTURE.md`, `docs/CAPABILITIES.md`, `docs/MCP.md` (generated from runtime tools) | reference |
+| Reverse security and benchmarks | `docs/SECURITY.md`, `docs/BENCHMARKS.md`, `docs/TRACE.md` | reference |
+| Audit findings (newest first) | `docs/AUDIT.md` | ledger |
+| GitHub delivery, CI and verification | `docs/GITHUB.md` | reference |
+| Aether architecture, operations, chat | `docs/AETHER_ARCHITECTURE.md`, `docs/AETHER_OPERATIONS.md`, `docs/AETHER_CHAT_GUIDE.md`, `docs/AETHER_UI.md`, `aether/AETHER.md`, `aether-api/README.md` | reference |
+| Aether evolution pipeline and gates | `docs/AETHER_EVOLUTION.md` | reference |
+| Aether motivation and goals | `docs/AETHER_MOTIVATION.md` | specification |
+| GROUND stage | `docs/AETHER_GROUNDING_SPEC.md`, `docs/AETHER_GROUNDING_ROADMAP.md`, `docs/AETHER_GROUNDING_DECISIONS.md` | specification, plan, decisions |
+| TRACE stage | `docs/AETHER_TRACE_SPEC.md`, `docs/AETHER_TRACE_ROADMAP.md`, `docs/AETHER_TRACE_DECISIONS.md`, `docs/AETHER_TRACE_SCORECARD.md` | specification, plan, decisions, baseline |
+| Iteration rule | `docs/ITERATION_READINESS.md`, `docs/PRODUCT_AND_ITERATION_PLAN.md` | pointers to `AGENTS.md` and `NEXT.md` |
+| Session checkpoint | `docs/EXECUTION_STATE.md` | checkpoint (see `AGENTS.md` 14.8; may be stale) |
+| Investigation skill text | `docs/research/skill-investigation.md` | skill |
+| Documentation map | `docs/INDEX.md` | this file |
+
+Last reviewed against product version **4.18.0**.

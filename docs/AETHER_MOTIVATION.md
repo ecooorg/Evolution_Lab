@@ -41,7 +41,7 @@ Adopt ideas, algorithmic principles and evaluation criteria; do not add the nine
 | `venturaEffect/the_consciousness_ai` | Competition for limited global attention | Preserve and improve existing Codelets/Global Workspace; do not port a new GWT architecture |
 | CTM-AI | Multiple specialized processes competing for a global workspace | Use as a theoretical lens; do not multiply cognitive subsystems without demonstrated need |
 
-Links and initial notes are in the [non-normative research archive](research/consciousness.md). These repositories are research sources, not dependencies, verified components or endorsements of their quality/safety. Any code reuse requires a separate review of licensing, freshness, supply chain, compatibility and necessity.
+The earlier research notes were removed in 4.19 (see git history). External repositories are research sources, not dependencies, verified components or endorsements of their quality/safety. Any code reuse requires a separate review of licensing, freshness, supply chain, compatibility and necessity.
 
 ## 3. Motivation model
 
