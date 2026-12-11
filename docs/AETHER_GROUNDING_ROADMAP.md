@@ -108,7 +108,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 **Objective.** Eliminate assumptions: exact CLI signatures, output schemas, sandbox capabilities, and runner constraints; align process rules and repository tooling with direct assistant delivery and nested directories. Aether and Reverse runtime behavior remains unchanged.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 4. G1 — Measurement Bridge and Ledger (2.1.0)
 
@@ -124,7 +124,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 5. G2 — Structural Indexer and Graph v2 (2.1.1)
 
@@ -140,7 +140,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 6. G3 — Evidence and Contradiction Engine (2.1.2)
 
@@ -154,7 +154,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 7. G4 — Performance and Correctness Measurement (2.2.0)
 
@@ -171,7 +171,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 8. G5 — Scheduler, Real Codelets, and Drives (2.2.1)
 
@@ -185,7 +185,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 9. G6 — Critic v2 and Owner Interface (2.3.0)
 
@@ -198,7 +198,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 10. G7 — Stabilization and Stage Acceptance (2.3.x)
 
@@ -208,7 +208,7 @@ G3 and G4 may run in parallel after G2 if assistant/session capacity allows; seq
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 11. Milestones and Per-Phase Metrics
 
@@ -218,7 +218,7 @@ Expected KPI trajectory (targets, not guarantees):
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 12. Stage Acceptance Criteria and Stop Conditions
 
@@ -229,7 +229,7 @@ Expected KPI trajectory (targets, not guarantees):
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 13. Verification-Iteration Closure Plan
 
@@ -237,7 +237,7 @@ The next iteration is selected from `next_iterations` in the launch-gate report.
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## 18. Package 1 Integrity and Recovery Follow-Up (2026-12-10; product 3.1.28)
 
@@ -247,13 +247,13 @@ The next iteration is selected from `next_iterations` in the launch-gate report.
 - Added a G7 corrupt-database negative regression. Snapshot telemetry must fail closed and leave the corrupted database bytes unchanged.
 - Iteration manifests now require Ed25519 verification against the pinned Actions public-key variable. The signing payload binds gate, scenario, iteration/run IDs, source SHA, …
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## Package 1 — Current Security and Deployment Parity (2026-12-10)
 
 The current Aether security posture has two distinct trust boundaries: (1) static Owner Console assets are public and contain only non-secret runtime routing configuration; (2) chat messages and owner mutations are private Worker API data and require an authenticated owner session. Missing API configuration fails closed, and the UI has no GitHub Issues fallback. The Worker webhook uses fail-closed secret validation, constant-time comparison, bounded JSON parsing and duplicate-reply protection. Successful deployment runs `48511531099` (Worker) and `48511531273` (Pages) on SHA `42ffbdbf7ba4bf399060b7907dc48a78306638a3` establish deployment only; the owner subsequently confirmed OAuth, private send/reply, history/scroll and no-public-Issue behavior as PASS.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_ROADMAP_arch.md`.)
 
 ## Package 1 Transport and Signature Integration Checkpoint — 2026-12-10
 

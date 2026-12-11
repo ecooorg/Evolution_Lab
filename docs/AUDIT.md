@@ -1,6 +1,6 @@
 # Audit
 
-Working summary. The full original (106 audit sections, newest first) is in [archive/docs/AUDIT.md](../archive/docs/AUDIT.md); read it only when a task needs the exact wording of an old audit. Audit rules of `AGENTS.md` apply: a new audit goes at the top of this file, findings close with `Status: closed in <version>, <patch or phase>`, and every finding id is tracked in the roadmap backlog.
+Working summary. The full original (106 audit sections, newest first) is in [archive/docs/AUDIT_arch.md](../archive/docs/AUDIT_arch.md); read it only when a task needs the exact wording of an old audit. Audit rules of `AGENTS.md` apply: a new audit goes at the top of this file, findings close with `Status: closed in <version>, <patch or phase>`, and every finding id is tracked in the roadmap backlog.
 
 ## 4.0 owner-directed evolution budget extension — 2026-12-11
 

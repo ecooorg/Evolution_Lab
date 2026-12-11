@@ -23,13 +23,13 @@ GROUND provides Aether with real measurements: an observation ledger, an evidenc
 2. **Safe Self-Modification.** Enabling autonomous evolution (currently `evolution_enabled: false`) and gradually expanding it under measurable launch gates, probation periods, pace limits, and automatic autonomy downgrades upon incidents.
 3. **Retrodiction of Own History.** Aether learns to explain how its current state came to be (a regression, a graph edge, a decision) and explicitly report what cannot be reconstructed.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 2. TRACE ↔ Project Mapping
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 3. Provenance Labels and Their Mapping to GROUND Evidence Classes
 
@@ -39,7 +39,7 @@ In GROUND documents, "E0–E4" denotes **evidence strength classes** (E0 — LLM
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 4. Uncertainty Model
 
@@ -53,7 +53,7 @@ For attribution tasks (§6), `PSI` is the maximum total variation distance betwe
 
 **Stakes Classes and Thresholds** (initial values, subject to recalibration in T4):
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 5. Self-Modification Safety and Evolution Launch
 
@@ -166,13 +166,13 @@ GROUND ledger (observations, baselines, evidence), `evolution_ledger`, commit hi
 
 Hypothesis space: commits in the interval `(last_good, first_bad]` plus the null hypothesis `h₀` ("no regression occurred; observed shift is noise").
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 7. Record or Reconstruct; Trace Depth
 
 GROUND §5.4 retains raw observations for 90 days. TRACE replaces this fixed constant with a measured knee point. Experiment: across retention levels `R ∈ {100%, 50%, 25%, 10%, 5%}` (fraction of raw rows and summary granularity), edge confidences and attributions are reconstructed; distortions `d₁ = mean|c_full − c_rec|` and `d₂ = KL(posterior_full ‖ posterior_rec)` are measured. A knee exists if segmented regression with a single breakpoint improves BIC by ≥ 10 over linear and smooth convex models, with the breakpoint located in `R ∈ [5%, 60%]`. Retention policy is set to this knee plus a safety margin; records referenced by active evidence are never deleted (retaining digest and summary).
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 8. Anti-Resonant Audit and Inference Stability
 
@@ -180,13 +180,13 @@ Every audit report states coverage: fraction of strata and regions inspected com
 
 Three methods are compared under an identical node-visit budget: resonant, random, and anti-resonant. Recall, false positive rate, and stratum coverage are measured (hypothesis H-T5).
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 9. "World" Mode: Retrodiction for Legacy Software Analysis (Reverse)
 
 Optional (D-4). Reverse analyzes legacy binaries and heuristically estimates platform or toolchain generation; this is a degenerate inverse problem where distinct build histories yield identical binaries.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 10. Data and Interfaces
 
@@ -204,7 +204,7 @@ CREATE TABLE IF NOT EXISTS evolution_ledger(
   -- proposed|shadow_validated|applied|probation|accepted|rolled_back|rejected
   pushed_sha TEXT, probation_until TEXT, verdict_json TEXT, created_at TEXT, closed_at TEXT);
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 11. Requirements
 
@@ -249,7 +249,7 @@ Hypothesis H-T7 is tested **exclusively** in toy worlds: running unanchored evol
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 13. Security and Privacy
 
@@ -265,13 +265,13 @@ Hypothesis H-T7 is tested **exclusively** in toy worlds: running unanchored evol
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 15. Owner Decisions and Open Questions
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_SPEC_arch.md`.)
 
 ## 16. Stage Definition of Done
 

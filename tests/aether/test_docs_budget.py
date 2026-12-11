@@ -76,7 +76,19 @@ def test_changelog_has_one_short_entry_per_version_and_only_4x():
 
 
 def test_archive_is_documented_and_condensed_documents_point_to_their_originals():
-    assert (ROOT / "archive/README.md").exists()
+    assert (ROOT / "archive/README_arch.md").exists()
     for relative in ("docs/AUDIT.md", "docs/CAPABILITIES.md", "docs/ARCHITECTURE.md"):
-        assert f"archive/{relative}" in (ROOT / relative).read_text(encoding="utf-8"), relative
-        assert (ROOT / "archive" / relative).exists(), relative
+        original = "archive/" + relative.replace(".md", "_arch.md")
+        assert original in (ROOT / relative).read_text(encoding="utf-8"), relative
+        assert (ROOT / original).exists(), relative
+
+
+def test_every_archive_file_carries_the_arch_suffix_and_the_freeze_rule_is_documented():
+    """The archive is frozen: files keep unique names (NAME_arch.EXT) and are never edited or deleted."""
+    files = [p for p in (ROOT / "archive").rglob("*") if p.is_file()]
+    assert files
+    for path in files:
+        assert path.stem.endswith("_arch"), f"{path.relative_to(ROOT)} lacks the _arch suffix"
+    for relative in ("AGENTS.md", "docs/INDEX.md"):
+        text = (ROOT / relative).read_text(encoding="utf-8")
+        assert "never edited or deleted" in text and "_arch" in text, relative

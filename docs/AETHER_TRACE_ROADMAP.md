@@ -145,7 +145,7 @@ Any incident (`I1…I5`) lowers the level by one step and freezes promotion for 
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 5. T1 — Provenance and Prior Family (2.4.0)
 
@@ -157,7 +157,7 @@ Any incident (`I1…I5`) lowers the level by one step and freezes promotion for 
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 6. T2 — Evolution Safety Envelope (2.5.0)
 
@@ -206,7 +206,7 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 8. T4 — Retrodiction of the System's Own History (2.7.0, After Launch)
 
@@ -218,7 +218,7 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 9. T5 — Record or Reconstruct; Trace Depth (2.8.0)
 
@@ -226,7 +226,7 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 10. T6 — Antiresonance Audit and Robustness (2.9.0)
 
@@ -234,7 +234,7 @@ The registry is descriptive and fail-closed: all scenarios remain `not_started`,
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 11. T7 — “World” Mode for Legacy Analysis (2.10.0, Optional, Decision D-4)
 
@@ -244,7 +244,7 @@ Start only after an owner decision and the results of T4–T6. Reverse code is n
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 12. T8 — Autonomy Expansion and Stabilization (2.11.0)
 
@@ -252,13 +252,13 @@ Start only after an owner decision and the results of T4–T6. Reverse code is n
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 13. Milestones and Expected Metric Trajectory
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_TRACE_ROADMAP_arch.md`.)
 
 ## 14. Closure Plan by Verification Iterations
 

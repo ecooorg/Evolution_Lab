@@ -291,11 +291,11 @@ New tasks discovered during execution are appended below with a stable ID, packa
 - [ ] P1.5 — Finish the line-by-line stale-claim audit and documentation acceptance checks; reconcile every version/status carrier against the final exact SHA.
 - [ ] P1.6/G3/G5/G7 — Produce distinct registered scenario and independent Critic runs, sign complete exact-SHA manifests, and verify signatures. Do not count aggregate accelerated checks as scenario iterations.
 
-- [ ] T0-07 — attempts 8–11 diagnostics (image without pytest, missing M-03 baseline, `__pycache__` at the worktree guard) were fixed in 3.1.37–3.1.40; full text in `archive/NEXT_pre_4.22.md`. Superseded by A5 (done, attempt 71).
+- [ ] T0-07 — attempts 8–11 diagnostics (image without pytest, missing M-03 baseline, `__pycache__` at the worktree guard) were fixed in 3.1.37–3.1.40; full text in `archive/NEXT_pre_4.22_arch.md`. Superseded by A5 (done, attempt 71).
 
 ### Candidate-generation hardening (CG-01…CG-10)
 
-Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05…CG-08 as B2–B5, CG-09 as B1, CG-10 not feasible, CG-12 as B6, CG-13 added in 4.25). Original list: `archive/NEXT_pre_4.22.md`.
+Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05…CG-08 as B2–B5, CG-09 as B1, CG-10 not feasible, CG-12 as B6, CG-13 added in 4.25). Original list: `archive/NEXT_pre_4.22_arch.md`.
 
 ### NEXT.md rewrite and two-stage T2-03 gate — 2026-12-11 (4.6.0)
 
@@ -308,16 +308,16 @@ Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05�
 
 ### Condensed history (4.22)
 
-Attempts 1–52 (the bounded 7/14/21-attempt tranches, Gemini key carousel wiring, formatting and sandbox diagnostics, and the T2-03 reachability reproduction) are summarized by `archive/NEXT_pre_4.22.md`. Outcome carried forward: no candidate has passed all gates; the 147 ceiling and the two-stage T2-03 gate (4.6.0) govern further attempts.
+Attempts 1–52 (the bounded 7/14/21-attempt tranches, Gemini key carousel wiring, formatting and sandbox diagnostics, and the T2-03 reachability reproduction) are summarized by `archive/NEXT_pre_4.22_arch.md`. Outcome carried forward: no candidate has passed all gates; the 147 ceiling and the two-stage T2-03 gate (4.6.0) govern further attempts.
 
 ## Attempt log 54–64 (4.7–4.16; condensed in 4.22)
 
-Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/state/test_evolution_trial.json`. Outcomes:
+Per-attempt notes are in `archive/NEXT_pre_4.22_arch.md`; live counts are in `aether/state/test_evolution_trial.json`. Outcomes:
 - 54/55: shared `aether-cognitive-lock` cancelled measurement runs (WF-01); fixed by the `route` job and a job-level lock (4.8–4.9).
 - 56: green baseline refused because `format_check` was missing from the completeness set (4.9). 57: a test wrote an executable into noexec `/tmp` (4.10). 60: result line exceeded the sandbox output cap (4.13). 61: capability fixtures exceeded `ulimit -n 1024` (4.14).
 - 58, 62, 64: legitimate T2-03 admission rejections. 59: first full isolated cycle; candidate regressed Capabilities on the remote check (4.12 added the capability suite to the sandbox). 63: candidate failed the sandbox `capability_check`.
 - Shadow algorithms added: CG-09 E4 producer (4.10), EV-01/02 admission forecast (4.15; matched the gate 2 of 2). 4.21: the evidence commit keeps `memory.db` only every 10th attempt; verified on the first later attempt (state-only commit).
-- 4.22.0: ROADMAP and NEXT condensed; old text in `archive/docs/ROADMAP_pre_4.22.md` and `archive/NEXT_pre_4.22.md`. The 4.21 evidence-commit rule was observed working: the first later attempt committed only `test_evolution_trial.json`.
+- 4.22.0: ROADMAP and NEXT condensed; old text in `archive/docs/ROADMAP_pre_4.22_arch.md` and `archive/NEXT_pre_4.22_arch.md`. The 4.21 evidence-commit rule was observed working: the first later attempt committed only `test_evolution_trial.json`.
 
 ## Evolution lane 4.23–4.27 (EV-02…EV-04, CG-13, B1)
 

@@ -30,12 +30,12 @@ AETHER development progress is reported as remaining tasks and evidence-based ve
 
 ## Status at a glance
 
-State as of **4.30.0** (2026-12-11). Product patches A–P are complete; Q is partial. GROUND G0–G2 are done; G3–G7 are in progress and their acceptance gates are open. TRACE T0–T2 are in progress; T3–T8 are not started. Autonomous source evolution is disabled (`evolution_enabled=false`) and G5 is shadow. T2-04+ residual safety work is decomposed into nine read-only scenarios; this is a scenario decomposition, not probation acceptance. Controlled test evolution runs up to 147 attempts; live usage is in `aether/state/test_evolution_trial.json`. Per-task status, evidence run ids and open work are in [NEXT.md](../NEXT.md); per-release changes are in [CHANGELOG.md](../CHANGELOG.md).
+State as of **4.31.0** (2026-12-11). Product patches A–P are complete; Q is partial. GROUND G0–G2 are done; G3–G7 are in progress and their acceptance gates are open. TRACE T0–T2 are in progress; T3–T8 are not started. Autonomous source evolution is disabled (`evolution_enabled=false`) and G5 is shadow. T2-04+ residual safety work is decomposed into nine read-only scenarios; this is a scenario decomposition, not probation acceptance. Controlled test evolution runs up to 147 attempts; live usage is in `aether/state/test_evolution_trial.json`. Per-task status, evidence run ids and open work are in [NEXT.md](../NEXT.md); per-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 
 | Area | Status | Next evidence / gate |
 |---|---|---|
-| What is the product version? | **4.30.0** | CI run ids for each release are in CHANGELOG.md and NEXT.md; a version is verified only when named exact-SHA runs are recorded there |
+| What is the product version? | **4.31.0** | CI run ids for each release are in CHANGELOG.md and NEXT.md; a version is verified only when named exact-SHA runs are recorded there |
 | Product | A–P done; Q partial | Continue only approved Q residuals and maintenance |
 | GROUND G2–G4 | In progress | G3 accelerated 7/7 shadow checks passed (latest run 48490179256); seven signed scenario iterations remain. pinned-runner G4 run 48518198484 passed all eight metric calibrations and same-code controls at unchanged `max_cv=0.10`. Details: NEXT.md. |
 | G5-06/07 | Implementation delivered; iteration acceptance open | Exact-SHA sleep acceptance 48490837769 completed G5 evidence and read-only comparisons; owner reference remains null, eight independent shadow scenario iterations still gate activation; mode stays shadow |
@@ -135,11 +135,11 @@ Every patch must deliver all of the following for its target family, with honest
 
 ### Patch M working checklist
 
-Patch M (Windows compatibility through 2010) is done and closed at 1.2.0. The step-by-step checklist is in `archive/docs/ROADMAP.md`; open follow-ups are tracked in the debt register and NEXT.md.
+Patch M (Windows compatibility through 2010) is done and closed at 1.2.0. The step-by-step checklist is in `archive/docs/ROADMAP_arch.md`; open follow-ups are tracked in the debt register and NEXT.md.
 
 ### Detailed plans for patches N, O, P and Q
 
-The plans are closed; see the closure record below and `archive/docs/ROADMAP.md`.
+The plans are closed; see the closure record below and `archive/docs/ROADMAP_arch.md`.
 
 ### Closed patch records (N, O, P, Q and their maintenance releases)
 
@@ -184,85 +184,85 @@ Historical records of the 1.0 foundation. These patches are done; do not re-open
 
 Goal: make the existing 0.1.0 trustworthy before building on it. Every ⚠️ drift found by the capability suite is fixed, and the suite now asserts the corrected behavior.
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### Patch B — Process intelligence and safety (0.2) — done (closure verified in 0.2.0-beta.8)
 
 **Implementation status: done and verified on Linux, macOS and Windows (A–D closure run of 0.2.0-beta.8).**
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### Patch C — Measurement engine and baselines (0.2) — done (core in 0.2.0-beta.6; Windows and quality residual gates closed in 0.2.0-beta.8)
 
 **Done in 0.2.0-beta.3:** command-execution gate, allowlisted child environment and tool annotations (F-01); statistics, warm-up runs, failed-run exclusion and the `improved`/`regressed`/`no_significant_change`/`insufficient_evidence` verdict (F-04, most of R-13); environment fingerprint, comparability warning and `get_environment_fingerprint`; `noUnusedParameters`, `.gitattributes`, Node 22+ (F-14, R-16).
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### Patch D — Evidence engine, research sessions and MCP surface (0.2) — done (core in 0.2.0-beta.6; A–D closure verified in 0.2.0-beta.8)
 
 Closes **Advanced Evidence Engine**, the remaining MCP tools of 0.2 and the **0.2 acceptance criteria**.
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### A–D closure evidence (CI run of 2026-11-10)
 
 Source: the A–D closure workflow (run 42775483864, commit `996cbf4`, 0.2.0-beta.8) and its real-cgroup job; Structure and Capabilities workflows green on the same tree. Linux and macOS cells: 110 ✅, 9 🚧, 0 ⚠️, 0 ❌. Windows cells: 109 ✅, 10 🚧, 0 ⚠️, 0 ❌. Real-cgroup job: ✅. Anything not listed as ✅ here is not claimed.
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### Patch E — Static analysis core (0.3) — done, released as 0.3.0-beta.1
 
 Closes the first half of the 0.3 section: structural binary analysis and dependency analysis.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch F — Provider framework, Ghidra and Rizin (0.3) — done, released as 0.3.0-beta.2
 
 Closes the second half of the 0.3 section and the **Plugin loading and provider lifecycle** item.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch G — Dynamic analysis: Frida and GDB (0.4) — done, released as 0.4.0-beta.1
 
 Closes the dynamic-analysis part of the 0.4 section.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch H — Native profilers and hotspots (0.4) — done, released as 0.4.0-beta.1
 
 Closes **Function hotspots via real external profilers** and the **Disk/network I/O providers** items.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch I — Validation, integrity and reports (0.4) — done, released as 0.4.0
 
 Closes the validation, integrity and reporting part of the 0.4 section.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch J — Controlled optimization loop (1.0) — done in 0.5.0-beta.2
 
 Closes the research cycle (investigation, diagnosis, hypotheses, experiment, verification, decision, report) described in [ARCHITECTURE.md](ARCHITECTURE.md). The orchestration stays with the AI agent; Reverse provides the deterministic steps and enforces the safety rules.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch K — Runtime analyzers and on-demand extensions (1.0) — done in 1.0.0-beta.1
 
 Closes the remaining **Later** items.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### Patch L — Agent integration and distribution (1.x) — core in 1.0.0, hygiene in 1.0.1
 
 Closes audit tasks R-08 and R-18 (core) and quality debts R-03 / F-16 / R-05 (partial).
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ### After 1.0.1 — planned order
 
 1. Optional knip/jscpd and R-19 platform helpers when they block real work.
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 
 ## Coverage of the roadmap
 
@@ -481,6 +481,7 @@ One line per release, oldest first. Details are in the patch records above and t
 | 4.4.0 | Mark production-workflow-text tests as not applicable in the isolated lab …|
 | 4.5.0 | Record the T2-03 finding: the S3 PSI limit is unreachable with E0–E3 evidence (documentation …|
 | 4.6.0 | Two-stage T2-03 gate (admission PSI 0.30, publication PSI 0.15 with E4), per-attempt phase …|
+| 4.31.0 | archive/ files renamed to NAME_arch and frozen | Exact-SHA Actions verification pending |
 | 4.30.0 | EV-06: baseline CPU profile in prompts; E4 digest covers evidence | Exact-SHA Actions verification pending |
 | 4.29.0 | B3/CG-06: candidate pre-screen by E4 in the test lane | Exact-SHA Actions verification pending |
 | 4.28.0 | EV-05: in-process timing for M-04…M-06 E4 measurement | Exact-SHA Actions verification pending |
@@ -506,7 +507,7 @@ One line per release, oldest first. Details are in the patch records above and t
 | 4.8.0 | Chain controlled test evolution after Aether sleep in production (WF-01); keep phase timings on …|
 | 4.7.0 | Ledger-status mapping, canonical TypeScript formatting plus sandbox format gate, test-ref …|
 
-Releases 0.1.0 to 3.1.71: see `archive/CHANGELOG_to_4.18.md` and `archive/docs/ROADMAP_pre_4.22.md`.
+Releases 0.1.0 to 3.1.71: see `archive/CHANGELOG_to_4.18_arch.md` and `archive/docs/ROADMAP_pre_4.22_arch.md`.
 
 ### 0.2 — Deep Process & Performance Intelligence
 
@@ -525,7 +526,7 @@ Priorities: Process Manager, Performance Profiler, Evidence Engine and Benchmark
 - [x] Sampling at a configured frequency: interval CPU, RSS/VMS, peak RAM and memory change, CPU time, read/write I/O, thread count where exposed
 - …
 
-(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22.md`.)
+(Condensed in 4.22; full section: `archive/docs/ROADMAP_pre_4.22_arch.md`.)
 
 ### 0.3 — static analysis and providers
 
@@ -537,7 +538,7 @@ Priorities: Process Manager, Performance Profiler, Evidence Engine and Benchmark
 - [x] Real, opt-in Ghidra and Rizin adapters with integration tests (Ghidra as the main deep-analysis engine, Rizin as the alternative) (Patch F)
 
 
-(Per-release maintenance sections 1.2.0 to 3.1.x were removed from this file; originals in `archive/docs/ROADMAP.md`.)
+(Per-release maintenance sections 1.2.0 to 3.1.x were removed from this file; originals in `archive/docs/ROADMAP_arch.md`.)
 
 ## Core development order and completion criteria
 
@@ -565,5 +566,5 @@ Trials cover at least two scenarios: detecting a real performance problem, and v
 
 Authoritative narrative: **Audit 27**. Summary:
 
-(Full text: archive/docs/ROADMAP.md.)
+(Full text: archive/docs/ROADMAP_arch.md.)
 

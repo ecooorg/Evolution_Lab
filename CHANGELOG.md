@@ -1,3 +1,12 @@
+## 4.31 — archive/ files renamed to NAME_arch.EXT and frozen
+
+- Owner instruction (quoted): "Добавь в обоих репо к именам всех файлов в папке archive и вложенных в нее папках суффикс _arch. ... Чтобы не было путаницы из-за файлов с одинаковыми именами. ... В документации необходимо зафиксировать что файлы в архиве не изменяются и не удаляются."
+- All 30 files under `archive/` (including `docs/` and `research/`) were renamed with `git mv` (for example `AUDIT.md` became `AUDIT_arch.md`); their content is unchanged. Every pointer outside the archive (`NEXT.md`, `CHANGELOG.md`, `docs/*.md`, `tests/aether/test_docs_budget.py`) now uses the new names.
+- Rule recorded in `AGENTS.md` section 1 and `docs/INDEX.md` rule 6: archived files are never edited or deleted; condensing adds a new `_arch` copy.
+- Tests: `test_archive_is_documented_...` uses the new names; new `test_every_archive_file_carries_the_arch_suffix_and_the_freeze_rule_is_documented`. No test was disabled, since none became red.
+- Also in this release: `docs/EXECUTION_STATE.md` rewritten as a current checkpoint (it described 3.1.71).
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.30 — EV-06: baseline CPU profile in the edit prompt; E4 correctness covers evidence
 
 - Evidence: attempt 78 (`48805399574`) ran the B3 pre-screen on GitHub; all three candidates were within noise. The model had no information on where time is spent.
@@ -27,7 +36,7 @@
 
 - Evidence: attempt 75 (`48799989966`) reached `test_validated` with EV-03's (M-03, `src/benchmark-engine.ts`) and the B1 E4 measurement ran on GitHub (noise floor 0.080, effect -0.014, no E4). The candidate was valid but not measurably faster; the model was never told what M-03 times.
 - Change: `e4_sandbox.measurement_context(metric_id)` gives one fixed sentence per sandbox-measurable metric (the exact CLI command whose wall time is measured, 7 interleaved triples, median speedup above the noise floor in all 7 pairs, identical findings). It is appended to the planner prompt when EV-03 pairs are offered, and to the edit prompt (`generate_candidate_patch(context=...)`). Nothing else in either prompt changed.
-- Docs: `docs/INDEX.md` now points to `archive/research/skill-investigation.md`, where the owner moved it.
+- Docs: `docs/INDEX.md` now points to `archive/research/skill-investigation_arch.md`, where the owner moved it.
 - Tests: new cases in `test_candidate_generation.py` and `test_experiment.py`; one assertion added to `test_test_lane_prefilter_offers_only_admitted_pairs` (no context without E4-relevant pairs). No expectation was weakened.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
@@ -36,7 +45,7 @@
 - Evidence: attempts 71 and 73 (`48796095314`, `48798195182`) both reached `test_validated`, both with metric M-01 (build time), which the B1 sandbox cannot measure per run, so `e4_shadow` was `metric_not_sandbox_measurable` and no publication evidence could ever follow.
 - Change (`aether/core/experiment.py`): `E4_METRIC_SCOPE` maps M-03 to `src/benchmark-*`, M-04 to `src/analysis-binary*`, M-05 to `src/analysis-source*`, M-06 to `src/analysis-dependencies*`. When the EV-02 prefilter is active and at least one forecast-admitted pair is in that scope, only those pairs go to the planner; otherwise all admitted pairs remain (`e4_relevant_only` records which). Admission, T2-03 and every later gate are unchanged; this only narrows choices.
 - Tests: new cases in `tests/aether/test_experiment.py`, including a check that the scope equals the metrics `e4_sandbox` can measure. No existing expectation changed.
-- NEXT.md: condensed the four T0-07 attempt 8-11 notes and the old CG list (originals in `archive/NEXT_pre_4.22.md`).
+- NEXT.md: condensed the four T0-07 attempt 8-11 notes and the old CG list (originals in `archive/NEXT_pre_4.22_arch.md`).
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
 ## 4.25 — First test_validated cycle; CG-13 type-check repair; metric-aware E4 measurement
@@ -63,12 +72,12 @@
 - EV-02: `forecast_admitted_pairs` (cached baselines and graph context) returns metric -> admitted targets. In the isolated test lane only, with the new `grounding.admission_prefilter: test_lane`, the planner prompt and metric enum list only admitted pairs; no admitted pair returns `proposal_only/no_forecast_admitted_target` without a model call; a chosen pair the forecast rejects returns `proposal_only/forecast_rejected_chosen_pair` before the sandbox. Missing or unknown setting, or production evolution, keeps shadow. The real T2-03 gate still runs on every candidate; nothing was loosened.
 - G4-FLAKE: accelerated G3/G4 run `48789295549` failed `seeded_regression_detector_did_not_flag_regression` with no detail. Each seeded 20+20 sample is now the median of 3 back-to-back runs (thresholds, max_cv and sample counts unchanged); the error names the verdict (`:noisy`, `:stable`) or an evidence-write failure, and the RuntimeError prints arm n/median/cv.
 - Test change disclosed: `test_experiment_records_the_forecast_without_using_it` became `..._and_only_the_test_lane_prefilter_acts`; it now allows exactly one return, guarded by `if prefilter is not None:`. New tests in `test_experiment.py`, `test_admission_forecast.py`, `test_controlled_measurement.py`.
-- Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Lab: same code as production; the 4.1 entry was removed here (full text in `archive/CHANGELOG_to_4.18.md`).
+- Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Lab: same code as production; the 4.1 entry was removed here (full text in `archive/CHANGELOG_to_4.18_arch.md`).
 
 ## 4.22 — ROADMAP and NEXT condensed again
 
 - Owner instruction (quoted): "теперь ужимай ROADMAP и NEXT с правкой связанных тестов."
-- `docs/ROADMAP.md` 88K to 49K: the version index keeps 4.x rows only (older releases are in the archive), Patches A-D and the 0.2 section shrink to a paragraph, backlog and debt rows are clipped to their id, title and status. `NEXT.md` 60K to 36K: Package 6 lines lost their repeated blocker text (the shared blocker is stated once), the per-attempt notes of attempts 1-52 and the 4.7-4.16 attempt sections became a short outcome log; open tasks, owner decisions, test-bound phrases and all task ids are kept. Frozen copies: `archive/docs/ROADMAP_pre_4.22.md` and `archive/NEXT_pre_4.22.md`.
+- `docs/ROADMAP.md` 88K to 49K: the version index keeps 4.x rows only (older releases are in the archive), Patches A-D and the 0.2 section shrink to a paragraph, backlog and debt rows are clipped to their id, title and status. `NEXT.md` 60K to 36K: Package 6 lines lost their repeated blocker text (the shared blocker is stated once), the per-attempt notes of attempts 1-52 and the 4.7-4.16 attempt sections became a short outcome log; open tasks, owner decisions, test-bound phrases and all task ids are kept. Frozen copies: `archive/docs/ROADMAP_pre_4.22_arch.md` and `archive/NEXT_pre_4.22_arch.md`.
 - Tests: none had to change. Every ROADMAP and NEXT assertion (patch table A-Q, A-D checkbox rule, 0.2/0.3 markers, audit id rows, package headings, phrases and task ids) still passes as written, so no expectation was altered or weakened. Document size limits in `tests/aether/test_docs_budget.py` were lowered to the new sizes.
 - Not changed: code, workflows, gates, thresholds, safety mechanisms, `evolution_enabled=false`.
 
@@ -83,7 +92,7 @@
 ## 4.20 — Maximum documentation condensation; originals in archive/
 
 - Owner instruction (quoted): "все большие документы нужно максимально сжать для того чтобы ускорить разработку и чтобы ии ассистенты не тратили время на прочтение всего большого документа. если в документе много исторических данных которые сейчас не нужны Но удалять их нельзя, то создай в репозитории папку archive и положим туда оригиналы этих документов а в работе будем использовать их сжатые версии."
-- New `archive/`: frozen originals of every condensed document (`archive/README.md` explains when to read them: almost never), the full changelog to 4.18 and the text removed in 4.19.
+- New `archive/`: frozen originals of every condensed document (`archive/README_arch.md` explains when to read them: almost never), the full changelog to 4.18 and the text removed in 4.19.
 - Condensed (bytes before to after): `docs/AUDIT.md` 183K to 41K (recent audits, one-line finding register for all 128 F/G/R/H ids, titles of older audits); `docs/ROADMAP.md` 171K to 88K; `docs/CAPABILITIES.md` 73K to 33K; `docs/ARCHITECTURE.md` 68K to 32K; GROUND and TRACE specifications and roadmaps 200K to 100K; `NEXT.md` 85K to 60K. Each condensed section ends with a pointer to its archive original. Whole-repo documentation under `docs/` went from about 1.3 MB to about 0.5 MB.
 - Test-bound content was kept: the six NEXT.md package headings and every phrase and task id the tests assert, the ROADMAP patch table A-Q, sections A-D with their checkbox rules, the 0.2 and 0.3 sections and the audit backlog id rows, the AUDIT finding ids and the F-18/F-24/F-29 status lines, the CAPABILITIES provider and Linux support facts. No test expectation was changed or weakened.
 - One check was adjusted on purpose: `tests/check-structure.mjs` now skips `archive/` when it verifies Markdown links, because frozen originals keep their old relative links. Everything else it verifies is unchanged.
@@ -106,16 +115,8 @@
 - Tests: the two 4.17.0 model tests are replaced by `test_only_the_models_available_to_the_owner_keys_are_configured`, which fails if any default in settings or any workflow cascade names another model. Not changed: Critic threshold, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 - Consequence: candidate quality cannot be raised by model choice; remaining levers are prompt/context quality and target selection (EV-02, CG-06, CG-07).
 
-## 4.17 — Stronger `deep_model` for candidate generation (CG-10)
-
-- Owner decision (quoted, answer to the registered CG-10 question): "Включаем более сильную deep_model для генерации кандидатов (CG-10) — да".
-- Evidence: candidate generation calls `generate(..., deep=True)`, which reads `MODEL_CASCADE_STRONG`; the controlled-evolution workflow defaulted it to `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, the weakest tier, while the Critic lane there already runs `gemini-3.8-flash,gemini-4-argon` successfully (attempts 58-64 reached and passed the Critic). Attempts 59 and 63 produced candidates that regressed the capability suite, i.e. a candidate-quality problem rather than a pipeline defect.
-- Change: `aether/config/settings.yaml` `deep_model` is now `gemini-3.8-flash`; in production the controlled-evolution workflow default for `MODEL_CASCADE_STRONG` is `gemini-3.8-flash,gemini-4-argon,gemini-3.5-flash-lite` (the previous model stays as last fallback). A repository variable `MODEL_CASCADE_STRONG`, if the owner has set one, still takes precedence; it could not be read from this session (Actions variables API is not reachable through the proxy).
-- Not changed: Critic threshold, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, `max_changed_files`, the 147 ceiling. Pulse and Sleep cascades are untouched.
-- Not verified: the Gemini model names were not called from this session (no API key available); the order `gemini-3.8-flash` before `gemini-4-argon` mirrors the owner's own light-lane list and is not a measured ranking. The next controlled attempt shows whether generation works; if a name is rejected the cascade falls through to the next one. New tests `test_deep_model_is_stronger_than_the_light_fallback_and_candidate_lane_uses_it` and `test_test_evolution_strong_cascade_leads_with_models_already_used_by_the_light_lane`; no expectation changed or removed.
-
 ## Older releases
 
-Releases before 4.17 were removed from this file (before 4.0 in 4.19, 4.1-4.16 in 4.23-4.30; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.18 were removed from this file (before 4.0 in 4.19, 4.1-4.17 in 4.23-4.31; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
-Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.
+Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

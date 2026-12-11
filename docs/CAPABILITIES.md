@@ -2,7 +2,7 @@
 - MCP 2026-07-28 stateless stdio core: `server/discover`, per-request protocol-version metadata, response server identity and conservative private/no-cache hints are implemented alongside legacy initialize-based revisions. Streamable HTTP, MRTR, Tasks, subscriptions, pagination and extension negotiation remain unsupported; see [MCP](MCP.md).
 - Offline TRACE candidate ingestion normalizes documented Gemini response wrappers and unified diffs; malformed hunks, ambiguous/multi-file paths and unsafe patch forms fail closed. Detached-worktree application is checked before write and rolled back on failure. T2-03 requires unique registered evidence IDs. ELG-1…ELG-9 static manifests are validated for authorization, exact SHA, evidence freshness/integrity, independent Critic, rollback, ring, rate-limit, incident and emergency-off contracts. These are offline implementation capabilities only; exact-SHA Aether CI `48613480497` PASS on `f72f1a139d85d835338e88add10555ce1ad08477` (473 preflight tests); no launch authority.
 - Gemini direct transport now supports a deterministic seven-key credential carousel (primary plus six project fallbacks), model fallback per key, sanitized diagnostics, and a 98-request / 84,000-token per-pulse budget (`runtime.max_api_calls_per_pulse` and `runtime.max_tokens_per_pulse` in `aether/config/settings.yaml`, raised sevenfold in 4.0; a full seven-key, two-model traversal needs 14 requests); owner pulse, sleep, smoke and isolated evolution workflows receive all seven secrets; the candidate sandbox is explicitly verified to receive none. Live provider health remains dependent on the configured Actions secrets.
-- The authoritative package queue is root `NEXT.md`; package rules are in `AGENTS.md`. Full pre-4.20 text: `archive/docs/CAPABILITIES.md`.
+- The authoritative package queue is root `NEXT.md`; package rules are in `AGENTS.md`. Full pre-4.20 text: `archive/docs/CAPABILITIES_arch.md`.
 - Linux support: Linux a.out (OMAGIC/NMAGIC/ZMAGIC/QMAGIC) plus ELF32 and ELF64 binaries are inventoried by `analyze_legacy_linux` (PT_INTERP, DT_NEEDED, RPATH/RUNPATH, PIE/NX/RELRO hints).
 
 ## Package execution protocol — 3.1.58
@@ -10,7 +10,7 @@
 - Package 4 implementation: untrusted prompt/resource JSON envelopes and bounded keys/depth/collections; deterministic O/P/Q parser and metadata property tests; exact authorization/scenario/source-SHA provenance; machine-readable provider/platform/hardening support inventory; compatibility record source/license/date/scope/confidence/staleness/contradiction validation. Exact-SHA CI and manual full `os: all` matrix verification are pending.
 - The support inventory explicitly reports `unavailable`, `not_probed` and `extension_point` providers; non-current host platforms as `not_verified` (or …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether safety and readiness increment — 3.1.24
 
@@ -18,7 +18,7 @@
 - T0-07 phase timings cover generation, baseline validation, candidate validation and exact-SHA remote checks. `--mode verification-cost` summarizes only observed complete cycles; no complete cycle is claimed while `evolution_enabled=false`.
 - …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## TRACE T4 preparation — 3.1.22
 
@@ -32,7 +32,7 @@ These items are **explicit non-claims**. Green Capabilities **43426001819** does
 
 **Maintainer sign-off:** residual rows above are accepted for 2.0.7 so documentation matches code (audit-2.0.5). Deepening requires an explicit new task, not silent checkbox ticks.
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether GROUND implementation status — 2026-12-10 / product 3.1.25
 
@@ -40,7 +40,7 @@ These items are **explicit non-claims**. Green Capabilities **43426001819** does
 - Evidence and metrics: E0–E4 evidence engine, contradiction ledger, M-01…M-08 registry, host/code-fingerprint-scoped calibration, and a fail-closed controlled runner are implemented.
 - Acceptance remains open: the registered scenario iterations and repeated …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether assessment remediation — 3.1.12 (merged PR #55; exact-SHA verified)
 
@@ -48,19 +48,19 @@ These items are **explicit non-claims**. Green Capabilities **43426001819** does
 - Structural graph: indexer v3 maps compiled test imports back to source modules, discovers real MCP definitions in registry files, and records evidence-derived verification timestamps. Contract tests compare the live count with the 78-tool MCP documentation and require tested_by edges.
 - Ledger: SQLite schema v11 deduplicates historical identical …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Historical product status snapshot (2.0.97)
 
 Aether private chat is deployed and owner-verified end to end: GitHub OAuth sign-in, protected message exchange, assistant response, and conversation-history persistence after page reload. Live Gemini direct authentication and the configured model cascade passed Actions smoke run **47848371504**. Reverse Doctor reported healthy runtime, memory/orchestration and 26 registered analysis providers. Autonomous source evolution remains disabled. A networkless Docker candidate sandbox, explicit remote CI dispatch/wait and an idempotent rollback script are implemented and covered by tests; Aether CI …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether GROUND G0 — verified
 
 G0 is **done** on commit `577c219edb22b38d487f15f60cb55ebf2b0a3c49`. The four required Linux workflows passed on that exact SHA: Aether CI **47971783788**, Capabilities **47971783810**, Structure **47971784010**, Supply chain **47971783822**.
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Product status 2.0.0
 
@@ -68,7 +68,7 @@ Patches **A–P** are complete; Patch **Q remains partial**. Reverse covers lega
 
 These are **not** matrix defects; they remain out of claim until future maintainer-approved work:
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Status
 
@@ -124,13 +124,13 @@ Process sampling remains read-only. It captures an OS start-time identity token 
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Optimization loop (patch J, completed in 0.5.0-beta.2)
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Runtime analyzers (patch K, 1.0.0-beta.1)
 
@@ -154,7 +154,7 @@ Process sampling remains read-only. It captures an OS start-time identity token 
 
 `analyze_legacy_windows` and `analyze_legacy_linux` refuse without a declared authorization (stored in the research session or passed explicitly). The same gate now protects calibration, execution-environment runs, works/fails matrices, behavior observation/capture/replay, preservation reports and migration advice. Their result records carry the declaration as provenance; it is an operator assertion, not legal verification. Static analyzers do not execute targets or upload samples. Open detector and end-to-end items remain in the [Patch M and N …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Hypotheses, similarity and authorization
 
@@ -191,31 +191,31 @@ The remaining work is one ordered sequence, not parallel capability tracks: M (W
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## M/N cross-cutting governance and calibration (1.3.7)
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Patch N carry-over debt closure (1.3.6)
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Static quality gates and mutation baseline (R-05, R-04, R-01)
 
 `npm run quality:static`, the format check and the own-line size gate (1.3.6) are joined in 1.3.10 by `npm run lint` (Biome, `src` and `tests/*.ts`, warnings are errors), `npm run dup:check` (`jscpd`, 0.83 % baseline, threshold 1.5 %) and `npm run unused:check` (`knip`). Lint and duplication run in the Capabilities workflow static gates step; `knip` runs right after the build (it follows the tests' imports of `dist`); all are in `npm run quality`. `tests/legacy-linux-property.test.ts` adds `fast-check` property tests (fixed seed) for the a.out, ELF and archive parsers and `summarizeVerneed`. …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Classic Mac / early macOS (Patch O, closed at 1.4.0; surface grown through 1.4.2)
 
 
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Patch O closed (1.4.0)
 
@@ -243,31 +243,31 @@ Additional delivered surface: build/Play-services path markers; Frida call-frequ
 
 **Accepted residual limitations at P exit:** full ARSC configuration/value tables; full X.509 chain validation; continuous in-process Frida attach; transparent proxy and pcap; multi-API device oracle for L1+ preservation; TEXTREL/bionic deep ELF; resolved Maven/Play-services graphs. These are documented non-claims, not matrix failures.
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether subsystem (internal, optional)
 
 **Implemented and CI-verified:** Python 3.12 package; CoreMemory append/replace and guarded structured memory actions; SQLite archival memory and API budget; top-three salience competition; homeostasis; truth-valued hypergraph and spreading activation; path protection; read-only Reverse adapter; owner-authorized GitHub Issues commands; Gemini-backed free-text replies, guarded structured memory actions, optional sleep reflection and Critic-scored ConsciousHypothesis proposals; memory consolidation; workflow and tests. Aether CI run 47798522386 passed including the existing Reverse npm test.
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## GROUND G2-03 — structural indexer (2.0.98)
 
 Done. Exact-SHA commit `04aaedb607775065cfac96cbd656fef1d8355758` passed Aether CI 48040207907, Capabilities 48040207798, Structure 48040207826 and Supply chain 48040207871. The explicit indexer recursively inventories TypeScript modules and test files, records content hashes and exported names, resolves static relative imports (including `index.ts`), and builds test relationships. Node identities include repository-relative paths, avoiding duplicate-basename collisions. Symlinks and generated/dependency directories are skipped. MCP/CLI registry extraction is deterministic. E1 evidence …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether GROUND G3/G4 foundations — 2.0.101
 
 Implemented in shadow-only mode; exact-SHA acceptance pending. G3 adds deterministic E0–E4 confidence scoring, (`method,input_hash`) deduplication, freshness/coverage decay, the E0 ≤0.30 ceiling, evidence persistence, stale-node queueing, contradiction recording and owner-authorized resolution, coherence scoring, shadow graph evaluation, graph invariant checks and default exclusion of hypothesis edges from spreading activation.
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## G5-10 intrinsic motivation signals — 3.1.3 (verification pending)
 
 A typed MotivationSignal contract accepts only measured/derived signals backed by E1–E4 evidence references. Stale, noisy, future-dated, malformed, hypothesis-only and E0-only inputs fail closed. A provisional deterministic motivation@1 score accounts for knowledge gap, information gain, prediction error, novelty, goal relevance, actionability, evidence quality, resource cost and risk. Ranking is deterministic and shadow-only; it does not change the live pulse attention winner selection, execute research or authorize source mutation. allowlist_mastery is represented separately from …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## GROUND G2/G3/G4 delivery — product 3.1.8 (verification pending)
 
@@ -318,7 +318,7 @@ Corrected the calibration-window test fixture to contain 28 chronological sample
 - G7 nightly telemetry aggregates up to 100 valid storage snapshots and reports SQLite/graph byte deltas without exporting stored content. iteration-based retention/size soak remains open.
 - TRACE T1-11 requires seven unique completed runs, …
 
-(Condensed in 4.20; full section: `archive/docs/CAPABILITIES.md`.)
+(Condensed in 4.20; full section: `archive/docs/CAPABILITIES_arch.md`.)
 
 ## Aether iteration-readiness migration — 3.1.25
 

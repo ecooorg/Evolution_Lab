@@ -20,7 +20,7 @@ The read-only Environment Registry inventories installed compatibility adapters 
 
 MCP resource reads and prompt-supplied target facts are encoded as untrusted JSON data. The common untrusted wrapper bounds string values and keys, nesting depth, object/array width and total response bytes; it does not turn target text into instructions. Resource metadata, manifests, package metadata and statically inspected installer-script evidence continue to cross the MCP boundary through the same wrapper.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## TRACE T1 cycle readiness (3.1.14)
 
@@ -30,7 +30,7 @@ MCP resource reads and prompt-supplied target facts are encoded as untrusted JSO
 
 The Aether pytest suite redirects SQLite, graph and CoreMemory/drive state into a session-scoped temporary directory before importing product modules. A teardown integrity assertion hashes the checked-in `aether/memory` and `aether/state` trees, and Aether CI independently runs `git diff --exit-code` on those paths after pytest.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Reverse Patch Q compatibility contradiction foundation
 
@@ -40,13 +40,13 @@ The Aether pytest suite redirects SQLite, graph and CoreMemory/drive state into 
 
 The Owner Console's private `/coverage` response and PWA trust card are connected. The card separates measured, derived and hypothesis counts, and surfaces stale graph items, open contradictions and blind modules. The response is aggregate-only; it does not expose private evidence or conversation content. Automated contract and parser tests are in place; manual PWA acceptance remains open.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## GROUND evidence, measurement and Critic v2 shadow implementation (2.0.106)
 
 The structural indexer (`indexer@3`) recursively indexes TypeScript source and tests, attaches E1 evidence to nodes and structural hyperedges, and rotates provenance when content hashes change. Each verification iteration refreshes this graph before consolidation, evaluates evidence and confidence in shadow mode, checks I-1…I-7, and publishes confidence deltas without persisting proposed values. G3 remains shadow-only until seven daily reports meet the invariants and discrepancy threshold.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Purpose and design principles
 
@@ -74,7 +74,7 @@ Development rules:
 
 **Goal.** Reverse must let an agent fully analyze modern **and old** programs without source, find why they do not work or work badly on modern hardware and in a modern environment, and propose concrete improvements or a full rework with the highest verifiable preservation of functionality. Patches A–L form the completed 1.0 foundation. All remaining product work is delivered in one sequence: M (Windows through 2010), N (old Linux), O (Classic Mac/early macOS), P (legacy Android), and Q (newer generations plus unified compatibility intelligence). Do not plan separate platform waves or …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Layers (0.1.0)
 
@@ -82,7 +82,7 @@ Development rules:
 - **Process Core:** point-in-time process inventory and selected-process inspection. Windows CIM inventory, single-PID inspection, process-tree snapshots and benchmark sampling share one persistent PowerShell helper process per Reverse process (R-19 Windows; Windows CI verification pending after the 1.3.9 newline/framing fix); bounded request timeouts restart a failed helper.
 - **Measurement Core:** bounded OS process sampling and repeated command benchmarks (wall-clock, sampled CPU …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Data flow (0.1.0)
 
@@ -92,7 +92,7 @@ The Result envelope contains `schemaVersion`, `id`, `target`, `operation`, `stat
 
 Every response must make clear which kind of statement it carries, and a model assumption must never be presented as a measured fact:
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Target architecture (planned)
 
@@ -178,19 +178,19 @@ Specialist analysis beyond the built-in analyzers (native, JavaScript/Electron, 
 
 **Implemented (Patch B).** The inspector collects OS-exposed PID/PPID, executable and arguments, uptime, thread count, RSS/VMS, CPU time where available, Linux disk I/O and open-FD count, plus visible child relationships. Linux reads `/proc`; Windows uses CIM (a filtered single-PID query for one process, the full table for the inventory; tree walks and kills use a lean table without command lines) and macOS uses `ps` (macOS does not report thread counts). Helper output is parsed by pure functions in `src/process-parse.ts`, which the capability suite verifies with fixtures on every platform. …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Benchmark methodology (implemented, 0.2.0-beta.6)
 
 The Advanced Benchmark Engine runs repeated commands without a shell, enforces a byte-accurate 1 MiB output cap per stream, records warm-ups and cold/warm labels, and reports mean, median, min/max, P95, standard deviation, MAD, outliers and confidence intervals. Per-run CPU time and peak RAM are sampled on Linux, macOS and Windows (Windows PowerShell sampling has higher overhead); binary size and environment fingerprints are recorded. Benchmark suites execute cases in round-robin order to reduce temporal bias.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Evidence model (implemented, 0.2.0-beta.6)
 
 Evidence records are stored locally as atomic JSON files indexed by evidence ID through one shared atomic JSON writer. Regular-file hashes are streamed. Typed session evidence includes source, timestamp, measurement, confidence, limitations and a record hash.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Research cycle supported by the core (session ledger implemented, orchestration remains agent-led)
 
@@ -198,13 +198,13 @@ Evidence records are stored locally as atomic JSON files indexed by evidence ID 
 2. **Diagnosis** — the core collects technical data; the agent identifies causes of excessive resource use, outdated components, inefficient algorithms, bottlenecks and modernization options.
 3. **Hypotheses** — the agent proposes optimization options and estimates expected gain, complexity, risk, compatibility and required changes. They are recorded as `kind: hypothesis`, separate from evidence, with provenance, confidence and status. …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Safety and process control
 
 0.1.0 safe defaults and known gaps are described in [SECURITY.md](SECURITY.md). The core works locally and does not send target binaries to external models automatically; the external model must not receive unrestricted access to the local system.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Untrusted legacy-analysis data
 
@@ -216,7 +216,7 @@ The MCP tool registry in `src/mcp-tools*.ts` is the source of truth for `tools/l
 
 The existing tools, the implemented 0.2 process tools and `get_environment_fingerprint` are listed in [MCP.md](MCP.md). Existing tools must be preserved and backward compatibility must not be broken. Before adding a command, the existing contracts are checked and compatible ones reused, instead of creating duplicate commands.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Implemented in 0.3–0.4 (patches E–I)
 
@@ -225,7 +225,7 @@ The existing tools, the implemented 0.2 process tools and `get_environment_finge
 - **Dynamic (G):** Frida attach sample (modules/threads/backtraces); GDB/LLDB batch attach or file inspect; both gated by `CONTROLLED_EXECUTION`.
 - **Hotspots (H):** `get_hotspots` via perf/sample when available; `get_process_io` on Linux; profiler …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Controlled optimization loop (patch J, 0.5.0-beta.2)
 
@@ -253,13 +253,13 @@ The existing tools, the implemented 0.2 process tools and `get_environment_finge
 
 Implement `AnalyzerProvider` from `src/providers-registry.ts`, declare concrete capabilities, check availability without side effects, and return structured observations with explicit coverage and limitations. Never report `available: true` unless the executable and required runtime are actually detected. Provider registration is in-process via `registerProvider` / `bootstrapExternalProviders`; adapters probe PATH and `GHIDRA_INSTALL_DIR` without fabricating results.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Aether GROUND — delivered G0 foundation (2.0.62)
 
 The GROUND stage is being delivered in phases; G0 is implemented and accepted. G1-01…G1-12 are implemented and accepted; the phase exit criteria are closed. G0 adds controlled-execution command/path gates for Reverse benchmark and validation, recursive source/test discovery across the repository tooling, process and architecture decisions for future evidence profiles, and a deterministic Docker acceptance fixture. The Linux Docker acceptance runs a real 10-repetition benchmark and exact golden validation with an explicit command allowlist, read-only corpus input, bounded writable workspace, …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Size guidance
 
@@ -278,7 +278,7 @@ Reverse is intended to become a software performance research system, not merely
 
 Aether is an isolated Python 3.12 package in aether/. It owns persistent CoreMemory and SQLite archival memory, a salience-based Global Workspace, homeostatic drives, a truth-valued knowledge hypergraph, a read-only Reverse CLI adapter and an owner-authorized GitHub Issues channel. It adds no runtime dependencies to the TypeScript product.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Aether GROUND structural indexer (implementation 2.0.98)
 
@@ -289,13 +289,13 @@ The explicit `index_repository` operation in `aether/skills/structural_indexer.p
 
 **Implemented, shadow-only; acceptance pending.** The evidence engine scores E0–E4 with deterministic noisy-OR aggregation, deduplicates by method/input hash, reduces freshness for changed inputs and age, applies coverage, and caps hypothesis-only confidence at 0.30. It records contradictions and remeasurement queue entries, exposes a shadow graph proposal/coherence score, checks graph invariants, and excludes hypothesis-origin edges from spreading activation by default.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## G4 controlled Docker runner (2.0.104)
 
 Fixed `bench_cli` and `validate_golden` profiles execute only the reviewed corpus harness through the existing networkless, credential-free Docker sandbox. The runner persists provenance-bound Observations and M-03/M-07 samples; E2 evidence is deduplicated using repository SHA + corpus hash + profile version. E3 M-03 evidence and a per-SHA/per-host baseline are admitted only after seven completed same-host observations meet the registered CV ceiling. Weekly/manual workflow added; it has not yet been manually dispatched, so no real run or E3 calibration is claimed. Exact-SHA acceptance: …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## G4 measurement correctness (2.0.105)
 
@@ -324,19 +324,19 @@ The calibration regression fixture now supplies the full 21-observation M-01 win
 
 The isolated evolution candidate pipeline now requires a canonical preregistered intent hash before generation, verifies the exact prepared candidate commit SHA through the T2-03 S3 evidence gate and an independent deterministic Critic, and records the lifecycle in the Safety Ledger. Candidate validation remains inside the credential-free Docker sandbox. The final prepared commit is rechecked against its staged tree before publication. This integration is not a launch approval; the default `evolution_enabled=false` remains authoritative.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Offline TRACE candidate-pipeline hardening (3.1.57; Aether CI PASS on f72f1a139d85d835338e88add10555ce1ad08477)
 
 The isolated candidate pipeline now normalizes the documented JSON patch response and Gemini content wrapper forms, accepts bounded fenced/raw unified diffs and target-bound hunk-only diffs, and rejects ambiguous wrappers, unsafe path variants, malformed hunk counts, binary/rename/mode changes and multi-file patches. Patch files are created inside the detached candidate worktree so the sandbox-visible path is valid; Git checks the patch before application, and a failed application restores the authorized target. The T2-03 gate also requires unique, bounded evidence IDs that resolve to …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## Evidence-Based Iteration Readiness (3.1.25)
 
 AETHER development readiness is measured by Verification Iterations, not elapsed duration. The canonical contract is implemented in aether/core/iteration_verification.py and consumed by aether/core/launch_gates.py.
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## GROUND iteration evidence integrity (3.1.28)
 
@@ -349,7 +349,7 @@ G3/G5/G7 iteration manifests are accepted only when their Ed25519 signatures ver
 - The private chat UI now polls sequentially every 10 seconds, reconciles messages by stable ID/signature, preserves reading position, and does not redraw the full message list on every poll. This checkpoint is deployed.
 - Package 1 remains open: exact-final-SHA Aether CI/measurement/sleep and accelerated G3/G4 …
 
-(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE.md`.)
+(Condensed in 4.20; full section: `archive/docs/ARCHITECTURE_arch.md`.)
 
 ## MCP 2026-07-28 stateless stdio core (3.1.59)
 

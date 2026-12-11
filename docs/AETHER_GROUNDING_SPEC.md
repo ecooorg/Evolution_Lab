@@ -22,7 +22,7 @@ Currently, Aether knows nothing about Reverse beyond whether it starts up. The k
 
 Transform Aether from "a chat interface with memory and a `doctor` wrapper" into **an agent with a closed "observation → evidence → graph → decision" loop**, where:
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 2. Principles (Inherited and Refined)
 
@@ -63,7 +63,7 @@ Transform Aether from "a chat interface with memory and a `doctor` wrapper" into
 
 GROUND/TRACE implementation is not a serial queue where the next task waits for all prior tests to finish. Assistants must plan all independent components across eligible phases upfront and develop them in parallel. Checks run continuously in the background and act as integration readiness signals: a component is wired into the next runtime tier once its contract and affected integration/safety checks pass. Until then, it remains isolated, disabled, or in shadow/proposal-only mode. A failing test blocks wiring of the affected component without halting independent workstreams. Upon starting, each assistant forms a broad dependency-aware plan with multiple active workstreams and next actions, advancing to the next unblocked item after each increment. Detailed operational rules are in [AGENTS.md §2](../AGENTS.md) and [GROUND roadmap §18](AETHER_GROUNDING_ROADMAP.md).
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 3. Target Architecture
 
@@ -75,7 +75,7 @@ Protection rule: a prefix in `protected_paths` protects its entire subtree (e.g.
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 4. Knowledge Model: Evidence and Confidence
 
@@ -85,13 +85,13 @@ Independence: evidence is deduplicated by `(method, input_hash)`; repeating the 
 
 An edge is flagged contradictory if for the same `(sources, relation, targets)` key, new evidence yields a `strength` discrepancy > 0.5 against existing confidence > 0.75 **or** a new measurement falls outside the baseline confidence interval (`baselines.ci_low..ci_high`) by ≥ 3 noise thresholds. Actions: insert into `contradictions` (`open`), reduce `coherence`, enqueue in planner with priority 1.0. Closure requires a new measurement; manual `resolved` marking is permitted for the owner via `/ledger`.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 5. Data Model
 
 Permitted `status` values: `completed | failed | timeout | unavailable | rejected | unparsed`. Only `completed` observations conforming to the profile schema may become evidence.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 6. Measurement Bridge
 
@@ -99,7 +99,7 @@ The bridge does not accept arbitrary commands. Each **profile** is a registry en
 
 Excluded from stage: `hotspots` (G0-01 returned `partial` in standard mode and reported requiring `CONTROLLED_EXECUTION` for host process profiling; no stable corpus target exists), `fixtures` (generic caller-authored JSON can specify arbitrary commands; safe subset is covered by fixed `validate_golden`), `processes`, `process`, `profile <pid>` (environment-dependent), `android`, `analyze-legacy-*`, `javascript`, `dotnet`, `wasm`, `mcp*`, `setup`, `workspace`, `decide`.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 7. Metrics and Gates
 
@@ -113,13 +113,13 @@ A candidate is deemed **non-regressing** if and only if all of the following hol
 
 An improvement is credited only when condition 1 holds (Principle P-4).
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 8. Algorithms
 
 For every `src/**/*.ts` file (recursive walk, no symlink following, technical depth cap 32):
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 9. Interfaces
 
@@ -131,7 +131,7 @@ Responses to the owner always distinguish: **measured** (linked to observation),
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 10. Requirements
 
@@ -180,31 +180,31 @@ Responses to the owner always distinguish: **measured** (linked to observation),
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 12. Stage Success Criteria (KPIs)
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 13. Risks
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 14. Open Questions (Resolved in G0)
 
 ---
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 15. Stage Definition of Done
 
 The stage is complete when all of the following are satisfied simultaneously:
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
 ## 16. Document Revision History
 
@@ -212,5 +212,5 @@ The stage is complete when all of the following are satisfied simultaneously:
 
 **G5-11 prediction ledger (schema v3, 3.1.6; exact-SHA CI pending).** `prediction_records` stores a forecast before a measurement begins, its source fingerprint and noise model, then the observed value, normalized error and evidence references. Records are immutable in their prediction fields; only outcome fields are resolved. Repeated targets are novelty-decayed, and surprise is not evidence.
 
-(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC.md`.)
+(Condensed in 4.20; full section: `archive/docs/AETHER_GROUNDING_SPEC_arch.md`.)
 
