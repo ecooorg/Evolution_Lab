@@ -154,8 +154,9 @@ Runs during the nightly cycle (`aether_sleep.yml`) or on the owner's `/experimen
 
 * **Stack:** Python `3.12+`, `google-genai`, `pydantic`, `pytest`, `pyyaml`, `sqlite3`.
 * **Gemini models** (configured in `aether/config/settings.yaml` with environment-variable overrides):
-  * `AETHER_FAST_MODEL`: current fast Flash/Flash-Lite family model (for example, `gemini-3.5-flash-lite` or `gemini-3.8-flash`) for codelets, Critic and Mental Simulation.
-  * `AETHER_DEEP_MODEL`: current higher-tier Pro/Flash family model (for example, `gemini-3.8-flash` or `gemini-3.1-pro`) for owner responses, sleep-time reflection and generating optimization patches for `Reverse`.
+  * **Available models (owner statement, 2026-12-11):** every key configured in both repositories can use only `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`; `MODEL_CASCADE_LIGHT` and `MODEL_CASCADE_STRONG` are both `gemini-3.5-flash-lite,gemini-3.1-flash-lite`. Do not add other model names to defaults.
+  * `AETHER_FAST_MODEL`: current fast Flash/Flash-Lite family model (`gemini-3.5-flash-lite` or `gemini-3.1-flash-lite`) for codelets, Critic and Mental Simulation.
+  * `AETHER_DEEP_MODEL`: current higher-tier Pro/Flash family model (currently also `gemini-3.5-flash-lite` or `gemini-3.1-flash-lite`) for owner responses, sleep-time reflection and generating optimization patches for `Reverse`.
 
 ```text
 <Reverse_repository_root>/

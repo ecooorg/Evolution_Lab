@@ -1,3 +1,12 @@
+## 4.18 — Model availability corrected; 4.17.0 model choice reverted (CG-10)
+
+- Owner statement (quoted): "Для всех ключей которые есть в обоих репозиториях доступны только вот эти модели: MODEL_CASCADE_LIGHT=\"gemini-3.5-flash-lite,gemini-3.1-flash-lite\" MODEL_CASCADE_STRONG=\"gemini-3.5-flash-lite,gemini-3.1-flash-lite\" Исправь и зафиксируй это в документации и коде."
+- Correction of 4.17.0: it introduced `gemini-3.8-flash` and `gemini-4-argon`, which the keys cannot use. The 4.17.0 claim that the Critic lane already ran those models successfully was an unverified inference from the hard-coded workflow value and is withdrawn; the stronger-model change is not possible with the available keys, so CG-10 is closed as not feasible, not as done. `deep_model` is again `gemini-3.5-flash-lite`.
+- Code: `aether_test_evolution.yml` (production) no longer hard-codes `MODEL_CASCADE_LIGHT: gemini-3.8-flash,gemini-4-argon` (a pre-existing value that every attempt before this change would have had to fall through) and uses `vars.MODEL_CASCADE_LIGHT || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite'`; its strong default is the same pair. In the lab, the smoke and positive-test defaults that named `gemini-3.8-flash` use the same pair.
+- Documentation: `aether/AETHER.md` states the available models and no longer suggests `gemini-3.8-flash` or `gemini-3.1-pro`. `NEXT.md`: CG-10 status corrected.
+- Tests: the two 4.17.0 model tests are replaced by `test_only_the_models_available_to_the_owner_keys_are_configured`, which fails if any default in settings or any workflow cascade names another model. Not changed: Critic threshold, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+- Consequence: candidate quality cannot be raised by model choice; remaining levers are prompt/context quality and target selection (EV-02, CG-06, CG-07).
+
 ## 4.17 — Stronger `deep_model` for candidate generation (CG-10)
 
 - Owner decision (quoted, answer to the registered CG-10 question): "Включаем более сильную deep_model для генерации кандидатов (CG-10) — да".
