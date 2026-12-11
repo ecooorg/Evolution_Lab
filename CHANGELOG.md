@@ -1,3 +1,10 @@
+## Unreleased — Seven-project Gemini carousel and repository identity
+
+- Identify `ecooorg/Evolution_Lab` as the isolated research repository and `ecooorg/Aether_Reverse` as production.
+- Rotate model-backed lab proposals across `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `_9`; send credentials in the API header rather than the URL.
+- Map all seven Actions secrets into the lab workflow and run model-backed trials when any carousel key is configured.
+- Add deterministic tests for key order, de-duplication, seventh-key fallback and secret redaction.
+
 ## Unreleased — Add isolated Aether Evolution Lab
 
 - Add a small Aether research loop with Gemini proposal adapter, bounded candidate syntax, deterministic output checks, median runtime measurement, Critic decision and retained JSON evidence.
