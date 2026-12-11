@@ -109,6 +109,13 @@ after(async () => {
 // ---------------------------------------------------------------- helpers
 const read = async (p: string) => JSON.parse(await readFile(p, 'utf8'));
 const j = (v: unknown) => JSON.stringify(v);
+// Bounded batches keep open descriptors far below `ulimit -n` (the evolution sandbox allows 1024).
+async function writeManyFiles(dir: string, count: number, content = 'x', batch = 200) {
+    for (let start = 0; start < count; start += batch) {
+        const end = Math.min(count, start + batch);
+        await Promise.all(Array.from({ length: end - start }, (_, i) => writeFile(path.join(dir, `f${start + i}.js`), content)));
+    }
+}
 async function craft(name: string, bytes: Buffer | number[]): Promise<string> {
     const f = path.join(WORK, name);
     await mkdir(path.dirname(f), { recursive: true });
@@ -642,7 +649,7 @@ check('Source', 'commented-out imports are not counted', async () => {
 check('Source', 'scan is capped at 5000 files and reports partial coverage', async () => {
     const big = path.join(WORK, 'big');
     await mkdir(big, { recursive: true });
-    await Promise.all(Array.from({ length: 5100 }, (_, i) => writeFile(path.join(big, `f${i}.js`), 'x')));
+    await writeManyFiles(big, 5100);
     const r: any = await analyzeSource(big);
     assert.equal(r.status, 'partial');
     assert.equal(r.coverage.complete, false);
@@ -1316,7 +1323,7 @@ check('Source', 'files above the size cap are counted but not read; the file cap
     assert.ok(r.coverage.notes.some((n: string) => /not read/.test(n)));
     const many = path.join(WORK, 'many');
     await mkdir(many, { recursive: true });
-    await Promise.all(Array.from({ length: 5100 }, (_, i) => writeFile(path.join(many, `f${i}.js`), 'x')));
+    await writeManyFiles(many, 5100);
     assert.equal(((await analyzeSource(many)) as any).findings[0].fileCount, 5000);
 });
 check('Docs', 'ARCHITECTURE.md does not list implemented MCP tools as planned (AUDIT F-15)', async () => {

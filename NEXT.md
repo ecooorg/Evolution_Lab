@@ -481,3 +481,8 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - 4.12.0 on `da9b7ef`: Aether CI `48769053532`, Capabilities `48769051337`, Structure `48769051396`, Supply chain `48769051377`, sleep `48769051281`, measurement `48769051772` PASS.
 - Attempt 60 (`48769122582`): `rolled_back` at `baseline_validation` (44.9 s) with `steps: {}`; the five-step result line no longer fitted the kept output tail. Fixed in 4.13.0 (compact result line ≤ 2000 characters; caps unchanged). This is the third pipeline defect found by a live attempt today (after 56/57); each fix has a test that executes the real code path.
 
+## Attempt 61 and the sandbox descriptor limit — 2026-12-11 (4.14.0)
+
+- 4.13.0 on `23c8818`: Aether CI `48770210908`, Capabilities `48770210850`, Structure `48770210914`, Supply chain `48770210900`, sleep `48770210966`, measurement `48770210853` PASS.
+- Attempt 61 (`48770338798`): `rolled_back` at `baseline_validation` (45.7 s); the new compact line reported `capability_check` failing 4/192 in the sandbox. Cause: 5100-file fixtures exceeded `ulimit -n 1024`. Fixed in 4.14.0 by batching fixture writes; reproduced and verified locally under the same limit.
+

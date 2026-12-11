@@ -1,3 +1,10 @@
+## 4.14 — Capability suite fixtures fit the sandbox descriptor limit
+
+- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
+- Attempt 61 (`48770338798`, base `23c8818`): the compact result line from 4.13.0 worked and showed the real baseline failure: the capability suite failed 4 of 192 checks inside the sandbox (`Source — scan is capped at 5000 files…`, `Source — files above the size cap…(AUDIT F-09)`, `Docs — ARCHITECTURE.md…(AUDIT F-15)`, `Docs — every finding and recommendation ID of docs/AUDIT.md…`). Reproduced locally with `ulimit -n 1024` (the sandbox limit): two fixtures created 5100 files with one `Promise.all`, hit `EMFILE`, and the in-flight writes then starved the next two checks of descriptors. CI runners have a much higher limit, so the remote checks never saw it.
+- Fix (test code only; no product code, assertion or sandbox limit changed): `writeManyFiles` in `tests/capabilities-suite.ts` writes fixtures in batches of 200. Verified: under `ulimit -n 1024` with a `noexec` temp dir the suite passes 192/192 and the whole in-container validation script passes all five steps.
+- `AGENTS.md` section 10 now lists the sandbox limits that every test must respect (noexec `/tmp`, 1024 descriptors, 128 processes, 2 GiB, 300 s, compact result line). Not CI-verified at the time of writing.
+
 ## 4.13 — Sandbox result line fits the output caps
 
 - Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
