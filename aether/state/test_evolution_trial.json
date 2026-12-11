@@ -1,5 +1,5 @@
 {
-  "attempt_count": 31,
+  "attempt_count": 35,
   "attempt_history": [
     {
       "attempt_count": 1,
@@ -210,10 +210,38 @@
       "candidate_sha": null,
       "status": "rolled_back",
       "workflow_run_id": "48706777020"
+    },
+    {
+      "attempt_count": 31,
+      "base_sha": "70f28dd0b28dc90986d07650f349261caffa4937",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48707054927"
+    },
+    {
+      "attempt_count": 32,
+      "base_sha": "6df2a34769c3e4ca4fc359d3cac0f8f991cd490a",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48707074771"
+    },
+    {
+      "attempt_count": 33,
+      "base_sha": "f5a007ed13e55d06715286aac641cada62dfb483",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48707326784"
+    },
+    {
+      "attempt_count": 34,
+      "base_sha": "0df4e79e65374299e494784f3982a5911b363878",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48707663114"
     }
   ],
   "authorization_basis": "owner-chat-confirmation-2026-12-10-tranche-2-seven-key-carousel",
-  "base_sha": "70f28dd0b28dc90986d07650f349261caffa4937",
+  "base_sha": "8f2eba17554f8e676d89116f0e45f9454cf52764",
   "branch_cleanup": null,
   "candidate_sha": null,
   "complete": false,
@@ -221,7 +249,7 @@
   "mainline_modified_by_candidate": false,
   "max_attempts": 147,
   "owner_authorized": true,
-  "recorded_at": "2026-12-11T03:37:33.579258+00:00",
+  "recorded_at": "2026-12-11T03:43:32.022813+00:00",
   "remote_checks": null,
   "result": {
     "details": {
@@ -235,5 +263,5 @@
   "target": null,
   "test_branch": null,
   "test_evolution_enabled": true,
-  "workflow_run_id": "48707054927"
+  "workflow_run_id": "48707677053"
 }

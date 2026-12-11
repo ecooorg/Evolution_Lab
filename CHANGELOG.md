@@ -1,4 +1,4 @@
-## 4.0.0 — Decimal release baseline, repository identity and expanded Gemini capacity
+## 4.0 — Decimal release baseline, repository identity and expanded Gemini capacity
 
 - Establish the 4.0 release line; future product releases advance only by decimal minor versions (4.1, 4.2, …), represented as SemVer `4.1.0`, `4.2.0`, … in npm metadata.
 - Record `ecooorg/Aether_Reverse` as the production repository and `ecooorg/Evolution_Lab` as the isolated evolution research repository; update repository links and the controlled-evolution workflow guard.
