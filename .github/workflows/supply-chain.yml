@@ -75,7 +75,7 @@ jobs:
           trap 'rc=$?; [ "$rc" = 0 ] || echo "$rc" > ci-logs/05-check-sbom-is-non-empty-and-names-the-pa.exit' EXIT
           {
           mkdir -p ci-logs
-          if node -e "const s=require('./reverse.cdx.json'); if(s.bomFormat!=='CycloneDX'||!String(s.metadata?.component?.purl).startsWith('pkg:npm/reverse-compact@')) process.exit(1)" > ci-logs/05-check-sbom.log 2>&1; then rc=0; else rc=$?; fi
+          if node -e "const p=require('./package.json'); const s=require('./reverse.cdx.json'); const expected='pkg:npm/'+p.name+'@'+p.version; if(s.bomFormat!=='CycloneDX'||s.metadata?.component?.purl!==expected) process.exit(1)" > ci-logs/05-check-sbom.log 2>&1; then rc=0; else rc=$?; fi
           [ "$rc" = 0 ] || echo "$rc" > ci-logs/05-check-sbom.exit
           exit "$rc"
           } > ci-logs/05-check-sbom-is-non-empty-and-names-the-pa.log 2>&1
