@@ -22,9 +22,17 @@ _SAFE_GLOBALS = {"__builtins__": {"sorted": sorted, "set": set, "list": list, "i
 
 def _load_source(source: str):
     tree = ast.parse(source, filename="candidate.py", mode="exec")
-    if len(tree.body) != 1 or not isinstance(tree.body[0], ast.FunctionDef):
+    body = [
+        node for node in tree.body
+        if not (
+            isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+        )
+    ]
+    if len(body) != 1 or not isinstance(body[0], ast.FunctionDef):
         raise ValueError("candidate must contain exactly one function")
-    function = tree.body[0]
+    function = body[0]
     if function.name != "unique_sorted" or len(function.args.args) != 1:
         raise ValueError("candidate must define unique_sorted(values)")
     if any(not isinstance(node, _ALLOWED_NODES) for node in ast.walk(tree)):
