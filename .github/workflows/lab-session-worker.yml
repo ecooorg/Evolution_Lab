@@ -53,7 +53,7 @@ jobs:
           deadline = started + timedelta(hours=int(os.environ["DURATION_HOURS"]))
           active = datetime.now(timezone.utc) < deadline
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"active={'true' if active else 'false'}\\n")
+              stream.write(f"active={'true' if active else 'false'}\n")
           print(f"Session deadline: {deadline.isoformat()}; active: {active}")
           PY
 
@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           names = ("SESSION_STARTED_AT", "INTERVAL_MINUTES", "DURATION_HOURS", "CYCLE_NUMBER", "PREVIOUS_RUN_ID", "CURRENT_RUN_ID", "SOURCE_SHA", "MODEL")
           data = {name.lower(): os.environ.get(name, "") for name in names}
-          Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\\n")
+          Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
           PY
 
       - name: Run laboratory regression tests
@@ -150,8 +150,8 @@ jobs:
           active = tests_ok and upload_ok and datetime.now(timezone.utc) + timedelta(minutes=interval) < deadline
           reason = "" if active else ("regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"continue={'true' if active else 'false'}\\n")
-              stream.write(f"stop_reason={reason}\\n")
+              stream.write(f"continue={'true' if active else 'false'}\n")
+              stream.write(f"stop_reason={reason}\n")
           print(f"Continue: {active}; reason: {reason or 'next cycle scheduled within deadline'}")
           PY
 
