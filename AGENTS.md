@@ -9,7 +9,7 @@ This repository holds three things, and these rules apply to every assistant tha
 2. **Aether** — an optional Python 3.12 cognitive subsystem (`aether/`) with persistent memory, a truth-valued knowledge graph, an owner chat (Issues and a private Cloudflare-hosted PWA) and a guarded, currently disabled, autonomous evolution pipeline.
 3. **The delivery machinery** — GitHub Actions workflows, the Owner Console (`aether-ui/`) and the chat Worker (`aether-api/`).
 
-Last reviewed against product version **4.0.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
+Last reviewed against product version **4.1.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
 
 ## 1. Orientation: read before you change anything
 
@@ -79,7 +79,7 @@ The owner works from GitHub's website on an Android tablet and has no local term
 
 ## 4. Version number
 
-The product uses decimal release numbering: public versions advance only as `4.0`, `4.1`, `4.2`, and so on. In npm/JSON carriers, represent each decimal release as a valid three-part SemVer value (`4.0.0`, `4.1.0`, `4.2.0`); never increment a third patch digit. The version tracks approved decimal releases, not individual work steps.
+The product uses decimal release numbering: public versions advance only as `4.0`, `4.1`, `4.2`, and so on. In npm/JSON carriers, represent each decimal release as a valid three-part SemVer value (`4.0.0`, `4.1.0`, `4.2.0`); never increment a third patch digit. Owner rule (2026-12-11, quoted): "подними в обоих репо версию до 4.1 и в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую." Therefore every change to documentation or product code that lands on `main` of this repository and of Evolution_Lab bumps the decimal minor by one step (4.1 → 4.2 → …) in all carriers below, in the same change; this replaces the earlier rule that the version tracks only approved decimal releases. State-only commits written by workflows do not bump the version.
 
 - Every decimal release that lands on `main` updates **all** of these in the same change: `package.json`, `package-lock.json` (root entries), `src/core-version.ts` (`VERSION`), `server.json` (`version` and nested package fields), `docs/ROADMAP.md` (`State as of **X.Y.Z**` and the status table) and any hardcoded version assertion or `State as of` regex in `tests/capabilities-suite.ts`.
 - Increment only the decimal MINOR component for the next release (`4.0.0` → `4.1.0`); keep the SemVer patch component at `.0`. When a stage phase closes, align to its target only if it follows the decimal release sequence; never move backwards.
