@@ -44,6 +44,16 @@ jobs:
       - name: Prepare evidence directory
         run: mkdir -p aether-lab-output
 
+      - name: Record non-secret run metadata
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          keys = ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_EVENT_NAME", "GITHUB_REF", "AETHER_LAB_MODEL")
+          metadata = {key.lower(): os.environ.get(key, "") for key in keys}
+          Path("aether-lab-output/run-metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+
       - name: Run laboratory regression tests
         run: python -m unittest discover -s tests/aether_lab -v
 
