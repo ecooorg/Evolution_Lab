@@ -1,0 +1,37 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from aether_lab.agent import run_cycle
+
+
+OPTIMIZED = '''\
+"""Optimized implementation used by the deterministic harness test."""
+
+
+def unique_sorted(values: list[int]) -> list[int]:
+    return sorted(set(values))
+'''
+
+
+class EvolutionAgentTests(unittest.TestCase):
+    def test_correct_candidate_is_measured_and_saved_without_promotion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_cycle(lambda _source, _task: OPTIMIZED, Path(directory))
+            self.assertEqual(result["correctness"], "pass")
+            self.assertEqual(result["critic"], "pass")
+            self.assertFalse(result["candidate_promoted"])
+            self.assertTrue((Path(directory) / "candidate.py").is_file())
+            self.assertTrue((Path(directory) / "evolution-report.json").is_file())
+
+    def test_incorrect_candidate_is_rejected(self):
+        broken = "def unique_sorted(values):\\n    return list(values)\\n"
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_cycle(lambda _source, _task: broken, Path(directory))
+            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["correctness"], "fail")
+            self.assertFalse(result["candidate_promoted"])
+
+
+if __name__ == "__main__":
+    unittest.main()
