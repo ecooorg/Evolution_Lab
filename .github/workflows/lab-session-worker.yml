@@ -40,38 +40,22 @@ jobs:
     env:
       AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
     steps:
-      - name: Check session is still active
+      - name: Check session deadline
         id: gate
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
           SESSION_STARTED_AT: ${{ inputs.session_started_at }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
         run: |
-          set -euo pipefail
-          gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value' > "$RUNNER_TEMP/session-state.json"
           python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          path = os.path.join(os.environ["RUNNER_TEMP"], "session-state.json")
-          state = json.load(open(path, encoding="utf-8"))
-          now = datetime.now(timezone.utc)
+          import os
+          from datetime import datetime, timedelta, timezone
           started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
-          deadline = started.timestamp() + int(os.environ["DURATION_HOURS"]) * 3600
-          same_session = state.get("started_at") == os.environ["SESSION_STARTED_AT"]
-          active = same_session and bool(state.get("active")) and now.timestamp() < deadline
-          if same_session and not active:
-              state["active"] = False
-              state["stop_reason"] = state.get("stop_reason") or "duration_elapsed_or_manually_stopped"
-              json.dump(state, open(path, "w", encoding="utf-8"), separators=(",", ":"))
+          deadline = started + timedelta(hours=int(os.environ["DURATION_HOURS"]))
+          active = datetime.now(timezone.utc) < deadline
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"active={'true' if active else 'false'}\n")
-              stream.write(f"persist={'true' if same_session and not active else 'false'}\n")
-          print(f"Session active: {active}; state belongs to this run: {same_session}")
+              stream.write(f"active={'true' if active else 'false'}\\n")
+          print(f"Session deadline: {deadline.isoformat()}; active: {active}")
           PY
-          if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
-            gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/session-state.json")" >/dev/null
-          fi
 
       - name: Check out laboratory
         if: ${{ steps.gate.outputs.active == 'true' }}
@@ -113,7 +97,7 @@ jobs:
           from pathlib import Path
           names = ("SESSION_STARTED_AT", "INTERVAL_MINUTES", "DURATION_HOURS", "CYCLE_NUMBER", "PREVIOUS_RUN_ID", "CURRENT_RUN_ID", "SOURCE_SHA", "MODEL")
           data = {name.lower(): os.environ.get(name, "") for name in names}
-          Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+          Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\\n")
           PY
 
       - name: Run laboratory regression tests
@@ -145,62 +129,37 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - name: Persist session state and decide whether to continue
+      - name: Decide whether to continue
         if: ${{ always() && steps.gate.outputs.active == 'true' }}
         id: continuation
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
           TESTS_OUTCOME: ${{ steps.tests.outcome }}
           UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
           SESSION_STARTED_AT: ${{ inputs.session_started_at }}
           INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
-          CYCLE_NUMBER: ${{ inputs.cycle_number }}
-          CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
-          set -euo pipefail
-          current_state="$(gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value')"
-          export CURRENT_STATE="$current_state"
-          python - <<'PY' > "$RUNNER_TEMP/next-session-state.json"
-          import json, os, sys
+          python - <<'PY'
+          import os
           from datetime import datetime, timedelta, timezone
           started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
-          now = datetime.now(timezone.utc)
-          interval = int(os.environ["INTERVAL_MINUTES"])
           deadline = started + timedelta(hours=int(os.environ["DURATION_HOURS"]))
+          interval = int(os.environ["INTERVAL_MINUTES"])
           tests_ok = os.environ.get("TESTS_OUTCOME") == "success"
           upload_ok = os.environ.get("UPLOAD_OUTCOME") == "success"
-          current_state = json.loads(os.environ["CURRENT_STATE"])
-          same_session = current_state.get("started_at") == started.isoformat().replace("+00:00", "Z")
-          not_stopped = same_session and bool(current_state.get("active"))
-          active = not_stopped and tests_ok and upload_ok and now + timedelta(minutes=interval) < deadline
-          reason = "" if active else ("stale_session" if not same_session else current_state.get("stop_reason") or "manually_stopped" if not not_stopped else "regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
-          state = {
-              "active": active,
-              "started_at": started.isoformat().replace("+00:00", "Z"),
-              "interval_minutes": interval,
-              "duration_hours": int(os.environ["DURATION_HOURS"]),
-              "next_at": (now + timedelta(minutes=interval)).isoformat().replace("+00:00", "Z"),
-              "cycle_number": int(os.environ["CYCLE_NUMBER"]) + 1,
-              "previous_run_id": os.environ["CURRENT_RUN_ID"],
-              "stop_reason": reason,
-          }
-          print(json.dumps(state, separators=(",", ":")))
-          print(f"Session active={active}; next cycle={state['cycle_number']}; stop reason={reason}", file=sys.stderr)
+          active = tests_ok and upload_ok and datetime.now(timezone.utc) + timedelta(minutes=interval) < deadline
+          reason = "" if active else ("regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"continue={'true' if active else 'false'}\n")
-              stream.write(f"persist={'true' if same_session else 'false'}\n")
+              stream.write(f"continue={'true' if active else 'false'}\\n")
+              stream.write(f"stop_reason={reason}\\n")
+          print(f"Continue: {active}; reason: {reason or 'next cycle scheduled within deadline'}")
           PY
-          if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
-            gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/next-session-state.json")" >/dev/null
-          fi
 
       - name: Wait configured interval
         if: ${{ steps.continuation.outputs.continue == 'true' }}
         run: sleep "$((${{ inputs.interval_minutes }} * 60))"
 
-      - name: Recheck stop flag and dispatch next experiment
+      - name: Dispatch next experiment
         if: ${{ steps.continuation.outputs.continue == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,12 +171,6 @@ jobs:
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          state="$(gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value')"
-          active="$(python -c 'import json,sys; s=json.loads(sys.argv[1]); print(str(s.get("active", False) and s.get("started_at")==sys.argv[2]).lower())' "$state" "$SESSION_STARTED_AT")"
-          if [ "$active" != "true" ]; then
-            echo "Session was stopped; no next worker will be dispatched."
-            exit 0
-          fi
           next_cycle="$((CYCLE_NUMBER + 1))"
           gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
             -f interval_minutes="$INTERVAL_MINUTES" \
