@@ -1,0 +1,183 @@
+{
+  "attempt_count": 23,
+  "attempt_history": [
+    {
+      "attempt_count": 1,
+      "base_sha": "8b794ba9669b4bb15c634a1e3b69e700dee109f1",
+      "candidate_sha": null,
+      "status": "proposal_only",
+      "workflow_run_id": "48532182147"
+    },
+    {
+      "attempt_count": 2,
+      "base_sha": "057684716eba1593704b5a62a064f1438670570a",
+      "candidate_sha": null,
+      "status": "rejected_worktree",
+      "workflow_run_id": "48532552327"
+    },
+    {
+      "attempt_count": 3,
+      "base_sha": "f32195b8d9c1da0f2b19b56b3f3c101cd592da80",
+      "candidate_sha": null,
+      "status": "unavailable",
+      "workflow_run_id": "48532670868"
+    },
+    {
+      "attempt_count": 4,
+      "base_sha": "be2ace464410d13b4b8d55b1cadaecc136ab94f1",
+      "candidate_sha": null,
+      "status": "unavailable",
+      "workflow_run_id": "48533244707"
+    },
+    {
+      "attempt_count": 5,
+      "base_sha": "be8a4a81e667a27b580fbe82517d76717ba69fca",
+      "candidate_sha": null,
+      "status": "rejected_t2_03",
+      "workflow_run_id": "48533598162"
+    },
+    {
+      "attempt_count": 6,
+      "base_sha": "c5c244e2d115915a27fd1fa5ae371258c0050c56",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48533989163"
+    },
+    {
+      "attempt_count": 7,
+      "base_sha": "6a9216b0b9956736462bd1cbb524fb514d7aae5a",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48538031860"
+    },
+    {
+      "attempt_count": 8,
+      "base_sha": "87ebd00ec89b53492e06877e936c16fe130ac82b",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48563043136"
+    },
+    {
+      "attempt_count": 9,
+      "base_sha": "ceec260a82e18fde7dae27a9f726423c9d856458",
+      "candidate_sha": null,
+      "status": "proposal_only",
+      "workflow_run_id": "48565301334"
+    },
+    {
+      "attempt_count": 10,
+      "base_sha": "5bb1b864d618756dad8308d4cfb924fd4d90432c",
+      "candidate_sha": null,
+      "status": "rejected_worktree",
+      "workflow_run_id": "48567293774"
+    },
+    {
+      "attempt_count": 11,
+      "base_sha": "14f5e1dc54507626df5fb717551e35a1708f5575",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48568020277"
+    },
+    {
+      "attempt_count": 12,
+      "base_sha": "ee2845b1da393beb4563e367a9a5807c15aeb7fc",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48575874399"
+    },
+    {
+      "attempt_count": 13,
+      "base_sha": "beddfda640a31a3934963b89716bc947cab7590e",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48577269883"
+    },
+    {
+      "attempt_count": 14,
+      "base_sha": "ca9cdc895b6f65cc01e36d877dba1be98f231bd8",
+      "candidate_sha": null,
+      "status": "unavailable",
+      "workflow_run_id": "48579157425"
+    },
+    {
+      "attempt_count": 15,
+      "base_sha": "d9f28fc7a36d5700522faf81203dd8fbb1e2e97a",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48588322126"
+    },
+    {
+      "attempt_count": 16,
+      "base_sha": "eeddba1243110a765613b893e6c5b63655ac7a73",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48590362638"
+    },
+    {
+      "attempt_count": 17,
+      "base_sha": "e8b4de4f7aaf2284864c8f4c6eb5bd15638494dd",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48591328392"
+    },
+    {
+      "attempt_count": 18,
+      "base_sha": "2f1d7f3f51d318c76b68f1c70b63bf0636c0e505",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48591998281"
+    },
+    {
+      "attempt_count": 19,
+      "base_sha": "9beacc82308b28f8c9879fead2082a4480b846b0",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48592783266"
+    },
+    {
+      "attempt_count": 20,
+      "base_sha": "474fba42bf57869b8f1ac6fbfb036b521e06fc54",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48593340395"
+    },
+    {
+      "attempt_count": 21,
+      "base_sha": "aa03c5f661d9029c2d50880e8fb34a26bb0df218",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48594260795"
+    },
+    {
+      "attempt_count": 22,
+      "base_sha": "a5266f8f4ae296973008619a04095360fbd0234d",
+      "candidate_sha": null,
+      "status": "rolled_back",
+      "workflow_run_id": "48704749043"
+    }
+  ],
+  "authorization_basis": "owner-chat-confirmation-2026-12-10-tranche-2-seven-key-carousel",
+  "base_sha": "c9e5ea94fe5fb42ae8969ef6c0e37c61e83555c8",
+  "branch_cleanup": null,
+  "candidate_sha": null,
+  "complete": false,
+  "global_evolution_enabled": false,
+  "mainline_modified_by_candidate": false,
+  "max_attempts": 147,
+  "owner_authorized": true,
+  "recorded_at": "2026-12-11T03:21:02.473099+00:00",
+  "remote_checks": null,
+  "result": {
+    "details": {
+      "reason": "Unified-diff hunk line counts do not match its header",
+      "rollback": "isolated worktree discarded; main was not modified"
+    },
+    "status": "rolled_back"
+  },
+  "schema": "aether-test-evolution-trial@1",
+  "status": "rolled_back",
+  "target": null,
+  "test_branch": null,
+  "test_evolution_enabled": true,
+  "workflow_run_id": "48704821380"
+}

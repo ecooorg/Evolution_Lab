@@ -3,6 +3,7 @@ import path from 'node:path';
 import { runBenchmark, type RunSpec } from './benchmark-engine.js';
 import { result } from './core-types.js';
 import { saveJson } from './core-util.js';
+import { checkCommandGate, checkPathWithinRoot } from './benchmark-gate.js';
 export interface NormalizeOptions {
     /** Collapse runs of whitespace to a single space and trim. */
     whitespace?: boolean;
@@ -110,10 +111,16 @@ export async function validateBehavior(spec: RunSpec, expected: {
 /** Load fixtures from a directory: each *.json with { command, args?, expected, normalize? }. */
 export async function runValidationFixtures(dir: string) {
     const abs = path.resolve(dir);
+    const directoryGate = checkPathWithinRoot(abs, process.env, 'Fixture directory');
+    if (directoryGate)
+        throw new Error(directoryGate);
     const names = (await readdir(abs)).filter(n => n.endsWith('.json')).sort();
     const results: unknown[] = [];
     for (const name of names) {
         const raw = JSON.parse(await readFile(path.join(abs, name), 'utf8'));
+        const commandGate = checkCommandGate({ command: raw.command, cwd: raw.cwd });
+        if (commandGate)
+            throw new Error('Fixture ' + name + ': ' + commandGate);
         const r = await validateBehavior({ command: raw.command, args: raw.args ?? [], cwd: raw.cwd }, raw.expected ?? {}, raw.repetitions
             ?? 1, { normalize: raw.normalize });
         results.push({ fixture: name, passed: r.findings[0].passed, id: r.id });

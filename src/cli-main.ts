@@ -6,6 +6,7 @@ import { analyzeAndroid } from './analysis-android.js';
 import { listProcesses, inspectProcess } from './process-inspector.js';
 import { profileProcess } from './profiling-profiler.js';
 import { runBenchmark, compareBenchmarks } from './benchmark-engine.js';
+import { checkCommandGate, checkExpectedFileGate, checkPathWithinRoot } from './benchmark-gate.js';
 import { validateBehavior } from './benchmark-validation.js';
 import { readJson } from './core-util.js';
 import { listProviders } from './providers-registry.js';
@@ -47,6 +48,9 @@ const parsed = parseArgs({
             type: 'string'
         },
         bin: {
+            type: 'string'
+        },
+        input: {
             type: 'string'
         },
     }
@@ -97,6 +101,9 @@ Commands:
   inventory-newer <path>         Newer-generation static inventory markers
   query-knowledge [text]         Query in-tree multi-family knowledge facts
   unified-report                 Build unified report from JSON profile on stdin
+  environment-registry          Read-only inventory of installed compatibility runtimes
+  unified-preservation --input FILE  Aggregate oracle-backed L0-L3 evidence across platforms
+  compatibility-knowledge           Print the sourced four-platform compatibility KB
   analyzers                     List adapters and providers
   doctor                        Check local runtime and store readiness
   mcp                           Start the MCP stdio server
@@ -104,6 +111,14 @@ Commands:
 Output is always JSON on stdout; --json is accepted and has no effect. Errors go to stderr with exit code 1.
 Environment: REVERSE_HOME (artifact directory), REVERSE_EXEC_TIMEOUT_MS (timeout for ps/tasklist/powershell helpers).
 See docs/ for limitations and security.`;
+function assertControlledCommand(command: string, cwd?: string): void {
+    const commandError = checkCommandGate({ command, cwd });
+    if (commandError)
+        throw new Error(commandError);
+    const cwdError = checkPathWithinRoot(cwd ?? process.cwd(), process.env, 'Working directory');
+    if (cwdError)
+        throw new Error(cwdError);
+}
 async function main() {
     let out: any;
     switch (cmd) {
@@ -134,23 +149,34 @@ async function main() {
         case 'profile':
             out = await profileProcess(Number(positional('profile <pid>')), num('--duration', 3000), num('--interval', 250));
             break;
-        case 'benchmark':
+        case 'benchmark': {
+            const command = value('--command') ?? '';
+            const cwd = value('--cwd');
+            assertControlledCommand(command, cwd);
             out = await runBenchmark({
-                command: value('--command') ?? '',
+                command,
                 args: commandArgs(),
-                cwd: value('--cwd'),
+                cwd,
                 timeoutMs: num('--timeout', 30000),
                 repetitions: num('--repeat', 3),
                 label: value('--label')
             });
             break;
+        }
         case 'compare':
             out = await compareBenchmarks(await readJson(positional('compare <before.json> <after.json>')), await readJson(args[1] ?? ''));
             break;
         case 'validate': {
-            const expected = await readJson(value('--expected') ?? '');
+            const command = value('--command') ?? '';
+            const cwd = value('--cwd');
+            assertControlledCommand(command, cwd);
+            const expectedPath = value('--expected') ?? '';
+            const expectedGate = checkExpectedFileGate(expectedPath);
+            if (expectedGate)
+                throw new Error(expectedGate);
+            const expected = await readJson(expectedPath);
             out = await validateBehavior({
-                command: value('--command') ?? '', args: commandArgs(), cwd: value('--cwd'), timeoutMs: num('--timeout', 30000)
+                command, args: commandArgs(), cwd, timeoutMs: num('--timeout', 30000)
             }, expected, num('--repeat', 1));
             break;
         }
@@ -302,6 +328,24 @@ async function main() {
             };
             const out = await analyzeLegacyMac(file, auth);
             console.log(JSON.stringify(out, null, 2));
+            break;
+        }
+        case 'compatibility-knowledge': {
+            const { buildCompatibilityKnowledgeBase } = await import('./compatibility-knowledge-base.js');
+            out = buildCompatibilityKnowledgeBase();
+            break;
+        }
+        case 'environment-registry': {
+            const { collectEnvironmentRegistry } = await import('./unified-environment-registry.js');
+            out = await collectEnvironmentRegistry();
+            break;
+        }
+        case 'unified-preservation': {
+            const inputPath = value('--input');
+            if (!inputPath)
+                throw new Error('usage: reverse unified-preservation --input FILE');
+            const { buildUnifiedPreservationReport } = await import('./unified-compatibility.js');
+            out = buildUnifiedPreservationReport(await readJson(inputPath));
             break;
         }
         case 'query-knowledge': {

@@ -27,7 +27,20 @@ function cors(request,env){
  if(origin!==allowed)return {};
  return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Credentials":"true","Vary":"Origin"};
 }
-function sameOrigin(request,env){const origin=request.headers.get("Origin"),allowed=env.APP_ORIGIN||new URL(request.url).origin;return !origin||origin===allowed}
+function sameOrigin(request,env){const origin=request.headers.get("Origin"),allowed=env.APP_ORIGIN?new URL(env.APP_ORIGIN).origin:new URL(request.url).origin;return !origin||origin===allowed}
+function sameOriginMutation(request,env){const origin=request.headers.get("Origin");return !!origin&&sameOrigin(request,env)}
+function constantTimeEqual(left,right){
+ if(typeof left!=="string"||typeof right!=="string"||!left||!right)return false;
+ const a=new TextEncoder().encode(left),b=new TextEncoder().encode(right);
+ let diff=a.length^b.length;
+ for(let i=0;i<Math.max(a.length,b.length);i++)diff|=(a[i%a.length]||0)^(b[i%b.length]||0);
+ return diff===0;
+}
+async function boundedJson(request,maxBytes=16384){
+ const raw=await request.text();
+ if(new TextEncoder().encode(raw).length>maxBytes)throw new Error("payload_too_large");
+ return JSON.parse(raw);
+}
 async function session(request,env){
  const raw=cookie(request,COOKIE);
  return raw?unseal(raw,env.SESSION_ENCRYPTION_KEY):null;
@@ -95,25 +108,32 @@ export default {
    return new Response(null,{status:302,headers:redirectHeaders});
   }
   if(url.pathname==="/api/result"&&request.method==="POST"){
-   if(request.headers.get("Authorization")!=="Bearer "+env.AETHER_WORKFLOW_SECRET)return json({error:"unauthorized"},401);
-   const body=await request.json().catch(()=>({}));
-   if(typeof body.message_id!=="string"||typeof body.reply!=="string")return json({error:"invalid_payload"},400);
+   if(!env.AETHER_WORKFLOW_SECRET||!constantTimeEqual(request.headers.get("Authorization")||"","Bearer "+env.AETHER_WORKFLOW_SECRET))return json({error:"unauthorized"},401);
+   let body;
+   try{body=await boundedJson(request,20000)}catch{return json({error:"invalid_payload"},400)}
+   if(typeof body.message_id!=="string"||typeof body.reply!=="string"||body.reply.length>12000)return json({error:"invalid_payload"},400);
    const list=await messages(env,OWNER);
    const target=list.find(item=>item.id===body.message_id&&item.role==="user");
    if(!target)return json({error:"message_not_found"},404);
+   if(list.some(item=>item.role==="assistant"&&item.reply_to===body.message_id))return json({ok:true,duplicate:true});
+   if(target.status!=="queued")return json({error:"message_not_pending"},409);
    target.status=body.status==="failed"?"failed":"completed";
-   list.push({id:crypto.randomUUID(),role:"assistant",content:body.reply.slice(0,12000),created_at:new Date().toISOString(),reply_to:body.message_id});
+   list.push({id:crypto.randomUUID(),role:"assistant",content:body.reply,created_at:new Date().toISOString(),reply_to:body.message_id});
    await saveMessages(env,OWNER,list);
    return json({ok:true});
   }
-  if(!sameOrigin(request,env))return json({error:"origin_forbidden"},403);
+  if(url.pathname==="/config.js"&&request.method==="GET")return new Response("window.AETHER_API_URL = location.origin;\n",{headers:{"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+  // Static PWA assets and runtime config are public; only /api/* is session-protected.
+  if(env.ASSETS&&["GET","HEAD"].includes(request.method)&&!url.pathname.startsWith("/api/")&&!url.pathname.startsWith("/auth/"))return env.ASSETS.fetch(request);
+  if(!sameOrigin(request,env)||(request.method==="POST"&&!sameOriginMutation(request,env)))return json({error:"origin_forbidden"},403);
   const current=await session(request,env);
   if(url.pathname==="/api/me"&&request.method==="GET")return json({authenticated:!!current,login:current?.login||null},200,headers);
   if(url.pathname==="/api/logout"&&request.method==="POST")return json({ok:true},200,{...headers,"Set-Cookie":secureCookie(COOKIE,"",0)});
   if(!current||current.login.toLowerCase()!==OWNER)return json({error:"authentication_required"},401,headers);
   if(url.pathname==="/api/messages"&&request.method==="GET")return json({messages:await messages(env,current.login)},200,headers);
   if(url.pathname==="/api/send"&&request.method==="POST"){
-   const body=await request.json().catch(()=>({}));
+   let body;
+   try{body=await boundedJson(request,24000)}catch{return json({error:"invalid_payload"},400)}
    const text=String(body.message||"").trim();
    if(!text||text.length>6000)return json({error:"message_must_be_1_to_6000_chars"},400,headers);
    const minute=Math.floor(Date.now()/60000),rateKey="rate:"+current.login+":"+minute;

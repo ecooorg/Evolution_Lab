@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { profileProcess } from '../dist/profiling-profiler.js';
+import { inspectProcess } from '../dist/process-inspector.js';
 import { inspectionCostMs, windowFor } from './sampling-window.js';
 const home = await mkdtemp(path.join(os.tmpdir(), 'reverse-modes-'));
 process.env.REVERSE_HOME = home;
@@ -66,7 +67,7 @@ test('a profile is persisted as JSON and the series respects identity and cancel
     assert.ok(f.sampleCount >= 1 && f.durationMs < duration - 1000);
     assert.ok(f.artifactPath.startsWith(home));
 });
-test('verified ownership (OBSERVE) accepts an owned process and refuses an unverifiable or foreign one', async () => {
+test('verified ownership (OBSERVE) accepts an owned process and refuses an unverifiable or visible foreign one', async () => {
     const owned = await finding(target(), 'Snapshot', 500, { requireOwnership: 'verified' });
     if (process.platform === 'win32') {
         assert.equal(owned.r.status, 'partial', 'Windows ownership is unknown, so verified mode refuses');
@@ -75,9 +76,17 @@ test('verified ownership (OBSERVE) accepts an owned process and refuses an unver
     else
         assert.equal(owned.f.sampleCount, 1);
     if (process.platform === 'linux' && process.getuid?.() !== 0) {
-        const foreign = await finding(1, 'Snapshot', 500, { requireOwnership: 'verified' });
-        assert.equal(foreign.r.status, 'partial');
-        assert.match(foreign.r.errors.join(' '), /not owned/);
+        // Some isolated PID namespaces run init as the same unprivileged UID as
+        // the test process. Only assert the live foreign-process path when a
+        // genuinely different owner UID is visible; the pure UID contract is
+        // covered independently in process-inspector.test.ts.
+        const init = await inspectProcess(1);
+        const initUid = init.findings[0]?.ownerUid;
+        if (typeof initUid === 'number' && initUid !== process.getuid?.()) {
+            const foreign = await finding(1, 'Snapshot', 500, { requireOwnership: 'verified' });
+            assert.equal(foreign.r.status, 'partial');
+            assert.match(foreign.r.errors.join(' '), /not owned/);
+        }
     }
     // The default (READ_ONLY) behavior is unchanged: unknown ownership is only a limitation.
     const lenient = await finding(target(), 'Snapshot', 500, { requireOwnership: true });

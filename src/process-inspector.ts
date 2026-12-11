@@ -335,6 +335,15 @@ export async function verifyProcessIdentity(pid: number, expectedToken?: string)
     const current = await getProcessIdentity(pid);
     return !!current && current.identityToken === expectedToken;
 }
+export function compareProcessOwnership(currentUid: number | undefined, ownerUid: number | undefined): {
+    owned: boolean;
+    known: boolean;
+    ownerUid?: number;
+} {
+    if (!Number.isInteger(currentUid) || !Number.isInteger(ownerUid))
+        return { owned: false, known: false, ownerUid };
+    return { owned: currentUid === ownerUid, known: true, ownerUid };
+}
 export async function verifyProcessOwnership(pid: number): Promise<{
     owned: boolean;
     known: boolean;
@@ -343,7 +352,7 @@ export async function verifyProcessOwnership(pid: number): Promise<{
     const current = await getProcessIdentity(pid);
     if (!current)
         return { owned: false, known: true };
-    if (typeof process.getuid === 'function' && current.ownerUid !== undefined)
-        return { owned: current.ownerUid === process.getuid(), known: true, ownerUid: current.ownerUid };
+    if (typeof process.getuid === 'function')
+        return compareProcessOwnership(process.getuid(), current.ownerUid);
     return { owned: false, known: false, ownerUid: current.ownerUid };
 }

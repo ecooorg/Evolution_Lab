@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { storeDir } from './core-util.js';
+import { wrapUntrusted } from './core-untrusted.js';
 export interface McpResource {
     uri: string;
     name: string;
@@ -39,12 +40,20 @@ export async function readResource(uri: string) {
     if (!m)
         throw new Error(`Unsupported resource URI: ${uri}`);
     const file = path.join(storeDir(), m[1], `${m[2]}.json`);
-    const text = await readFile(file, 'utf8');
+    const raw = await readFile(file, 'utf8');
+    let value: unknown;
+    try {
+        value = JSON.parse(raw);
+    }
+    catch {
+        value = raw;
+    }
+    const wrapped = wrapUntrusted({ value });
     return {
         contents: [{
                 uri,
                 mimeType: 'application/json',
-                text
+                text: JSON.stringify(wrapped.text)
             }]
     };
 }

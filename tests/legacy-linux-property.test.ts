@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import fc from 'fast-check';
 import { analyzeLegacyLinux } from '../dist/legacy-linux.js';
-import { inspectPackageBuffer } from '../dist/legacy-linux-packages.js';
+import { inspectPackageBuffer, readLinuxPackageMetadata } from '../dist/legacy-linux-packages.js';
 import { summarizeVerneed } from '../dist/legacy-linux-symver.js';
 import type { LegacyAuthorization } from '../dist/legacy-types.js';
 // R-04 for Patch N: hostile-input property tests for the a.out, ELF and archive parsers.
@@ -140,4 +140,22 @@ test('property: maxGlibc is the highest GLIBC_ tag planted between binary noise'
         assert.ok(got !== null);
         assert.equal(compare(versionOf(got), versionOf(expected)), 0);
     }), { seed: SEED, numRuns: 300 });
+});
+test('package metadata path reader examines only a bounded file prefix and never executes script text', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'linux-package-metadata-'));
+    const file = join(dir, 'hostile-installer.run');
+    const sentinel = join(dir, 'should-not-exist');
+    try {
+        const bytes = Buffer.alloc(512 * 1024 + 256);
+        bytes.set([0xed, 0xab, 0xee, 0xdb], 0);
+        bytes.write(`#!/bin/sh\ntouch ${sentinel}\n`, 512 * 1024);
+        await writeFile(file, bytes);
+        const result = await readLinuxPackageMetadata(file);
+        assert.equal(result.kind, 'rpm');
+        assert.ok(result.limitations.some(item => item.includes('not executed')));
+        await assert.rejects(() => import('node:fs/promises').then(fs => fs.stat(sentinel)));
+    }
+    finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });

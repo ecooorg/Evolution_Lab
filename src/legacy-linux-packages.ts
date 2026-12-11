@@ -3,7 +3,7 @@
  * Reads RPM lead/header markers, Debian .deb ar magic, makeself/Loki .run
  * signatures — never executes scriptlets or payloads.
  */
-import { readFile, stat } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import path from 'node:path';
 const MAX_READ = 512 * 1024;
 export interface PackageMetadata {
@@ -20,10 +20,17 @@ export async function readLinuxPackageMetadata(filePath: string): Promise<Packag
     const abs = path.resolve(filePath);
     const st = await stat(abs);
     const n = Math.min(st.size, MAX_READ);
-    const b = n > 0
-        ? (await readFile(abs)).subarray(0, n)
-        : Buffer.alloc(0);
-    return inspectPackageBuffer(b, abs);
+    if (n === 0)
+        return inspectPackageBuffer(Buffer.alloc(0), abs);
+    const handle = await open(abs, 'r');
+    try {
+        const b = Buffer.alloc(n);
+        const { bytesRead } = await handle.read(b, 0, n, 0);
+        return inspectPackageBuffer(b.subarray(0, bytesRead), abs);
+    }
+    finally {
+        await handle.close();
+    }
 }
 export function inspectPackageBuffer(b: Buffer, source = 'buffer'): PackageMetadata {
     const limitations: string[] = [

@@ -1,3 +1,35 @@
+- Manual M–P reference-trial golden acceptance now covers Windows, Linux, classic Mac and Android crafted fixtures in the Nightly Full Verification workflow; this is deterministic L0/static regression coverage only, not a platform oracle or behavioral-equivalence claim.
+- MCP 2026-07-28 stateless stdio core: `server/discover`, per-request protocol-version metadata, response server identity and conservative private/no-cache hints are implemented alongside legacy initialize-based revisions. Streamable HTTP, MRTR, Tasks, subscriptions, pagination and extension negotiation remain unsupported; see [MCP](MCP.md).
+- Offline TRACE candidate ingestion normalizes documented Gemini response wrappers and unified diffs; malformed hunks, ambiguous/multi-file paths and unsafe patch forms fail closed. Detached-worktree application is checked before write and rolled back on failure. T2-03 requires unique registered evidence IDs. ELG-1…ELG-9 static manifests are validated for authorization, exact SHA, evidence freshness/integrity, independent Critic, rollback, ring, rate-limit, incident and emergency-off contracts. These are offline implementation capabilities only; exact-SHA Aether CI `48613480497` PASS on `f72f1a139d85d835338e88add10555ce1ad08477` (473 preflight tests); no launch authority.
+- Gemini direct transport now supports a deterministic seven-key credential carousel (primary plus six project fallbacks), model fallback per key, sanitized diagnostics, and a 14-request / 12,000-token per-pulse budget; owner pulse, sleep, smoke and isolated evolution workflows receive all seven secrets; the candidate sandbox is explicitly verified to receive none. Live provider health remains dependent on the configured Actions secrets.
+## Package execution protocol — 3.1.58
+- Package 4 implementation: untrusted prompt/resource JSON envelopes and bounded keys/depth/collections; deterministic O/P/Q parser and metadata property tests; exact authorization/scenario/source-SHA provenance; machine-readable provider/platform/hardening support inventory; compatibility record source/license/date/scope/confidence/staleness/contradiction validation. Exact-SHA CI and manual full `os: all` matrix verification are pending.
+- The support inventory explicitly reports `unavailable`, `not_probed` and `extension_point` providers; non-current host platforms as `not_verified` (or `unsupported` for an unrecognized host); and hardening as static indicator, presence-only or not implemented. It does not imply runtime enforcement or compatibility.
+
+- The authoritative five-package queue is root `NEXT.md`; package execution and exact-SHA closure rules are in `AGENTS.md`.
+- Accepted code SHA `53d00bc2390b3817f4ae461289bbc090ce0c7f8d`: Aether CI 48489069242, Capabilities 48489069177, full platform matrix 48489263340, Structure 48489069220, Supply chain 48489069144, Aether measurement 48489069305, accelerated G3/G4 48489069225 and exact Aether Sleep dispatch 48489687358 all passed. G4 remains provisionally accepted pending long-term baselines and registered iteration evidence.
+- No green check from a different SHA closes the active package; Aether Sleep push run 48483579831 was cancelled and is not evidence.
+- Later accelerated rerun `48490179256` on SHA `585d24ae2a1a122ae373b102f65c2dd23bbbc093` failed G4 because of noisy M-04/M-05/M-06; it was superseded by pinned-runner G3/G4 run `48518198484` on SHA `6a0ba6bac0731b7eb499422dea9ffa7589bf6bff`, which passed G3 7/7, all eight G4 calibrations and the same-code control with `max_cv=0.10` unchanged.
+- Ed25519 iteration-manifest verification requires the pinned `AETHER_ITERATION_TRUSTED_PUBLIC_KEY`; missing or invalid signatures fail closed. Owner reports the key pair is configured; signed scenario evidence and exact-SHA CI remain pending.
+- The private Owner Console now boots public static assets/runtime config before session auth, has no GitHub Issues fallback, and requires explicit same-origin cookie mutations. Worker deployment `48511531099` and Pages deployment `48511531273` succeeded on SHA `42ffbdbf7ba4bf399060b7907dc48a78306638a3`; the owner separately confirmed OAuth and private send/reply acceptance as PASS.
+- Exact-SHA Package 1 checks on `6a0ba6bac0731b7eb499422dea9ffa7589bf6bff`: Aether CI `48518198504` (391 tests), Structure `48518198416`, Capabilities default job `48518198328`, Supply chain `48518198509` and accelerated G3/G4 `48518198484` passed. Full Capabilities matrix and Aether Sleep dispatch remain for the final acceptance commit.
+- G5 remains shadow and `evolution_enabled=false`.
+- Package 1 also includes P1.3 G7 real recovery evidence, P1.4 owner-confirmed PWA acceptance (PASS), P1.5 documentation parity, P1.6 signed scenario evidence (owner reports Ed25519 keys configured) and P1.7 private chat delivery. Regression foundations are present; signed scenario evidence and owner actions remain open.
+
+## Aether safety and readiness increment — 3.1.24
+
+- T2-03 is integrated into the isolated candidate pipeline: canonical preregistered intent, exact prepared candidate SHA, immutable prediction-chain/metric checks, S3 PSI and independent Critic run before candidate sandbox validation. Safety Ledger transitions bind the patch digest and candidate SHA. Exact-SHA positive/negative acceptance is pending.
+- T0-07 phase timings cover generation, baseline validation, candidate validation and exact-SHA remote checks. `--mode verification-cost` summarizes only observed complete cycles; no complete cycle is claimed while `evolution_enabled=false`.
+- `--mode launch-gates` aggregates available GROUND/TRACE evidence and reports manual/owner/iteration gates as pending. It is read-only and never grants launch authority.
+- `compatibility-knowledge` aggregates built-in Windows/Linux/Mac/Android sourced tables. Structured contradictions use explicit claim/scope/value metadata only.
+- Evidence Integrity adds domain-separated Merkle roots and Ed25519 sign/verify APIs alongside HMAC. Independent Critic rechecks candidates without trusting the primary Critic score.
+- The PWA Evolution Readiness dashboard displays public Actions, roadmap and the `evolution_enabled` invariant; it does not read private SQLite state or secrets.
+
+## TRACE T4 preparation — 3.1.22
+
+- Read-only `/why <path>` / `--mode retrodict` inventories up to 64 matching Git commits in chronological order and feeds a change-size prior into the Bayesian bisect evaluator.
+- Without registered benchmark observations, the result is explicitly `undetermined`; change-size-derived probe costs are labelled proxies, not measured runtime. The adapter does not run benchmarks, modify the worktree, block runtime or grant evolution authority. T4 remains not started; T4-02, measured-history integration and calibration remain open.
+
 
 ## Signed residual register (Audit 37 / audit-2.0.5) — why not now
 
@@ -5,10 +37,10 @@ These items are **explicit non-claims**. Green Capabilities **43426001819** does
 
 | ID | Item | Why it cannot move now without new scope |
 |---|---|---|
-| N-03 / R-14 | Merkle root, Ed25519, `reverse export` / `verify` | Needs new crypto design, key UX, and capability tests; HMAC chain exists but is not public-key export. |
+| N-03 / R-14 | `reverse export` / `verify` CLI, trusted-key lifecycle and external key anchoring | Domain-separated Merkle root and Ed25519 sign/verify APIs are implemented with tamper tests; CLI export/verify, trust-store UX, key rotation/revocation and exact-SHA acceptance remain open. |
 | N-04 / R-08,R-18,H-09 | Full live-agent harness + single-file binary | Large packaging and eval-corpus work; lite `evaluateAgentPrompts` only. |
 | N-02 | Full MCP parity (Windows/Linux/Mac preservation/capture tools) | Library exports exist for many helpers; duplicating every Android-style MCP tool is product scope, not a bugfix. |
-| Q full checklist | KB contradiction engine, env registry, unified L0–L3 report, stability policy | Only envelope + inventory + knowledge facts shipped; claiming "Q done" was incorrect (corrected to **partial**). |
+| Q full checklist | KB contradiction engine, env registry, unified L0–L3 report, stability policy | Four-family sourced-table aggregator and explicit structured-claim contradiction analysis are implemented; Environment Registry and conservative unified L0–L3 report exist. Exact-SHA verification of this increment is pending. Full fact coverage, stability policy, persistent environment lifecycle, image-content provenance and family-complete oracle trials remain open. Q is **partial**. |
 | Matrix limitations | No disassembler, no CVE DB, Windows CPU%, Validation limits, Merkle/signatures, macOS hard limits, optional providers | OS/API or missing corpus; documented as 🚧 in the matrix, not ❌. |
 | D-04 residual | bwrap runtime effectiveness | Binary presence is detected; full user-namespace self-test for bwrap is best-effort and host-dependent. |
 
@@ -17,15 +49,50 @@ These items are **explicit non-claims**. Green Capabilities **43426001819** does
 
 # Capabilities
 
-## Product status 2.0.45
+## Aether GROUND implementation status — 2026-12-10 / product 3.1.25
 
-Aether private chat is deployed and owner-verified end to end: GitHub OAuth sign-in, protected message exchange, assistant response, and conversation-history persistence after page reload. Live Gemini direct authentication and the configured model cascade passed Actions smoke run **47848371504**. Reverse Doctor reported healthy runtime, memory/orchestration and 26 registered analysis providers. Autonomous source evolution remains disabled. A networkless Docker candidate sandbox, explicit remote CI dispatch/wait and an idempotent rollback script are implemented and covered by tests; Aether CI 47871161040 passed the Docker sandbox smoke test and 60 Aether/Reverse tests; the real workflow-token child probe 47871433766 passed. The four-workflow exact-SHA acceptance passed on commit `8cb0bb7ee192d02dfb825f7a5d6a626ac5efd3d9` (Aether CI 47872128813, Capabilities 47872135169, Structure 47872141040, Supply chain 47872146525). The manual GitHub rollback workflow's non-evolution refusal path passed under wrapper run 47874202217; the child workflow rejected the SHA and main remained unchanged. A successful GitHub remote revert after a deliberately failing evolution check and a live model-generated evolution trial remain pending, so production autonomous evolution is not claimed.
+- Structural graph: `indexer@3` emits E1-backed nodes and hyperedges, maps compiled test imports to source modules, discovers MCP tools from registry files and timestamps structural evidence; unchanged indexing is a no-op. Each verification iteration evaluates the real graph in shadow mode and reports invariant/confidence checks.
+- Evidence and metrics: E0–E4 evidence engine, contradiction ledger, M-01…M-08 registry, host/code-fingerprint-scoped calibration, and a fail-closed controlled runner are implemented.
+- Acceptance remains open: the registered scenario iterations and repeated per-metric baselines are accumulating; the first quality-gate result is `insufficient_data`; the real 20+20 seeded positive control detected a +32.3% M-03 regression (run 48088689459); false-positive-rate validation and repeated baselines remain pending. No claim of G3/G4 phase closure is made.
+- G5-06/07: independent replay-based determinism, unique pulse run IDs, selection/drive deltas, ≤5 s overhead, seven distinct shadow scenario iterations with independent Critic and signed evidence are instrumented. The state journal currently has no verified owner-comment permalink, so authorization is false and mode remains `shadow`; the workflow requires both the verifiable owner approval and the full iteration gate before any transition. Safety remains unchanged: `evolution_enabled=false`; autonomous source evolution disabled.
+- G6-05 Owner Console foundation: private chat renders a structured coverage/trust envelope with separate measured/derived/hypothesis counts, stale counts, open contradictions and up to five blind modules. UI parser checks passed on exact SHA 71ff5f59a09efd442a1ebac40be1880439161627 (Capabilities 48199293188, Structure 48199293282, Supply chain 48199293403); the private `/coverage` response contract is now connected; installed-PWA owner acceptance is PASS; automated coverage/trust scenarios remain open.
+- G7-03 storage-growth foundation: read-only SQLite/WAL/SHM and graph size/count snapshot, bounded graph parsing, aggregate-only privacy contract. Exact-SHA checks passed on c2a1f7a104da5075fd85a472f367ba4ecc033973: Aether CI 48198813281, Capabilities 48198813183, Structure 48198813421, Supply chain 48198813356. Nightly snapshot collection/persistence is wired after telemetry compaction and SQLite checkpoint; the retention/recovery scenario iterations and storage-growth acceptance remain open.
 
-**Q is partial (Audit 36 / audit-2.0.5).** Delivered: unified report envelope, knowledge query, newer-gen inventory, MCP+CLI entrypoints. Not delivered: full multi-family KB contradiction checker, full environment registry, Merkle/Ed25519 export-verify, full live-agent harness, single-file binary, full modern-OS oracles. Green matrix: Capabilities **43426001819**.
+
+
+## Aether assessment remediation — 3.1.12 (merged PR #55; exact-SHA verified)
+
+- Test isolation: session-scoped pytest setup redirects SQLite, graph, workspace and drive paths into temporary storage; teardown verifies checked-in memory/state hashes are unchanged; Aether CI repeats the protection with a git diff gate.
+- Structural graph: indexer v3 maps compiled test imports back to source modules, discovers real MCP definitions in registry files, and records evidence-derived verification timestamps. Contract tests compare the live count with the 78-tool MCP documentation and require tested_by edges.
+- Ledger: SQLite schema v11 deduplicates historical identical reflections using SHA-256 content hashes and enforces uniqueness for future writes. Telemetry is stored in its dedicated table by the existing v8 migration; daily compaction remains idempotent.
+- Workflow boundary: push-triggered sleep/measurement runs remain checks without persistent state writes; static tests protect that contract. The six-hour digest no longer queries the private reverse-evolution-test repository.
+- TRACE: T0-02…T0-05 decisions and the bounded 200-history runner-cost measurement are recorded (T0-05 complete); T0-07 verification-cycle cost, T0-08/09 and full T0 acceptance remain open. Preparatory T4-01 toy-world generation and exact posterior enumeration are implemented and exact-SHA verified by Aether CI 48371910949 on `2e8a576e593ebb83ae3935eaf9c7b52e0965ac15`; T4-03 Bayesian-bisect shadow evaluator is also implemented and exact-SHA verified by Aether CI 48373259249 on `aa16df2f006c4f745a5d0359aee94ed988e53f08`; T4 as a phase remains not started. Reverse's structured contradiction analyzer and regression tests also passed Aether CI 48375770642 and Capabilities 48375770422 on code SHA `092e37706768454603fedd1609ba0d404baabcc4`. Historical exact-SHA acceptance for the earlier stabilization increment passed on PR #55; do not treat it as verification of the current documentation HEAD.
+- Safety: `evolution_enabled=false`; no allowlist, protected-path, Critic-threshold or autonomy-level changes.
+
+
+
+
+## Historical product status snapshot (2.0.97)
+
+Aether private chat is deployed and owner-verified end to end: GitHub OAuth sign-in, protected message exchange, assistant response, and conversation-history persistence after page reload. Live Gemini direct authentication and the configured model cascade passed Actions smoke run **47848371504**. Reverse Doctor reported healthy runtime, memory/orchestration and 26 registered analysis providers. Autonomous source evolution remains disabled. A networkless Docker candidate sandbox, explicit remote CI dispatch/wait and an idempotent rollback script are implemented and covered by tests; Aether CI 47871161040 passed the Docker sandbox smoke test and 60 Aether/Reverse tests; the real workflow-token child probe 47871433766 passed. The four-workflow exact-SHA acceptance passed on commit `8cb0bb7ee192d02dfb825f7a5d6a626ac5efd3d9` (Aether CI 47872128813, Capabilities 47872135169, Structure 47872141040, Supply chain 47872146525). The manual GitHub rollback workflow's non-evolution refusal path passed under wrapper run 47874202217; the child workflow rejected the SHA and main remained unchanged. A real GitHub workflow-run revert after a deliberately failing evolution check passed in the isolated `reverse-evolution-test` repository (rollback run 48019109786; revert commit `4ddffbfdcd02a15bb35c47ab84893c7c51d5c8c8`). A live model-generated evolution trial remains pending and production autonomous evolution is not claimed.
+
+## Aether GROUND G0 — verified
+
+G0 is **done** on commit `577c219edb22b38d487f15f60cb55ebf2b0a3c49`. The four required Linux workflows passed on that exact SHA: Aether CI **47971783788**, Capabilities **47971783810**, Structure **47971784010**, Supply chain **47971783822**.
+
+- **Docker controlled execution:** the real benchmark and golden validation both passed in the network-disabled Docker sandbox. Benchmark: 10/10 successful repetitions. Validation: exit code 0, exact stdout `GROUND_SANDBOX_OK\n`, empty stderr.
+- **Isolation probes:** the candidate sandbox accepted writes only in its bounded workspace, rejected writes to the read-only input mount, denied network access and did not expose host credentials. The image is credential-free. This is Linux container evidence; containers share the host kernel and this does not establish equivalent hard isolation on macOS/Windows.
+- **Nested tooling:** the temporary nested source/test fixture passed the repository TypeScript, Biome, Knip, size, format and structure gates; no nested product source was added. The real checkout remains backward compatible with the flat layout.
+- **Runner-noise sample:** two Actions runs each completed 10/10 fixed-corpus repetitions. CVs were 8.55 % and 3.02 %; pooled CV was 6.46 %. Both runs set the host high-load flag, so these are provisional observations, not production baselines. G4 must calibrate noise by metric.
+- **Not delivered by G0:** the measurement ledger, structural evidence graph, calibrated metric registry, live codelets/drives and Critic v2. These remain G1–G7 work. `grounding.enabled: true` is restricted to `mode: shadow`; `evolution_enabled: false`; no model candidate was generated.
+
+**GROUND G1 progress (2.1.0).** G1-01…G1-12 are complete: versioned SQLite ledger, strict Observation/Evidence/Profile contracts, fixed profiles, bounded read-only measurement bridge, CLI measure/ledger, deterministic nested corpus, untrusted-output boundary, owner `/ledger`, shadow-only settings and nightly post-persistence ledger acceptance. Three completed observations for exact SHA `09e255fae8a04c086ae043522eba4dc962d81ab4` were verified with runner class `gh-linux-x64-ubuntu26-20261129.15.1`. T2-07 rollback parity was pulled forward and a real remote workflow-run rollback passed in the isolated test repository (run 48019109786). G2-01 graph-v2 Pydantic contracts are implemented and accepted on exact SHA `b05af8d8a954c626eb9905cee63b78e87697edb2`: Aether CI 48034577954, Capabilities 48034577921, Structure 48034577946, Supply chain 48034577890 all passed. Node types, relation vocabulary, provenance, status, evidence IDs and content hashes are bounded; legacy v1 nodes and hyperedges remain valid. G2-02 is accepted on exact SHA `61a2de5fc85f21da8daa1ecc4a2ec4043a3fb086`: Aether CI 48036479335, Capabilities 48036479324, Structure 48036479082, Supply chain 48036479305 all passed. It upgrades v1 to v2 in memory, persists v2 on first write, preserves legacy `concept`/`focuses_on`/`prefers` data, uses deterministic edge IDs and atomic replace, and enforces a 2 MiB cap. Structural indexing and E1 evidence generation are not claimed; G2-03…G2-09 and G3–G7 remain planned. Controlled execution and autonomous evolution remain disabled.
+
+**Q is partial (Audit 36 / audit-2.0.5).** Delivered: unified report envelope, knowledge query, newer-gen inventory, MCP+CLI entrypoints and an advisory analyzer for explicitly structured same-scope exclusive claims. Delivered in 3.1.23: privacy-preserving read-only Environment Registry snapshot and a unified L0–L3 preservation aggregator that caps the result at the weakest of Windows/Linux/Mac/Android. Not delivered: full multi-family KB contradiction coverage (only four initial built-in facts have structured claim keys), persistent environment lifecycle and image-content provenance, Merkle/Ed25519 export-verify, full live-agent harness, single-file binary, full modern-OS oracles. Green matrix: Capabilities **43426001819**.
 
 ## Product status 2.0.0
 
-Patches **A–Q** are closed. Reverse covers legacy Windows/Linux/Mac/Android analysis plus a **unified compatibility report envelope** and **bounded newer-generation inventory** (PE mitigations, ELF/Mach-O markers, AAB/MSIX paths).
+Patches **A–P** are complete; Patch **Q remains partial**. Reverse covers legacy Windows/Linux/Mac/Android analysis plus a **unified compatibility report envelope**, a bounded newer-generation inventory (PE mitigations, ELF/Mach-O markers, AAB/MSIX paths), and an advisory structured contradiction-analysis foundation.
 
 ### Signed-off residual limitations (Q exit / debt register)
 
@@ -99,7 +166,7 @@ Process sampling remains read-only. It captures an OS start-time identity token 
 | Exact stdout/stderr/exit validation | Always (caller-supplied expected) | Not semantic equivalence |
 | Normalization | `normalize.whitespace` / `timestamps` / `sortLines` | Optional; off by default |
 | Fixture directory runner | `run_validation_fixtures` / CLI `fixtures` | JSON cases only; no jest/pytest discovery |
-| Evidence hash-chain verify | Research sessions | Detects edits to stored chain |
+| Evidence hash-chain verify | Research sessions | Detects edits to stored chain; optional HMAC verification now requires the signed terminal hash to equal the recomputed chain head and refuses signing invalid chains |
 | Optional HMAC signature | `REVERSE_EVIDENCE_KEY` set | Not public-key / Merkle |
 | Change report | `generate_change_report` | Aggregates caller evidence; does not invent metrics |
 
@@ -451,3 +518,126 @@ Additional delivered surface: build/Play-services path markers; Frida call-frequ
 **Implemented and CI-verified:** Python 3.12 package; CoreMemory append/replace and guarded structured memory actions; SQLite archival memory and API budget; top-three salience competition; homeostasis; truth-valued hypergraph and spreading activation; path protection; read-only Reverse adapter; owner-authorized GitHub Issues commands; Gemini-backed free-text replies, guarded structured memory actions, optional sleep reflection and Critic-scored ConsciousHypothesis proposals; memory consolidation; workflow and tests. Aether CI run 47798522386 passed including the existing Reverse npm test.
 
 **Explicit limitations:** Gemini-backed owner responses and sleep reflection require GEMINI_API_KEY; status/command paths work without a model. Memory actions are limited to owner_context and active_focus; persona edits are not exposed. Codelet novelty and anomaly detection are baseline heuristics; the sleep cycle does not generate source patches. The isolated worktree, baseline/candidate build/test, runtime guard, direct fast-forward push and CI-triggered revert pipeline is implemented but disabled by default (R-21). Unit tests exercise a local bare-remote fast-forward push and stale-main rejection; no live model-generated candidate has been applied. The /experiment command proposes and scores a hypothesis only; it does not modify source. Aether is not yet a self-modifying agent.
+
+
+GROUND G1-08: raw Reverse CLI output is wrapped in an explicit `<untrusted_data>` block in Gemini prompts; only bounded status enum and numeric exit code appear outside that block. Prompt-injection regression test added. Free text remains untrusted model context, not verified facts.
+
+GROUND G1-09: authenticated owner `/ledger` returns a bounded (1–100 rows), read-only observation report. Invalid limits fail closed; raw measurement output remains excluded by the ledger decoder.
+
+GROUND G1-10: configuration includes `grounding.enabled: true` with `mode: shadow`; `grounding_settings()` rejects active/unknown modes and returns disabled for legacy configurations missing the section. No runtime activation path is wired by this settings-only increment.
+
+GROUND G1-11: accepted by sleep dispatch 48019937221 and exact-SHA Aether CI 48019704508. The workflow records health, corpus and nested mini-project observations, persists before the final gate, and reads the SQLite ledger afterward. Three completed observations for SHA `09e255fae8a04c086ae043522eba4dc962d81ab4` and runner class `gh-linux-x64-ubuntu26-20261129.15.1` were verified.
+
+
+## GROUND G2-03 — structural indexer (2.0.98)
+
+Done. Exact-SHA commit `04aaedb607775065cfac96cbd656fef1d8355758` passed Aether CI 48040207907, Capabilities 48040207798, Structure 48040207826 and Supply chain 48040207871. The explicit indexer recursively inventories TypeScript modules and test files, records content hashes and exported names, resolves static relative imports (including `index.ts`), and builds test relationships. Node identities include repository-relative paths, avoiding duplicate-basename collisions. Symlinks and generated/dependency directories are skipped. MCP/CLI registry extraction is deterministic. E1 evidence attachment, incremental no-op indexing, per-iteration integration, measured performance and calibrated confidence are not claimed; those remain G2-04 onward. Indexing is not part of the pulse path. Evolution remains disabled.
+
+
+## Aether GROUND G3/G4 foundations — 2.0.101
+
+Implemented in shadow-only mode; exact-SHA acceptance pending. G3 adds deterministic E0–E4 confidence scoring, (`method,input_hash`) deduplication, freshness/coverage decay, the E0 ≤0.30 ceiling, evidence persistence, stale-node queueing, contradiction recording and owner-authorized resolution, coherence scoring, shadow graph evaluation, graph invariant checks and default exclusion of hypothesis edges from spreading activation.
+
+G4 adds the M-01…M-08 registry, deterministic median/MAD/95% interval/CV summaries, interleaved A/B validation, directional regression detection, an informational fail-closed quality gate, metric-sample persistence and SHA/host-scoped baselines.
+
+Not yet proven or enabled: G2-04 indexer-to-E1 attachment, G3 CI invariant wiring and scenario-iteration shadow reports, Docker-controlled profile execution in the production measurement bridge, scheduled measurement workflow, zero-run calibration, real seeded regression, retention and automatic E3 creation. No evolution candidate is generated or applied; `evolution_enabled=false`.
+
+
+### G3/G4 fix-forward 2.0.102
+
+The first Aether CI run on 2.0.101 reported 135 passing and four failures. Legacy cognitive-pipeline fixtures were updated to identify externally measured provenance explicitly; high-confidence contradiction testing now starts from a measured edge rather than allowing an LLM-style hypothesis to create one. Missing pytest imports were added. The implementation's E0 ceiling and default hypothesis exclusion remain intact. Exact-SHA acceptance on `158ce7661c66e88d2755cfe731121fe97a1e5551`: Aether CI 48075548740 (139 Aether/Reverse tests passed; Docker benchmark/validate and isolated sandbox passed), Capabilities 48075548676, Structure 48075548903, Supply chain 48075548712 — all success.
+
+
+### G4 controlled measurement runner — 2.0.104
+
+Added `aether/bridge/controlled.py` and routed the fixed `bench_cli`/ `validate_golden` profiles through the existing credential-free, networkless Docker sandbox. The runner accepts no arbitrary target or argv, records two provenance-bound Observations, stores M-03 and M-07 samples, deduplicates E2 evidence by repository/target/profile hash, and only creates E3 M-03 evidence plus a SHA/host baseline after seven same-host observations meet the registered CV ceiling. Added weekly/manual `.github/workflows/aether_measure.yml` with 30-day artifact retention and SQLite ledger persistence. The runner passed exact-SHA CI: Exact-SHA acceptance on `5f6b301ab4c032b8c449f9d8bd97f80fd138de72`: Aether CI 48078138704 (143 tests passed; Docker benchmark/validate and isolated candidate sandbox passed), Capabilities 48078138666, Structure 48078138507, Supply chain 48078138613 — all success. The weekly/manual workflow has not yet been manually dispatched; no real scheduled measurement run or E3 calibration is claimed.
+
+
+### G6 Critic v2 shadow foundation — 2.0.106
+
+Experiment hypotheses now require a registered metric ID. Critic v2 checks for a fresh (≤scenario-iteration), non-noisy baseline scoped to the current source fingerprint and runner class, structural graph context, dependent modules, `tested_by`, `regressed_by`, open contradictions, and exact structured prior-failure keys. It logs score components and evidence references. The mode is explicitly `shadow`; the legacy critic remains authoritative until G6 acceptance. No candidate is applied or published, and autonomous evolution remains disabled. Exact-SHA verification is pending.
+
+### G4 calibration-window correction — 2.0.108
+
+The 20-observation same-code no-change control is split into two disjoint 10-sample arms; the seeded positive control remains 20+20. The first 20-sample run (48134790322) showed M-04/M-06 still noisy when calibrated on the default 7-sample window. Their per-metric `min_runs` is therefore raised to 21 (`metrics@2`), using the latest 21 real observations. `max_cv=0.10`, noise thresholds and regression thresholds remain unchanged. Exact-SHA rerun pending. To keep the 20-run negative control valid without weakening live candidate evaluation, `control_min_runs=10` applies only to same-code 10+10 controls; the baseline still requires 21 observations and real candidate comparisons still require 21 per arm.
+
+### G5-01 budgeted measurement planner — 2.0.110
+
+Implemented `aether/core/planner.py` and `python -m aether.main --mode measure --plan`. The planner ranks active structural source modules using the specified weighted score (staleness, confidence gap, STI, graph centrality and cost efficiency), applies deterministic node-id tie-breaking, respects run/time budgets, skips queued/running nodes, persists `planned_json` and queue entries, and executes only read-only `source_inventory` profiles. `--dry-run` previews without persistence or execution. Exact-SHA verification pending.
+
+### G4 20-run acceptance result — 2.0.109
+
+Accelerated run `48138960773` passed with 20 controlled repetitions, all eight baselines calibrated, 20 same-code no-change observations split 10+10, and a seeded 20+20 positive control that detected regression. M-04/M-06 use 21-sample baseline calibration and 10-per-arm only for same-code negative control; real candidate comparisons retain 21 per arm. `max_cv=0.10` and all noise/regression thresholds are unchanged. G4 remains PROVISIONALLY_ACCEPTED while long-term baselines continue.
+
+### G4 accelerated acceptance and measurement semantics — 2.0.105
+
+The accelerated workflow runs seven independent G3 real-graph shadow evaluations and a repeated G4 suite with 20 controlled observations, 20 CI test measurements, five unrecorded warmups per read-only profile, 27 measured repetitions for M-04/M-05/M-06, trailing-window same-code 10+10 negative controls (20 real no-change observations per metric), and a seeded 20+20 M-03 positive control. It uses an isolated SQLite ledger and read-only GitHub token permissions. Accelerated runs are explicitly not counted as scenario-iteration evidence days. G3's limited transition gate requires seven unique graph-verification scenario iterations. Only signed manifests with independent Critic approval count; repeated workflow triggers do not add scenario coverage.locking. G7's retention scenario-iteration and TRACE T3's scenario-iteration gates are unchanged. M-08 compares normalized semantic source-inventory output rather than volatile raw JSON. G4 acceptance remains blocked if any metric is noisy or incomplete; the M-04 timer now measures only the bounded analyzer subprocess.
+
+
+**Verified accelerated acceptance — run 48108610623 (code SHA 286cd198519191640b1a6a2d3096a449ba968823).** G3 passed 7/7 independent shadow evaluations with 162/162 structural nodes E1-backed, 390/390 evidence-backed edges, coherence 1.0 and zero invariant findings. G4 passed with all eight baselines calibrated, all eight trailing-window same-code controls stable, and the seeded 20+20 M-03 positive control detecting a +30.2% regression without noise. Artifact 16189332646. Exact-SHA CI: Aether CI 48108610626 (153 Python + 193 Node tests), Capabilities 48108610755, Structure 48108610573, Supply chain 48108610532, measurement 48108610641 and sleep 48108610656 — all successful. This is accelerated/provisional acceptance only; iteration-based acceptance and separate evolution launch gates remain open.
+
+
+## G5-10 intrinsic motivation signals — 3.1.3 (verification pending)
+
+A typed MotivationSignal contract accepts only measured/derived signals backed by E1–E4 evidence references. Stale, noisy, future-dated, malformed, hypothesis-only and E0-only inputs fail closed. A provisional deterministic motivation@1 score accounts for knowledge gap, information gain, prediction error, novelty, goal relevance, actionability, evidence quality, resource cost and risk. Ranking is deterministic and shadow-only; it does not change the live pulse attention winner selection, execute research or authorize source mutation. allowlist_mastery is represented separately from reverse_mastery. Exact-SHA Aether CI, Capabilities and Supply chain verification are pending; 3.1.3 restores the locked dependency version after the 3.1.1 ETARGET failure.
+
+
+## GROUND G2/G3/G4 delivery — product 3.1.8 (verification pending)
+
+`aether --mode index` refreshes the structural graph and `--full` includes its full snapshot. `/graph` reports bounded node/edge details including confidence, origin, status and evidence IDs. `/ledger resolve <id> <reason>` requires authenticated owner authorization. Evidence tests cover E0–E4 weights, freshness/age decay, deduplication, E0 cap, stale propagation, graph invariants and contradiction resolution. E3 requires the registry's full `min_runs` count on a single host/repository/code fingerprint. SQLite schema v2 supports 90-day daily compaction; observations linked to evidence are retained with their digest and summary, and compaction reports the 8 MiB size guard. Exact-SHA verification pending.
+
+
+## 3.1.5 command routing correction (verification pending)
+
+Explicit owner slash commands now route before the default status mode, preserving the authorization gate for manual contradiction resolution. The 3.1.4 Aether test run identified two command-dispatch regressions; the fix is covered by the existing CLI authorization tests and is pending exact-SHA CI.
+
+
+## G5-11 pre-registered prediction foundation — 3.1.6 (verification pending)
+
+The planner records an M-05 duration forecast before measurement execution. Noise sigma is derived from MAD only when at least seven samples share host, repository SHA and code fingerprint; otherwise the metric registry noise floor applies. After the measurement, the prediction record stores a normalized, noise-aware Prediction Error and evidence IDs. Novelty decays geometrically for repeated target/metric pairs with a 0.05 floor. This remains shadow bookkeeping; it is not evidence, a reward, or action authority.
+
+
+## G5-12 hierarchical goals — 3.1.7 (verification pending)
+
+Persistent `goal_records` support Owner, System, Development and Research goals. Owner/System creation requires owner authorization; Development requires an Owner/System parent; Research requires a higher-level parent and is proposal-only. Owner approval can accept a proposal but never sets `execution_authorized`. Each record requires rationale, expected value, uncertainty, budget, safe method and stop condition. Ranking is deterministic and hierarchy-first.
+
+
+## G6-09 structured Reflexion and exact-SHA gate — 3.1.8 (verification pending)
+
+`reflexion@1` stores prediction, observed result, cause hypothesis and uncertainty, lesson, applicability, E1+ evidence IDs, outcome and expiry. Critic uses only active, unexpired lessons matching the exact component/metric, with evidence and uncertainty ≤0.5; open graph contradictions hard-block approval. Remote acceptance now creates a temporary immutable branch at the tested SHA, dispatches required workflows against that ref, then deletes it, avoiding races with nightly state commits.
+
+
+## G4 M-01 noise-aware sampling — product 3.1.9 (verification pending)
+
+M-01 calibration now requires 21 real observations; the same-code negative control uses two disjoint 14-observation arms. The accelerated runner computes its controlled repetitions from the metric registry. The CV ceiling remains 10%; noisy measurements continue to block acceptance. Exact-SHA Aether CI, Capabilities, Structure, Supply chain and accelerated G3/G4 verification pending.
+
+
+## G4 M-01 calibration fixture — product 3.1.10 (verification pending)
+
+Corrected the calibration-window test fixture to contain 28 chronological samples (7 noisy historical + 21 stable current) and assert the current 21-sample window. This is test-only; runtime behavior and the 10% CV ceiling are unchanged. Exact-SHA verification pending.
+
+
+## TRACE T1 cycle readiness — 3.1.14 (verification pending)
+
+- Implemented a deterministic shadow evaluator for seven unique completed run IDs, requiring zero provenance violations and nominal agreement with GROUND. Repeated IDs do not count twice; conflicting duplicates and malformed evidence fail closed.
+- The gate separates development readiness from scenario-iteration evidence, which remains operational monitoring. It never enables active mode, blocks runtime or grants evolution authority.
+- Exact-SHA Aether CI, Capabilities, Structure and Supply chain checks are pending.
+
+
+## Product 3.1.15 — G5/G6/G7 and TRACE T1/T2 foundations (verification pending)
+
+- G5 novelty scoring accepts only bounded sequence inputs, caps text at 4 KiB and evaluates the latest 1000 measured anomaly records.
+- G6 private Owner Console reports provenance classes, PSI/undetermined claims and A3 coverage diagnostics; Pages deployment passed. Installed-PWA owner acceptance is PASS; automated coverage/trust scenarios remain open.
+- G7 nightly telemetry aggregates up to 100 valid storage snapshots and reports SQLite/graph byte deltas without exporting stored content. iteration-based retention/size soak remains open.
+- TRACE T1-11 requires seven unique completed runs, zero PV violations and nominal agreement with GROUND; iteration-based T1-09 remains separate.
+- TRACE T2-01/02 safety tables and immutable SHA-256 prediction preregistration with PR-2 ancestry check are implemented. T2-03 is integrated into the isolated candidate pipeline with exact prepared SHA, S3 PSI, independent Critic and Safety Ledger binding; end-to-end acceptance remains pending and evolution remains disabled.
+- Aether CI passed 333 tests on the implementation SHA; final release SHA verification pending.
+
+
+## Aether iteration-readiness migration — 3.1.25
+
+- G3/G5/G7 readiness is evaluated from unique scenario-iteration manifests with exact source SHA, evidence digest, independent Critic and integrity proof.
+- G3 requires 7 scenarios; G5 requires 8 including runtime-safety guard; G7 requires 9 including both logical-time and real-infrastructure scenarios.
+- LogicalClock supports deterministic virtual-time scenarios; real persistence/recovery scenarios remain explicitly real-time evidence.
+- Launch readiness reports pending tasks, remaining iterations and next scenario IDs. No gate is passed by the migration alone.
+- `evolution_enabled=false` and separate owner authorization remain unchanged.

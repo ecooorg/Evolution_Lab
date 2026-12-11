@@ -11,3 +11,8 @@ def test_slash_commands_and_free_text_are_parsed():
     assert parse_command("/status")==("/status","")
     assert parse_command("/graph analysis")==("/graph","analysis")
     assert parse_command("Please inspect the build")==("/message","Please inspect the build")
+
+ 
+def test_ledger_slash_command_is_recognized_and_bounded():
+    assert parse_command("/ledger") == ("/ledger", "")
+    assert parse_command("/ledger 12") == ("/ledger", "12")

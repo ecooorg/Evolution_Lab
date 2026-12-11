@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import fc from 'fast-check';
 import { analyzeLegacyMac } from '../dist/legacy-mac.js';
+import { parseInfoPlistSummary } from '../dist/legacy-mac-parsers.js';
 import type { LegacyAuthorization } from '../dist/legacy-types.js';
 const SEED = 0x0ace0ace;
 const auth: LegacyAuthorization = {
@@ -74,4 +75,12 @@ test('property: PEF magic is never classified as Mach-O', async () => {
     finally {
         await rm(dir, { recursive: true, force: true });
     }
+});
+test('property: Info.plist summary parser remains total for bounded hostile text', () => {
+    fc.assert(fc.property(fc.string({ maxLength: 8192 }), text => {
+        const summary = parseInfoPlistSummary(text);
+        assert.ok(summary === null || typeof summary === 'string');
+        if (summary !== null)
+            assert.ok(summary.length <= 1100);
+    }), { seed: SEED + 1, numRuns: 200 });
 });

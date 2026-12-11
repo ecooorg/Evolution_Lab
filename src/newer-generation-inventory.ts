@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { assertAuthorizationPresent } from './legacy-gate.js';
+import type { LegacyAuthorization } from './legacy-types.js';
 /**
  * Newer-generation static inventory hints (Patch Q step 4, bounded).
  * Pure Buffer / path walks — no external tools. Hostile input must not throw.
@@ -31,7 +34,12 @@ export interface NewerGenerationInventory {
     };
     evidence: string[];
     limitations: string[];
+    authorization: LegacyAuthorization;
+    sourceSha256: string | null;
 }
+const MAX_INVENTORY_BUFFER_BYTES = 8 * 1024 * 1024;
+const MAX_ENTRY_NAMES = 4096;
+const MAX_ENTRY_NAME_LENGTH = 1024;
 function u16(b: Buffer, o: number): number {
     return o + 2 <= b.length ? b.readUInt16LE(o) : 0;
 }
@@ -41,7 +49,10 @@ function u32(b: Buffer, o: number): number {
 export function inventoryNewerGeneration(input: {
     buffer?: Buffer;
     entryNames?: string[];
+    authorization: LegacyAuthorization;
 }): NewerGenerationInventory {
+    assertAuthorizationPresent(input.authorization, 'inventory_newer_generation');
+    const sourceBuffer = Buffer.isBuffer(input.buffer) ? input.buffer : undefined;
     const out: NewerGenerationInventory = {
         familyHints: [],
         windows: {
@@ -57,13 +68,27 @@ export function inventoryNewerGeneration(input: {
         mac: { magic: null, arm64: false, fat: false, codesignMarker: false },
         android: { aabMarkers: [], splitMarkers: [], minSdkHint: null },
         evidence: [],
+        authorization: input.authorization,
+        sourceSha256: sourceBuffer ? createHash('sha256').update(sourceBuffer).digest('hex') : null,
         limitations: [
             'Bounded header/path inventory only; not a full modern-OS compatibility oracle.',
             'Mitigation flags are PE characteristics bits, not runtime enforcement proof.',
             'MSIX/AAB detection is path/marker based when entry names are supplied.',
         ],
     };
-    const names = (input.entryNames ?? []).map(n => n.replace(/\\/g, '/'));
+    if (input.buffer !== undefined && !sourceBuffer)
+        out.limitations.push('Non-Buffer input was ignored.');
+    const rawNames: unknown[] = Array.isArray(input.entryNames) ? input.entryNames : [];
+    if (input.entryNames !== undefined && !Array.isArray(input.entryNames))
+        out.limitations.push('Non-array entry-name input was ignored.');
+    if (rawNames.length > MAX_ENTRY_NAMES)
+        out.limitations.push(`Entry-name list capped at ${MAX_ENTRY_NAMES} items.`);
+    const stringNames = rawNames.filter((name): name is string => typeof name === 'string');
+    if (stringNames.length !== rawNames.length)
+        out.limitations.push('Non-string entry names were ignored.');
+    const names = stringNames.slice(0, MAX_ENTRY_NAMES).map(n => n.slice(0, MAX_ENTRY_NAME_LENGTH).replace(/\\/g, '/'));
+    if (stringNames.some(n => n.length > MAX_ENTRY_NAME_LENGTH))
+        out.limitations.push(`Entry names capped at ${MAX_ENTRY_NAME_LENGTH} characters.`);
     const lower = names.map(n => n.toLowerCase());
     for (const n of lower) {
         if (n.includes('appxmanifest.xml') || n.endsWith('.msix') || n.includes('appxmetadata/')) {
@@ -83,7 +108,9 @@ export function inventoryNewerGeneration(input: {
             out.familyHints.push('mac-codesign');
         }
     }
-    const b = input.buffer;
+    if (sourceBuffer && sourceBuffer.length > MAX_INVENTORY_BUFFER_BYTES)
+        out.limitations.push(`Header parsing capped at ${MAX_INVENTORY_BUFFER_BYTES} bytes; source digest covers the complete input.`);
+    const b = sourceBuffer?.subarray(0, MAX_INVENTORY_BUFFER_BYTES);
     if (!b || b.length < 64) {
         out.limitations.push('Buffer too short for PE/ELF/Mach-O header walk');
         return out;

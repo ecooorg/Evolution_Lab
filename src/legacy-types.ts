@@ -107,6 +107,10 @@ export interface SourcedTableEntry {
     license: string;
     /** ISO date when the fact was retrieved or last verified (YYYY-MM-DD). */
     retrievedAt: string;
+    /** Optional declared scope, confidence and links to explicit contradictions. */
+    scope?: string;
+    confidence?: number;
+    contradictionRefs?: string[];
     /** Optional content hash of the source material or signature blob. */
     contentHash?: string;
     /** Optional signature / rule text used by a detector (never a binary). */

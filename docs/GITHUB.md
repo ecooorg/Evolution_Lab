@@ -1,52 +1,39 @@
-# Publish Reverse to GitHub
+# GitHub delivery and verification
 
-## Owner workflow (no local terminal)
+Canonical production repository: `ecooorg/Aether_Reverse`. The separate isolated evolution research repository is `ecooorg/Evolution_Lab`; do not treat lab commits as production releases.
 
-The repository owner works **only from GitHub’s website on an Android tablet** — no PC shell, no local Node/npm.
+## Branches, pull requests and direct delivery
 
-- Patches are applied by uploading changed files through the GitHub web UI.
-- **Verification is CI-only.** Assistants must put every required check into tests and workflows; do not ask the owner to run `npm` commands.
-- Status is judged from Actions run results and AI-DEBUG-SUMMARY artifacts, not from a local machine.
-- See AGENTS.md section *3.0 Owner environment*.
+- The default branch is main. When the owner authorizes repository work and the connected GitHub integration has write access, the assistant commits directly to main.
+- Delivery is by small, atomic, fast-forward commits guarded by the expected current SHA. No branches, pull requests, ZIP archives, manual file uploads or extra confirmation steps.
+- Never force-push or rewrite history. If the main SHA changes during work, fetch the new head and retry against that exact SHA.
+- Each code, configuration, test and documentation change is recorded in CHANGELOG.md. Product version metadata is kept in sync on every delivered increment.
+- If an Actions check fails, stop stacking changes on the red commit. Diagnose the first failure, fix forward or revert, then verify the new main SHA.
+- Do not ask the owner to run local commands. All acceptance checks belong in tests and workflows.
 
+## Required CI
 
-1. Create an empty repository named `reverse` under your GitHub account or organization. Do not initialize it with a README, license, or `.gitignore` because this project already contains them.
-2. From the project directory, install dependencies and verify the build:
+Every delivered main increment must be checked on its exact commit SHA by:
+- Aether CI — Aether/Reverse integration, Python tests, sandbox build/smoke and workflow probes.
+- Capabilities — Reverse build, unit tests, CLI/MCP capability suite and quality gates.
+- Structure — nested source/import and Markdown-link integrity.
+- Supply chain — production dependency audit, npm signatures and SBOM.
 
-   ```bash
-   npm install
-   npm test
-   ```
+Record each run ID in docs/ROADMAP.md and the relevant phase journal. A green run on another SHA is not evidence for the current commit.
 
-3. Initialize and commit:
+Capabilities push runs use the Linux Node 22 job to keep routine verification inexpensive. The manual workflow_dispatch matrix can run os: all for Linux, macOS and Windows on Node 22/24 when cross-platform coverage is needed. Structure also supports a manual OS matrix. Do not infer Windows/macOS results from Linux-only runs.
 
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial Reverse compact analysis core"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/reverse.git
-   git push -u origin main
-   ```
+## Owner environment
 
-4. In GitHub, review repository visibility, description, topics (`typescript`, `nodejs`, `mcp`, `benchmarking`, `reverse-engineering`, `performance-analysis`), and security settings.
-5. Replace `YOUR-USERNAME` references in README and documentation with the real owner/repository.
-6. CI is already provided by `.github/workflows/capabilities.yml` (Node.js 22/24 on Linux, macOS and Windows) and `.github/workflows/structure.yml`. Add a release workflow, issue templates, and CODEOWNERS before tagging a public release.
-7. Create a version tag only after tests pass and the manual `os: all` Capabilities run is green (use the current version from `package.json`, for example `git tag v1.1.0-beta.2 && git push origin v1.1.0-beta.2`; the first public tag was planned as `v0.1.0`).
-
-Never commit private binaries, benchmark data containing sensitive paths, credentials, `.env` files, or local `.reverse` evidence. Review `git diff --cached` before committing.
+The owner does not need a local terminal. Do not ask for npm ci, npm test, shell commands, ZIP uploads or manual file edits. Use Actions artifacts and run IDs to report evidence. Never place secrets, private binaries, sensitive target paths or user data in the repository or CI logs.
 
 ## Saving GitHub Actions minutes
 
-Linux minutes count 1x, Windows 2x and macOS 10x; public repositories are not charged, private ones get a monthly allowance. The workflows are tuned for that:
-
-- **Triggers.** Pushes run only on `main` and `develop`; every other branch is checked through its pull request. Changes that touch only documentation no check reads (`README.md`, `AGENTS.md`, `docs/BENCHMARKS.md`, `docs/GITHUB.md`, `docs/SECURITY.md`, `.gitignore`) skip `capabilities.yml`. `docs/MCP.md`, `docs/CAPABILITIES.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md` and `docs/AUDIT.md` are deliberately not skipped because the capability suite compares them with the real tool list, the provider list and the delivered state of patches A–D. `structure.yml` has no path filter, so Markdown links are still checked on documentation-only changes. If a branch protection rule requires `capabilities` checks, a skipped workflow stays "pending"; either do not require them or remove `paths-ignore`.
-- **Automatic runs are minimal.** A push to `main`/`develop` or a pull request starts one Linux job on Node 22 (unit tests, capability suite, report). `structure.yml` adds a few seconds of Linux. Nothing runs on macOS or Windows by itself, and there is no scheduled run.
-- **Extended runs are manual.** Open Actions → Capabilities → Run workflow and choose `os`: `all` runs Linux, macOS and Windows on Node 22/24, then the package check (Linux and Windows) and the merged capability matrix; `ubuntu-latest`, `windows-latest` or `macos-latest` limits it to one system. Run `all` before tagging a release or declaring a patch done; run a single system when only that platform is in question.
-- **Cancellation.** `concurrency` cancels a superseded run of the same workflow, event type and ref, so a manual run is never cancelled by a later push.
-- **Time limits.** Every job has a `timeout-minutes` limit instead of the 6-hour default.
-- **Caching and duplicate work.** `actions/setup-node` caches npm; `npm ci --ignore-scripts` avoids a second TypeScript build from the `prepare` hook; the old `ci.yml` was merged into the Linux cells because it installed and built the same code again.
-- **Skip a run.** Put `[skip ci]` in a commit message for changes that need no verification.
+- Pushes to `main` run the required Linux checks. Pull-request checks run on the proposed head SHA before integration; changed workflows also need their own dispatch/acceptance run.
+- Documentation-only paths may skip Capabilities only where its path filters explicitly allow it; Structure remains responsible for Markdown links and repository layout.
+- actions/setup-node caches npm and jobs use npm ci --ignore-scripts to avoid duplicate builds.
+- Jobs have explicit timeouts. Concurrency must not cancel a required acceptance run for a newer push.
+- Use manual cross-platform matrices only when platform coverage is required; never claim a matrix passed unless its run is recorded.
 
 ## Diagnostics in the workflows
 
@@ -59,7 +46,7 @@ The established workflows (`Capabilities`, `Structure`, `Supply chain` and `Muta
 
 
 - Every capability job writes a **job summary** (stored in that artifact, not shown on the run page) (runner facts, totals, failed checks, the ten slowest checks, limitations and drift of that platform), emits an annotation for each failed check and for any check slower than 60 s, and keeps the capability JSON plus the JUnit XML (per-check durations) inside the single per-workflow artifact. A single check that hangs is reported by name after 240 s instead of ending the job at its timeout.
-- `structure.yml` keeps the checker output in the single per-workflow artifact and in the job summary, and prints warnings (never failures) for CRLF files, tracked build output, archives, possible secret files and folders deeper than the layout allows. A manual run can choose one OS or all three.
+- `structure.yml` keeps the checker output in the single per-workflow artifact and in the job summary, and prints warnings (never failures) for CRLF files, tracked build output, archives, possible secret files and path/symlink violations; nested source and test folders are permitted. A manual run can choose one OS or all three.
 - Actions are pinned to full commit SHAs in `capabilities.yml` and `structure.yml`; two references in `supply-chain.yml` are still tags (F-75, open; the capability check *GitHub Actions are pinned to full commit SHAs* shows 🚧 until they are pinned); the version in the trailing comment of each `uses:` line (for example `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, `actions/upload-artifact` v7.0.1) names the release the SHA belongs to. The Node 20 deprecation warning seen in older logs came from `checkout@v4`. Update a pin together with its comment, and let Dependabot propose the change.
 
 - **Quiet console and downloadable diagnostics.** Command output is captured under `ci-logs/`; per-workflow upload steps run with `if: always()` so failures still produce diagnostics. `Capabilities`, `Structure`, `Mutation testing` and `Nightly Full Verification` merge job parts into one detailed-log artifact; `Supply chain` uploads its detailed logs directly. Each also publishes `AI-DEBUG-SUMMARY.md` as a separate artifact. The artifact download is a ZIP; the summary is a plain Markdown file. Re-run `node tests/ci-quiet.mjs .github/workflows/*.yml` after adding a step to an unwrapped workflow and ensure it is captured.

@@ -10,3 +10,6 @@ ci-logs/
 structure-output.txt
 .stryker-tmp/
 reports/
+
+# Generated binary corpus fixtures (never commit binaries)
+tests/aether/corpus/generated/

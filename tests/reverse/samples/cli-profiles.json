@@ -1,0 +1,232 @@
+{
+  "health": {
+    "operation": "doctor",
+    "status": "completed",
+    "requiredNode": ">=22",
+    "storeWritable": true,
+    "providers": [
+      {
+        "name": "builtin-native-header",
+        "state": "implemented",
+        "capabilities": [
+          "ELF/PE/Mach-O structure",
+          "sections",
+          "symbols",
+          "imports"
+        ]
+      }
+    ]
+  },
+  "analyzers": [
+    {
+      "name": "builtin-native-header",
+      "state": "implemented",
+      "capabilities": [
+        "ELF/PE/Mach-O structure",
+        "sections",
+        "symbols",
+        "imports"
+      ]
+    },
+    {
+      "name": "builtin-source",
+      "state": "implemented",
+      "capabilities": [
+        "source inventory",
+        "comment-aware imports"
+      ]
+    }
+  ],
+  "source_inventory": {
+    "schemaVersion": "1.0",
+    "operation": "source_inventory",
+    "status": "completed",
+    "findings": [
+      {
+        "fileCount": 2,
+        "totalBytes": 98,
+        "approximateLines": 5,
+        "filesByExtension": {
+          ".ts": 2
+        },
+        "externalImportReferences": [],
+        "packageManifest": {
+          "name": "grounding-mini-project",
+          "version": "1.0.0",
+          "dependencies": {
+            "left-pad": "1.3.0"
+          }
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "kind": "directory",
+        "source": "<fixture>",
+        "details": {
+          "sizeBytes": 4096
+        }
+      }
+    ],
+    "limitations": [
+      "Source inventory with comment-aware import extraction."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  },
+  "dependencies": {
+    "schemaVersion": "1.0",
+    "operation": "dependency_analysis",
+    "status": "completed",
+    "findings": [
+      {
+        "name": "left-pad",
+        "declaredVersion": "1.3.0",
+        "resolvedVersion": null,
+        "source": "package.json",
+        "direct": true
+      }
+    ],
+    "evidence": [],
+    "limitations": [
+      "No lockfile; only declared ranges."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  },
+  "binary_header": {
+    "schemaVersion": "1.0",
+    "operation": "binary_analysis",
+    "status": "completed",
+    "findings": [
+      {
+        "format": "ELF",
+        "bitness": 64,
+        "endian": "little",
+        "architecture": "x86_64",
+        "fileSize": 64,
+        "entryPoint": "0"
+      }
+    ],
+    "evidence": [
+      {
+        "kind": "file",
+        "source": "<generated-corpus-file>",
+        "sha256": "<sha256>"
+      }
+    ],
+    "limitations": [
+      "Header recognition only; no disassembly."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  },
+  "bench_cli": {
+    "schemaVersion": "1.0",
+    "operation": "benchmark",
+    "status": "completed",
+    "findings": [
+      {
+        "repetitionsRequested": 3,
+        "repetitionsCompleted": 3,
+        "successfulRuns": 3,
+        "meanDurationMs": 18.883,
+        "medianDurationMs": 18.719,
+        "resourceMetrics": {
+          "method": "proc",
+          "runsWithData": 3,
+          "runsMeasured": 3,
+          "available": true
+        },
+        "runs": [
+          {
+            "exitCode": 0,
+            "timedOut": false,
+            "stdout": "49995000"
+          }
+        ]
+      }
+    ],
+    "evidence": [],
+    "limitations": [
+      "Timing is descriptive; three runs are not sufficient for the metric baseline."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  },
+  "validate_golden": {
+    "schemaVersion": "1.0",
+    "operation": "behavior_validation",
+    "status": "completed",
+    "findings": [
+      {
+        "passed": true,
+        "checks": [
+          {
+            "name": "exitCode",
+            "passed": true
+          },
+          {
+            "name": "stdout",
+            "passed": true
+          }
+        ],
+        "benchmarkId": "<uuid>",
+        "equivalenceProven": false
+      }
+    ],
+    "evidence": [],
+    "limitations": [
+      "Exact output/exit-code comparison is not proof of semantic equivalence."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  },
+  "compare_runs": {
+    "schemaVersion": "1.0",
+    "operation": "benchmark_comparison",
+    "status": "completed",
+    "findings": [
+      {
+        "beforeMeanMs": 18.883,
+        "afterMeanMs": 19.022,
+        "deltaMs": 0.139,
+        "changePercent": 0.737,
+        "improved": false,
+        "verdict": "insufficient_evidence",
+        "reason": "At least five successful runs per side are required.",
+        "environmentComparable": true
+      }
+    ],
+    "evidence": [],
+    "limitations": [
+      "A timing difference alone does not establish causality."
+    ],
+    "errors": [],
+    "coverage": {
+      "examined": true,
+      "complete": true,
+      "notes": []
+    }
+  }
+}

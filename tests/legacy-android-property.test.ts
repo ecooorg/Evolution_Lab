@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
+const SEED = 0x0a23c0de;
 import { parseAxmlManifest, parseArscSummary, parseDexClasses, detectApkSignatures, } from '../dist/legacy-android-parsers.js';
 test('parseAxmlManifest never throws on random buffers', () => {
     fc.assert(fc.property(fc.uint8Array({ minLength: 0, maxLength: 4096 }), (arr) => {
@@ -14,7 +15,7 @@ test('parseAxmlManifest never throws on random buffers', () => {
         assert.ok(Array.isArray(m.activities));
         assert.ok(Array.isArray(m.evidence));
         return true;
-    }), { numRuns: 40 });
+    }), { seed: SEED, numRuns: 120 });
 });
 test('parseArscSummary never throws on random buffers', () => {
     fc.assert(fc.property(fc.uint8Array({ minLength: 0, maxLength: 4096 }), (arr) => {

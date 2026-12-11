@@ -212,3 +212,65 @@ test('MCP full schema profile recursively rejects undeclared object properties',
         await new Promise(resolve => child.once('close', resolve));
     }
 });
+test('MCP 2026-07-28: stateless discovery and per-request metadata coexist with legacy stdio', async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), 'reverse-mcp-modern-'));
+    const child = spawn(process.execPath, [server], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, REVERSE_HOME: home }
+    });
+    const rl = readline.createInterface({ input: child.stdout! });
+    const responses = new Map<number, (value: any) => void>();
+    rl.on('line', line => {
+        const message = JSON.parse(line);
+        if (responses.has(message.id)) {
+            responses.get(message.id)!(message);
+            responses.delete(message.id);
+        }
+    });
+    let id = 0;
+    const request = (method: string, params: Record<string, unknown> = {}) => new Promise<any>((resolve, reject) => {
+        const requestId = ++id;
+        responses.set(requestId, resolve);
+        child.stdin!.write(`${JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params: {
+                ...params,
+                _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} }
+            } })}\n`);
+        const timer = setTimeout(() => {
+            if (responses.delete(requestId))
+                reject(new Error(`MCP request timed out: ${method}`));
+        }, 10000);
+        timer.unref();
+    });
+    try {
+        const discovery = await request('server/discover');
+        assert.equal(discovery.error, undefined);
+        assert.deepEqual(discovery.result.supportedVersions, ['2026-07-28']);
+        assert.equal(discovery.result.ttlMs, 0);
+        assert.equal(discovery.result.cacheScope, 'private');
+        assert.equal(discovery.result.resultType, 'complete');
+        assert.deepEqual(discovery.result._meta['io.modelcontextprotocol/serverInfo'], {
+            name: 'reverse', version: '3.1.71'
+        });
+        const listing = await request('tools/list');
+        assert.equal(listing.result.tools.length > 0, true);
+        assert.equal(listing.result.cacheScope, 'private');
+        assert.equal(listing.result.resultType, 'complete');
+        assert.equal(listing.result._meta['io.modelcontextprotocol/serverInfo'].name, 'reverse');
+        const prompts = await request('prompts/list');
+        assert.equal(prompts.result.cacheScope, 'private');
+        const resources = await request('resources/list');
+        assert.equal(resources.result.cacheScope, 'private');
+        const oldHandshake = await request('initialize');
+        assert.equal(oldHandshake.error.code, -32601);
+        for (const method of ['tasks/get', 'subscriptions/listen', 'completion/complete']) {
+            const unsupported = await request(method);
+            assert.equal(unsupported.error.code, -32601, method);
+        }
+    }
+    finally {
+        child.stdin!.end();
+        child.kill();
+        await new Promise(resolve => child.once('close', resolve));
+        await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});

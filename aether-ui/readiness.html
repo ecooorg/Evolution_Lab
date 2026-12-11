@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="Aether Evolution Readiness — evidence-backed launch gates">
+<link rel="stylesheet" href="./styles.css">
+<title>Aether — Evolution Readiness</title>
+<style>
+.readiness{max-width:1000px;margin:0 auto;padding:24px}
+.readiness-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.readiness h1{font-size:22px;margin:0}.readiness p{color:var(--muted);line-height:1.5}
+.readiness-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}
+.readiness-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px;min-width:0}
+.readiness-card h2{font-size:13px;margin:0 0 8px}.readiness-card p{font-size:11px;margin:6px 0}
+.readiness-status{font-size:11px;font-weight:700;color:#f2c879}.readiness-status.pass{color:#8de0bd}
+.readiness-status.fail{color:#ff9ba2}.readiness-meta{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.readiness-banner{border:1px solid #704f36;background:#2a211b;border-radius:12px;padding:14px;margin-top:16px}
+.readiness-banner strong{color:#ffd18b}.readiness-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.readiness a{color:var(--accent)}.readiness code{overflow-wrap:anywhere}
+</style>
+</head>
+<body><main class="readiness">
+<div class="readiness-head">
+<div><h1>AETHER · Evolution Readiness</h1><p>Диагностическая панель GROUND / TRACE. Ничего не активирует и не предоставляет полномочий.</p></div>
+<div class="readiness-actions"><a class="text-button" href="./">← Чат Aether</a><button id="refresh-readiness" class="text-button">Обновить</button></div>
+</div>
+<div id="readiness-status" class="notice" role="status">Загрузка проверяемых данных GitHub…</div>
+<div id="readiness-grid" class="readiness-grid"></div>
+<section class="readiness-banner">
+<strong>Launch safety invariant</strong>
+<p>Автономная эволюция остаётся выключенной до прохождения всех launch gates и отдельного разрешения владельца. GitHub CI не заменяет обязательные scenario iterations, ручную PWA-приёмку или приватные доказательства Aether. Готовность измеряется количеством оставшихся задач и verification iterations.</p>
+<p id="evolution-state" class="readiness-status">evolution_enabled: unknown</p>
+</section>
+<p class="readiness-meta">Источники: публичные GitHub Actions и roadmap репозитория. Приватные SQLite-данные и содержимое секретов не запрашиваются.</p>
+</main><script src="./readiness.js" defer></script></body></html>

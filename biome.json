@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "root": true,
   "vcs": {
     "enabled": false
@@ -7,7 +7,9 @@
   "files": {
     "includes": [
       "src/*.ts",
-      "tests/*.ts"
+      "src/**/*.ts",
+      "tests/*.ts",
+      "tests/**/*.ts"
     ]
   },
   "formatter": {

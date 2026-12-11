@@ -1,6 +1,64 @@
 # Architecture
 
-Sections marked **implemented**, or named after the patch that delivered them, describe what exists today (2.0.45). Headings still marked **(0.1.0)** (*Layers*, *Data flow*) describe the original structure that every later patch kept. Sections marked **(planned)** describe the target design and the patch in which it is scheduled; see [ROADMAP.md](ROADMAP.md) (start with its *Status at a glance*). Nothing marked *planned* should be treated as implemented.
+Aether's TRACE theory is documented in [TRACE](TRACE.md); its implementation requirements and phase plan are in [AETHER_TRACE_SPEC.md](AETHER_TRACE_SPEC.md) and [AETHER_TRACE_ROADMAP.md](AETHER_TRACE_ROADMAP.md).
+
+Sections marked **implemented**, or named after the patch that delivered them, describe what exists today (3.1.71). Headings still marked **(0.1.0)** (*Layers*, *Data flow*) describe the original structure that every later patch kept. Sections marked **(planned)** describe the target design and the patch in which it is scheduled; see [ROADMAP.md](ROADMAP.md) (start with its *Status at a glance*). Nothing marked *planned* should be treated as implemented.
+
+## Delivery protocol
+
+R&A development is delivered in six ordered packages from the root [NEXT.md](../NEXT.md). The assistant works the active package only, parallelizing independent product changes and the maximum feasible verification iterations; product changes land directly on `main`, while branches are reserved for isolated tests and experiments. A package is not complete until all executable tasks and feasible iterations are evidenced and required CI is green on the exact final SHA. External manual/owner actions remain explicit blockers, never inferred approvals. See [AGENTS.md](../AGENTS.md) for the mandatory execution protocol.
+
+## TRACE
+
+The preparatory T4 retrodiction surface includes a read-only Git-history inventory and `/why <path>` adapter. It supplies chronological commit candidates and explicitly labelled change-size priors to the Bayesian bisect evaluator; without registered benchmark outcomes it reports `undetermined`. It does not execute measurements or authorize evolution. The full T4 phase remains planned.
+
+## Patch Q environment registry and unified preservation (3.1.23)
+
+The read-only Environment Registry inventories installed compatibility adapters without executing targets. Binary paths and image references are represented by digests. The unified preservation report aggregates Windows, Linux, Mac and Android oracle comparisons and uses the weakest family level; missing families and unavailable oracles cap the overall level at L0. This does not claim persistent environment lifecycle or full Patch Q closure.
+
+## Reverse Package 4 — bounded input safety and compatibility provenance (3.1.59)
+
+MCP resource reads and prompt-supplied target facts are encoded as untrusted JSON data. The common untrusted wrapper bounds string values and keys, nesting depth, object/array width and total response bytes; it does not turn target text into instructions. Resource metadata, manifests, package metadata and statically inspected installer-script evidence continue to cross the MCP boundary through the same wrapper.
+
+The newer-generation inventory now requires a valid operator authorization and returns the SHA-256 of its exact input buffer. Capture records bind a canonical scenario digest and a record-integrity digest; replay checks both before execution and refuses a scenario mismatch. The record digest is tamper-evident, not a signature. Unified compatibility reports reject asserted profile fields without source evidence and invalid confidence values.
+
+`buildSupportInventory` and `collectSupportInventory` expose a machine-readable snapshot of registered providers, availability/probe state, observed versus unverified/unsupported host platforms, target-family execution limits and hardening coverage. Static flags, presence-only checks and not-implemented gaps are separate states; no runtime enforcement is inferred.
+
+Compatibility knowledge records are validated for source, license metadata, real retrieval date, scope, confidence, deterministic 365-day staleness and explicit contradiction references. Confidence defaults to 0.5 only when a source row does not declare a value. License metadata remains descriptive and is not legal approval.
+
+The implementation is limited to existing local formats and providers. No external provider, platform support, licensed corpus, runtime oracle or legal claim is added; the manual cross-platform matrix remains an acceptance requirement.
+
+## TRACE T1 cycle readiness (3.1.14)
+
+`evaluate_trace_cycle_gate` evaluates seven or more unique completed cycle run IDs, requires zero provenance violations and nominal agreement with GROUND, and rejects conflicting duplicate evidence. It is a development-readiness signal only: scenario-iteration evidence remains operational monitoring, `mode` stays `shadow`, and the gate never blocks runtime or grants evolution authority. Exact-SHA verification is pending.
+
+## Aether assessment hardening (3.1.13)
+
+The Aether pytest suite redirects SQLite, graph and CoreMemory/drive state into a session-scoped temporary directory before importing product modules. A teardown integrity assertion hashes the checked-in `aether/memory` and `aether/state` trees, and Aether CI independently runs `git diff --exit-code` on those paths after pytest.
+
+The structural indexer v3 maps compiled `dist/*.js` test imports to `src/*.ts`, discovers MCP definitions, emits direct `tested_by` and lower-weight transitive `exercised_by` edges, derives STI from graph degree and prunes superseded indexer evidence only after it is unreferenced by the current graph. `/coverage` reports direct, transitive and uncovered evolution modules; A3 readiness remains false until its weighted threshold and mutation evidence are met.
+
+SQLite schema v11 requires SHA-256 reflection hashes on every insert and adds SHA-256 reflection content hashes and a compact unique index rather than indexing full text. Older telemetry payloads are rolled into per-day/per-outcome summaries while the newest ten records of each outcome remain available. G5 mode and verifiable owner authorization live in `aether/state/g5_codelet_activation.json`; protected settings are defaults only. Repository preflight and exact dependency pins are part of Aether CI. Push-triggered state isolation and the private-digest boundary remain unchanged; autonomous evolution remains disabled.
+
+TRACE T0-02…T0-05 decisions are recorded in `AETHER_TRACE_DECISIONS.md`; T0-05's bounded 200-history synthetic runner-cost measurement is complete. T0-07 verification-cycle cost and T0-08/09 remain open. A preparatory T4-01 helper generates bounded SIMULATED binary-effect histories and exactly enumerates 2ⁿ posterior states; its normalized entropy-reduction DI is explicitly an uncalibrated proxy. It is isolated from production evidence, exact-SHA tested by Aether CI 48371910949 on `2e8a576e593ebb83ae3935eaf9c7b52e0965ac15`, and does not start T4 or authorize evolution. A separate T4-03 shadow evaluator implements culprit/h₀ posterior updates across three prior families, total-variation PSI, non-monotonicity detection and EIG/cost next-probe ranking; exact-SHA Aether CI 48373259249 passed on `aa16df2f006c4f745a5d0359aee94ed988e53f08`. It recommends probes but executes no measurements. Autonomous evolution remains disabled.
+
+## Reverse Patch Q compatibility contradiction foundation
+
+`analyzeKnowledgeContradictions` compares only explicit structured assertions that share a normalized exclusive `claimKey` and `scopeKey` but declare different `claimValue`s. It reports the conflicting values, source fact IDs and platform families as advisory findings; it never selects a winner, changes confidence or interprets free-form prose. The four initial in-tree knowledge facts now carry explicit structured keys, but the corpus remains a small bounded summary set; full cross-family KB consistency, environment registry, L0–L3 report and stability policy remain incomplete. Patch Q remains partial.
+
+## G6/G7 observability foundations (3.1.13)
+
+The Owner Console's private `/coverage` response and PWA trust card are connected. The card separates measured, derived and hypothesis counts, and surfaces stale graph items, open contradictions and blind modules. The response is aggregate-only; it does not expose private evidence or conversation content. Automated contract and parser tests are in place; manual PWA acceptance remains open.
+
+Aether's G7 storage telemetry records a read-only snapshot of SQLite main/WAL/SHM sizes, allowlisted aggregate row counts, and graph file size/node/edge counts. Graph parsing is bounded to 4 MiB and never exports stored conversation, episode, evidence or graph content. The nightly pipeline compacts telemetry, checkpoints SQLite, collects and persists the storage snapshot, and checkpoints again. The retention/recovery scenario iterations and storage-growth acceptance remain open.
+
+## GROUND evidence, measurement and Critic v2 shadow implementation (2.0.106)
+
+The structural indexer (`indexer@3`) recursively indexes TypeScript source and tests, attaches E1 evidence to nodes and structural hyperedges, and rotates provenance when content hashes change. Each verification iteration refreshes this graph before consolidation, evaluates evidence and confidence in shadow mode, checks I-1…I-7, and publishes confidence deltas without persisting proposed values. G3 remains shadow-only until seven daily reports meet the invariants and discrepancy threshold.
+
+G4 uses a metric registry M-01…M-08. Fixed build/benchmark/validation commands run in the credential-free, networkless Docker sandbox; the full test-suite timing is collected by a fixed CI runner step. Read-only binary-header, source-inventory and dependency profiles feed M-04/M-05/M-06; repeated source-inventory digests feed M-08. Baselines are host- and source-fingerprint-scoped, and quality-gate output distinguishes pass, regression and insufficient data. The real 20+20 seeded runner detected a +32.3% M-03 regression (baseline median 23.93 ms, candidate 31.65 ms; CV 3.74%/5.06%). The quality gate remains `insufficient_data` until the multi-run baselines are calibrated; no evolution is enabled.
+
+Critic v2 is available in shadow mode. Experiment proposals carry a registered `metric_id`; the shadow critic requires a fresh (≤scenario-iteration), non-noisy, same-source/same-host baseline, a structural graph node, and structured prior-outcome matching. It scores path safety, baseline availability, graph risk and prior outcomes separately, records every component in `evolution_log`, and returns evidence references. `grounding.critic_mode` defaults to `shadow`; the legacy critic remains the decision path until G6 acceptance. This implementation does not create, apply or publish candidates, and `evolution_enabled` remains false. G3's limited shadow→active readiness gate is now computed from seven independent graph-verification scenario iterations; push/manual runs are excluded, while the rolling iteration monitor continues non-blocking. G4's same-code no-change control uses 20 observations split 10+10; noise thresholds remain unchanged. G5-01 adds a deterministic, budgeted planner that persists a measurement plan and executes only read-only source-inventory profiles; it cannot modify source.
 
 ## Purpose and design principles
 
@@ -26,7 +84,7 @@ Development rules:
 
 ## Product goal and sequential product plan (patches M–Q)
 
-**Goal.** Reverse must let an agent fully analyze modern **and old** programs without source, find why they do not work or work badly on modern hardware and in a modern environment, and propose concrete improvements or a full rework with the highest verifiable preservation of functionality. Patches A–L form the completed 1.0 foundation. All remaining product work is delivered in one sequence: M (Windows through 2010), N (old Linux), O (Classic Mac/early macOS), P (legacy Android), and Q (newer generations plus unified compatibility intelligence). Do not plan separate platform waves or cross-cutting patch tracks. Patch M is closed at 1.2.0, Patch N at 1.3.5, and **Patch O at 1.4.0** (post-close hygiene through 1.4.2). Patch P (legacy Android) is next. See [ROADMAP.md](ROADMAP.md).
+**Goal.** Reverse must let an agent fully analyze modern **and old** programs without source, find why they do not work or work badly on modern hardware and in a modern environment, and propose concrete improvements or a full rework with the highest verifiable preservation of functionality. Patches A–L form the completed 1.0 foundation. All remaining product work is delivered in one sequence: M (Windows through 2010), N (old Linux), O (Classic Mac/early macOS), P (legacy Android), and Q (newer generations plus unified compatibility intelligence). Do not plan separate platform waves or cross-cutting patch tracks. Patch M is closed at 1.2.0, Patch N at 1.3.5, and **Patch O at 1.4.0** (post-close hygiene through 1.4.2). Patch P (legacy Android) is complete; Patch Q (newer generations and unified compatibility intelligence) remains partial. See [ROADMAP.md](ROADMAP.md).
 
 **Authorized use only.** The legacy track exists to help developers and rights holders restore old programs that no longer work. Reverse therefore works only with (a) open-source software, under its license, or (b) software whose developers and rights holders have given full consent to the analysis and any resulting rework. The basis is declared by the operator and recorded in the research session; Reverse cannot verify legal status and does not claim to. See [SECURITY.md](SECURITY.md).
 
@@ -254,7 +312,7 @@ Research Session
     +-- Final Evidence Report
 ```
 
-Research sessions append hash-chained events, evidence and hypotheses. The chain is tamper-evident at the entry level; optional HMAC-SHA256 signing of the terminal hash was delivered in patch I. Merkle roots, public-key detached signatures and third-party verification are not implemented (ROADMAP carry-over debt register, R-14).
+Research sessions append hash-chained events, evidence and hypotheses. The chain is tamper-evident at the entry level; optional HMAC-SHA256 signing of the terminal hash was delivered in patch I. Signature verification binds the declared terminal hash to the recomputed chain head, rejects unsupported algorithms and malformed signatures, and signing refuses an invalid chain. Merkle roots, public-key detached signatures and third-party verification are not implemented (ROADMAP carry-over debt register, R-14).
 
 ## Research cycle supported by the core (session ledger implemented, orchestration remains agent-led)
 
@@ -355,6 +413,12 @@ Implement `AnalyzerProvider` from `src/providers-registry.ts`, declare concrete 
 
 Providers are independent so that connecting Ghidra, Rizin, Frida, GDB, eBPF, ETW or Instruments does not require rewriting the core. The core must not depend exclusively on any single engine; engines are connected through the common interface. Execution-environment providers (patch M, then extended in N–Q) use the same independence rule. Provider integrations implemented: Ghidra (headless import + postScript functions), Rizin, JADX, Apktool (F); Frida and GDB batch/attach under CONTROLLED_EXECUTION (G); perf/eBPF/ETW/Instruments/Valgrind/simpleperf detect adapters and Linux/macOS hotspots (H). GPU and other unimplemented provider domains remain planned; execution-environment providers are delivered within M–Q as each platform requires them. Android static inventory is in E; device-side profiling remains partial.
 
+## Aether GROUND — delivered G0 foundation (2.0.62)
+
+The GROUND stage is being delivered in phases; G0 is implemented and accepted. G1-01…G1-12 are implemented and accepted; the phase exit criteria are closed. G0 adds controlled-execution command/path gates for Reverse benchmark and validation, recursive source/test discovery across the repository tooling, process and architecture decisions for future evidence profiles, and a deterministic Docker acceptance fixture. The Linux Docker acceptance runs a real 10-repetition benchmark and exact golden validation with an explicit command allowlist, read-only corpus input, bounded writable workspace, no network and no host credentials. Nested tooling is exercised through a temporary nested source/test fixture; no nested product files are required or introduced by G0.
+
+G1-01 now adds an idempotent, versioned SQLite schema for measurement runs, observations, metric samples, baselines, evidence, contradictions and the measurement queue while preserving all existing memory tables and rows. G1-02 adds strict Pydantic v2 contracts for Observation, Evidence and Profile, with hash, enum, range and output-bound validation. G1-03 adds the eight fixed profiles (health, analyzers, source inventory, dependencies, binary header, compare runs, benchmark and golden validation); only the last two are controlled-execution profiles. G1-04 implements the bounded read-only measurement bridge: canonical path confinement, symlink/parent-traversal rejection, shell-free allowlisted argv, process-tree timeout termination, a combined 1 MiB output cap, profile JSON validation, SHA-256 digests and SQLite Observation persistence. It is verified on exact SHA `64024be30a77bc9c5ceb659a807ccdb7cf036f5c` by Aether CI 47985186944, Capabilities 47985187116, Structure 47985186935 and Supply chain 47985187012. Controlled-execution profiles remain unavailable until G4. G1-05 preserves the legacy `reverse_adapter.run_reverse` contract and keeps its raw-command allowlist separate from the eight measurement profiles; compatibility tests passed on exact SHA `83084b369ecf88e55057dc021cd1c76c7d52a7fd` (Aether CI 47986031919, Capabilities 47986031953, Structure 47986031894, Supply chain 47986031983). G1-06 adds `--mode measure --profile` with dry-run and `--mode ledger --limit N` through read-only SQLite; the first Aether CI run found a missing standard-library JSON import (99 passed, 1 failed); a fix-forward adds the import and stronger decoded-field assertions. Exact-SHA verification is pending. G1-07 adds the deterministic mini-project, benchmark fixture scripts and a generator for minimal ELF/PE/Mach-O headers with committed expected digests; generated binaries are Git-ignored. Initial Aether tests passed (173), but the recursive format gate found four TypeScript fixture files; 2.0.77 used a two-space style and still failed the repository TypeScript-printer gate; 2.0.78 applied four-space indentation but three files still differed on quote style; version 2.0.79 applied canonical single quotes but retained blank lines that the printer removes; 2.0.80 matches that statement spacing and refreshes the digest before exact-SHA re-verification. G1-08…G1-12 are delivered and accepted. G2-01…G2-02 are implemented and accepted on exact SHA `61a2de5fc85f21da8daa1ecc4a2ec4043a3fb086` (Aether CI 48036479335, Capabilities 48036479324, Structure 48036479082, Supply chain 48036479305). G2-01 adds backward-compatible graph-v2 node/hyperedge contracts; G2-02 reads v1 without mutation, upgrades it in memory, persists v2 on first write, assigns deterministic legacy edge IDs, uses atomic replace/fsync and enforces a 2 MiB cap. G2-03…G2-09 (structural indexing, E1 evidence and graph invariants) and G3–G7 remain planned. G0–G2-02 verification does not imply indexing or evidence generation exist. `grounding.enabled` is true only in shadow mode; autonomous evolution remains disabled.
+
 ## Size guidance
 
 The compact core is sized for planning, not as a measure of quality: roughly 20,000–30,000 lines of own TypeScript is the preferred target, up to about 50,000 where there is a justified technical need. Third-party engines are excluded from this count. Line count must never be a reason to remove necessary verification, security or evidence. The sensible approach is to build the minimum working core first, then measure its size and operating cost.
@@ -375,3 +439,105 @@ Aether is an isolated Python 3.12 package in aether/. It owns persistent CoreMem
 The authenticated Aether private-chat service is deployed on a Cloudflare Worker. The owner-confirmed runtime path covers GitHub OAuth sign-in, protected chat message submission, Gemini-backed assistant response and conversation-history recovery after a browser page reload. The direct Gemini credential/model-cascade smoke test is separately automated in GitHub Actions. These checks establish the normal private-chat user journey; they do **not** establish autonomous source modification. Autonomous evolution remains disabled until a controlled, reversible candidate-application trial passes its acceptance gate.
 
 The current implementation routes free-text owner messages through Gemini when GEMINI_API_KEY is configured, including the last ten Issue comments, CoreMemory, top workspace signals and the Reverse doctor result. API calls and token usage are bounded per pulse. The sleep cycle consolidates memory and indexes source. Its Critic and hypothesis schema provide path/risk assessment. Gemini can return bounded structured CoreMemory append/replace actions, and the sleep cycle can store an optional model reflection after SQLite consolidation. The /experiment command can ask the deep model for a low-dimensional ConsciousHypothesis and score it with the Critic's path/risk simulation. The isolated evolution pipeline can stage one allowlisted file in a detached worktree, run baseline/candidate build and tests, compare runtime and fast-forward directly to main only when enabled. A workflow_run guard reverts failed evolution commits. The setting remains false until an end-to-end controlled trial succeeds. Unit tests verify local fast-forward commit and stale-remote rejection, but do not replace a live candidate/CI rollback test. Isolated worktree execution, candidate-vs-baseline metric gates, automatic commit and verified rollback remain open under R-21.
+
+
+GROUND G1-11 is accepted: per-iteration read-only shadow observations include health plus source inventories for the corpus and nested mini-project. The sleep workflow persists state before its final gate, then reads the bounded SQLite ledger and requires three completed observations for the exact SHA with a stable Actions runner class. Dispatch run 48019937221 succeeded on SHA `09e255fae8a04c086ae043522eba4dc962d81ab4`; ledger verification confirmed all three observations. This is measurement collection only; it does not write facts to the knowledge graph or alter pulse behaviour.
+
+
+## Aether GROUND structural indexer (implementation 2.0.98)
+
+The explicit `index_repository` operation in `aether/skills/structural_indexer.py` builds a deterministic graph snapshot from recursive TypeScript source and test files. Module and test nodes use repository-relative identities and SHA-256 content hashes; statically resolvable relative imports and test-to-module relationships become structural edges. MCP/CLI registry names are extracted deterministically. Symlinks and generated/dependency directories are excluded. E1 evidence persistence and incremental no-op behaviour remain G2-04; integration into the legacy repository inspector remains G2-05. Exact-SHA acceptance is pending.
+
+
+## Aether GROUND evidence engine and measurement foundation (2.0.101)
+
+**Implemented, shadow-only; acceptance pending.** The evidence engine scores E0–E4 with deterministic noisy-OR aggregation, deduplicates by method/input hash, reduces freshness for changed inputs and age, applies coverage, and caps hypothesis-only confidence at 0.30. It records contradictions and remeasurement queue entries, exposes a shadow graph proposal/coherence score, checks graph invariants, and excludes hypothesis-origin edges from spreading activation by default.
+
+The measurement foundation defines M-01…M-08 and deterministic robust summaries (median, MAD, approximate 95% median interval and CV), validates interleaved baseline/candidate arms, detects directional regressions and persists metric samples/baselines. The quality gate is informational and fail-closed; it is not connected to evolution.
+
+**Remaining limitations:** G2-04 E1 indexer attachment and incremental indexing are still open; G3 CI invariant wiring and scenario-iteration shadow acceptance are open; G4 now has a fixed Docker benchmark/golden-validation runner and weekly/manual workflow, but real-run noise calibration, M-01/M-02/M-04…M-06/M-08 coverage, seeded regression and artifact retention acceptance remain open. Do not infer measured performance or phase completion from unit tests.
+
+
+### GROUND G3/G4 fix-forward (2.0.102)
+
+The initial 2.0.101 Aether CI run had 135 passing and four failing tests. Legacy cognitive-pipeline fixtures were updated to identify externally measured provenance explicitly; high-confidence contradiction testing now starts from a measured edge rather than allowing an LLM-style hypothesis to create one. Missing pytest imports were added. The implementation's E0 ceiling and default hypothesis exclusion remain intact. Exact-SHA acceptance on `158ce7661c66e88d2755cfe731121fe97a1e5551`: Aether CI 48075548740 (139 Aether/Reverse tests passed; Docker benchmark/validate and isolated sandbox passed), Capabilities 48075548676, Structure 48075548903, Supply chain 48075548712 — all success.
+
+
+## G4 controlled Docker runner (2.0.104)
+
+Fixed `bench_cli` and `validate_golden` profiles execute only the reviewed corpus harness through the existing networkless, credential-free Docker sandbox. The runner persists provenance-bound Observations and M-03/M-07 samples; E2 evidence is deduplicated using repository SHA + corpus hash + profile version. E3 M-03 evidence and a per-SHA/per-host baseline are admitted only after seven completed same-host observations meet the registered CV ceiling. Weekly/manual workflow added; it has not yet been manually dispatched, so no real run or E3 calibration is claimed. Exact-SHA acceptance: Exact-SHA acceptance on `5f6b301ab4c032b8c449f9d8bd97f80fd138de72`: Aether CI 48078138704 (143 tests passed; Docker benchmark/validate and isolated candidate sandbox passed), Capabilities 48078138666, Structure 48078138507, Supply chain 48078138613 — all success..
+
+
+## G4 measurement correctness (2.0.105)
+
+Measurement observations now take `duration_ms` from the bounded subprocess runner itself. The measured interval covers process launch, execution, output draining and completion, but excludes target validation, repository fingerprinting, and the separate Node-version probe. Source-inventory digest stability is evaluated over canonical semantic JSON with per-run identifiers, timestamps, hostnames and evidence artifact paths removed. Content, findings, coverage and stable evidence attributes remain part of the digest. Accelerated evidence is stored in an isolated workflow ledger and cannot overwrite production state.
+
+
+## G4 M-01 measurement-noise handling (3.1.9)
+
+M-01 build-time calibration uses 21 real samples and its same-code false-positive control uses 14+14 real observations. The maximum CV remains 0.10; insufficient or noisy data continues to block the quality gate. The accelerated runner derives the number of controlled-suite runs from the registry. This is evidence-depth hardening only; it does not authorize source changes or evolution. Exact-SHA acceptance pending.
+
+
+## G4 M-01 calibration test fixture (3.1.10)
+
+The calibration regression fixture now supplies the full 21-observation M-01 window after seven deliberately noisy older observations. This keeps the test aligned with the registry contract; no runtime or threshold change.
+
+
+## Aether G5/G6/G7 and TRACE foundations (3.1.15)
+
+- G5 scoring applies bounded novelty and anomaly input windows while preserving legacy attention authority and owner priority.
+- G6 Owner Console exposes provenance-separated coverage, TRACE PSI/undetermined claims and A3 coverage diagnostics; reaching a coverage threshold is not an authorization signal.
+- G7 aggregates read-only storage snapshots into database/graph growth deltas and surfaces them in per-iteration Actions summaries.
+- TRACE T1-11 provides a seven-unique-cycle development-readiness signal without replacing the T1-09 scenario-iteration evidence. TRACE T2-01/02 provide safety ledgers, immutable prediction hash chaining and PR-2 ancestry verification; no evolution execution is enabled.
+
+
+## Aether safety/readiness increment (3.1.24)
+
+The isolated evolution candidate pipeline now requires a canonical preregistered intent hash before generation, verifies the exact prepared candidate commit SHA through the T2-03 S3 evidence gate and an independent deterministic Critic, and records the lifecycle in the Safety Ledger. Candidate validation remains inside the credential-free Docker sandbox. The final prepared commit is rechecked against its staged tree before publication. This integration is not a launch approval; the default `evolution_enabled=false` remains authoritative.
+
+TRACE T0-07 phase timings are stored with Safety Ledger verdicts and exposed through the verification-cost report. A full-cycle sample is not yet available because no evolution candidate may run while the feature is disabled. The `launch-gates` CLI report evaluates recorded GROUND/TRACE evidence without mutating configuration. The PWA dashboard reads only public GitHub Actions, roadmap and configuration data.
+
+The compatibility knowledge aggregator combines all built-in sourced Windows, Linux, Mac and Android tables and structured cross-family claims. The Evidence Integrity API adds domain-separated Merkle roots and Ed25519 signing/verification alongside the existing HMAC path. These are code-level foundations; key lifecycle, trust anchoring, full KB coverage and real oracle trials remain open.
+
+
+
+## Offline TRACE candidate-pipeline hardening (3.1.57; Aether CI PASS on f72f1a139d85d835338e88add10555ce1ad08477)
+
+The isolated candidate pipeline now normalizes the documented JSON patch response and Gemini content wrapper forms, accepts bounded fenced/raw unified diffs and target-bound hunk-only diffs, and rejects ambiguous wrappers, unsafe path variants, malformed hunk counts, binary/rename/mode changes and multi-file patches. Patch files are created inside the detached candidate worktree so the sandbox-visible path is valid; Git checks the patch before application, and a failed application restores the authorized target. The T2-03 gate also requires unique, bounded evidence IDs that resolve to registered evidence records.
+
+A separate read-only ELG-1…ELG-9 manifest validator checks exact base/candidate-SHA binding, evidence freshness/digests and unique run IDs, independent Critic identity, rollback proof, protected-ring paths, rate limits, incident downgrade and emergency-off state. Static validation never runs a launch drill, changes configuration or grants execution authority. Global \`evolution_enabled=false\` remains in force and G5 remains shadow.
+
+## Evidence-Based Iteration Readiness (3.1.25)
+
+AETHER development readiness is measured by Verification Iterations, not elapsed duration. The canonical contract is implemented in aether/core/iteration_verification.py and consumed by aether/core/launch_gates.py.
+
+1. Iteration-based readiness: readiness is determined by completed evidence-backed scenario iterations.
+2. Verification Iteration: one uniquely identified scenario execution with a run ID, source SHA, evidence IDs/digest, independent Critic verdict and verified signature.
+3. Evidence-gated completion: a gate passes only when its required scenario coverage, quality thresholds, negative controls, Critic review and integrity checks pass.
+4. Logical time: deterministic simulation may accelerate expiry, timer and schedule logic; each record declares time_model=logical.
+5. Real infrastructure evidence: storage reopen, process restart, crash/WAL recovery and backup restore require time_model=real; simulation cannot satisfy them.
+6. Adaptive planning: the manifest evaluator returns missing_scenarios, next_iterations and iterations_remaining; the readiness report aggregates remaining tasks and iterations.
+7. Owner-controlled launch: readiness reporting is diagnostic only. evolution_enabled=false remains mandatory until all launch gates pass and the owner separately authorizes activation.
+
+The initial scenario catalogs require G3 = 7, G5 = 8 and G7 = 9 unique scenario iterations. These are minimum coverage sets, not a claim that any scenario has already passed. G7 additionally requires owner verification. Every failed, malformed, duplicated, unsigned or non-independent record fails closed.
+
+
+## GROUND iteration evidence integrity (3.1.28)
+
+G3/G5/G7 iteration manifests are accepted only when their Ed25519 signatures verify against the pinned `AETHER_ITERATION_TRUSTED_PUBLIC_KEY`. The signed payload binds the gate, scenario, iteration/run IDs, source SHA, evidence IDs/digest, time model and Critic result. Duplicate scenarios, reused evidence IDs, missing trust anchors and altered payloads fail closed. The matching private key is an Actions secret and is never stored in the repository. This verifier does not create scenario evidence or close any gate by itself; registered scenario runs and independent Critic results remain required.
+
+
+## Package 1 delivery checkpoint — 2026-12-10
+
+- Mainline SHA `42ffbdbf7ba4bf399060b7907dc48a78306638a3`: Structure `48511531235`, Capabilities `48511531300`, Supply chain `48511531470`, Pages `48511531273` and private Worker deploy `48511531099` all succeeded. Worker deploy completed the deployment/configuration job successfully.
+- The private chat UI now polls sequentially every 10 seconds, reconciles messages by stable ID/signature, preserves reading position, and does not redraw the full message list on every poll. This checkpoint is deployed.
+- Package 1 remains open: exact-final-SHA Aether CI/measurement/sleep and accelerated G3/G4 acceptance must be green; G4's latest measured run failed unchanged noise limits; G3/G5/G7 signed scenario evidence, G6 manual PWA acceptance, owner-provisioned Ed25519 key pair and owner OAuth chat round-trip remain explicit blockers.
+- This status does not infer owner approval and does not change `evolution_enabled=false` or G5 shadow mode.
+
+
+**Gemini transport reliability (3.1.47).** Aether's direct Gemini client tries the primary credential and six ordered project fallbacks, each with the configured model cascade. Duplicate secret values are skipped, failure diagnostics are sanitized, and the 14-request/12,000-token per-pulse budgets remain explicit. Global source evolution remains disabled.
+
+
+## MCP 2026-07-28 stateless stdio core (3.1.59)
+
+The stdio server supports the modern stateless request envelope alongside legacy initialize-based revisions. Modern requests identify the protocol revision in `params._meta`; `server/discover` returns supported versions and the implemented tools/prompts/resources capabilities. Modern successful responses carry `resultType: complete` and the server identity metadata key. Cacheable list/read operations advertise the conservative `ttlMs: 0`, `cacheScope: private` policy. Legacy revisions remain available without changing their response shape. This is deliberately not represented as complete 2026 MCP conformance: Streamable HTTP, MRTR, Tasks, subscriptions, pagination and extension negotiation remain unimplemented.

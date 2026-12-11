@@ -158,9 +158,16 @@ async function killAndWait(c: ChildProcess) {
         return;
     await new Promise<void>(res => { c.once('exit', () => res()); c.kill('SIGKILL'); });
 }
-function runCli(args: string[], input?: string) {
-    const r = spawnSync(NODE, [CLI, ...args], { encoding: 'utf8', env: process.env, input, timeout: 120000 });
+function runCli(args: string[], input?: string, extraEnv: Record<string, string> = {}) {
+    const r = spawnSync(NODE, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...extraEnv }, input, timeout: 120000 });
     return { code: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+}
+function runControlledCli(args: string[]) {
+    return runCli([...args, '--cwd', WORK], undefined, {
+        REVERSE_MODE: 'CONTROLLED_EXECUTION',
+        REVERSE_COMMAND_ALLOWLIST: NODE,
+        REVERSE_CWD_ROOT: WORK
+    });
 }
 function startMcp(args: string[] = [MCP], extraEnv: Record<string, string> = {}) {
     const child = spawn(NODE, args, { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...extraEnv } });
@@ -1703,7 +1710,17 @@ check('Patch Q', 'newer-generation inventory recognizes PE MZ header safely', as
     buf[0x81] = 0x45;
     buf[0x82] = 0;
     buf[0x83] = 0;
-    const inv = inventoryNewerGeneration({ buffer: buf, entryNames: ['AppxManifest.xml'] });
+    const authorization = {
+        basis: 'open_source' as const,
+        licenseOrConsentReference: 'capability-fixture',
+        declaredBy: 'capability-suite',
+        declaredAt: new Date().toISOString(),
+    };
+    const inv = inventoryNewerGeneration({
+        buffer: buf,
+        entryNames: ['AppxManifest.xml'],
+        authorization,
+    });
     assert.ok(Array.isArray(inv.familyHints));
     assert.ok(inv.windows.msixMarkers.length >= 1);
 });
@@ -1817,7 +1834,7 @@ check('CLI', 'profile <pid> --duration --interval', async () => {
 });
 check('CLI', 'benchmark -> compare workflow through files', async () => {
     const slowMs = WIN ? 1500 : 250; // must dominate the start-up noise of a Windows process
-    const mk = (ms: number) => runCli([
+    const mk = (ms: number) => runControlledCli([
         'benchmark',
         '--command',
         NODE,
@@ -1839,13 +1856,13 @@ check('CLI', 'benchmark -> compare workflow through files', async () => {
 check('CLI', 'validate --expected works for argument-less commands', async () => {
     const exp = path.join(cliDir, 'exp.json');
     await writeFile(exp, j({ exitCode: 0, stdout: '' }));
-    const v = JSON.parse(runCli(['validate', '--command', NODE, '--expected', exp]).stdout);
+    const v = JSON.parse(runControlledCli(['validate', '--command', NODE, '--expected', exp]).stdout);
     assert.equal(v.findings[0].passed, true);
 });
 check('CLI', 'validate passes --arg to the command', async () => {
     const exp = path.join(cliDir, 'exp2.json');
     await writeFile(exp, j({ exitCode: 0, stdout: 'x' }));
-    const v = JSON.parse(runCli([
+    const v = JSON.parse(runControlledCli([
         'validate',
         '--command',
         NODE,
@@ -2848,15 +2865,15 @@ check('Roadmap', 'README Project status matches ROADMAP finished/partial wording
     assert.ok(!/\*\*In progress:\*\*\s*\*\*Patch P\*\*/.test(readme), 'README must not say P in progress');
     assert.match(roadmap, /Q partial|partial.*Q/i);
 });
-check('Roadmap', 'product version is 2.0.x after Q partial', () => {
+check('Roadmap', 'product version follows owner-approved 3.1.x baseline', () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.match(pkg.version, /^2\.0\.\d+$/);
+    assert.match(pkg.version, /^3\.1\.\d+$/);
 });
 check('Roadmap', 'Patch O is recorded closed at 1.4.0', () => {
     const roadmap = readFileSync(path.join(ROOT, 'docs/ROADMAP.md'), 'utf8');
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    // After Q closed, product is 2.0.x (1.5.x was P-in-progress only).
-    assert.match(pkg.version, /^2\.0\.\d+$/);
+    // Product semver follows the owner's 3.1.x instruction; historical patch milestones stay unchanged.
+    assert.match(pkg.version, /^3\.1\.\d+$/);
     assert.match(roadmap, /Patch O.*done|closed at \*\*1\.4\.0\*\*/i);
     assert.match(roadmap, /1\.4\.0 — Patch O closed/i);
 });

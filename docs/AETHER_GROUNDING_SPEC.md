@@ -1,112 +1,121 @@
-# Aether Grounding — спецификация этапа «настоящие измерения и граф на реальных данных»
+# Aether Grounding — Stage Specification: "Real Measurements and Grounded Graph"
 
-| Поле | Значение |
+| Field | Value |
 |---|---|
-| Документ | `docs/AETHER_GROUNDING_SPEC.md` |
-| Версия документа | 1.1 (учтены прямая поставка ассистентами в `main` и разрешение любых вложенных каталогов; см. §16) |
-| Дата | 2026-12-07 |
-| Базовая версия продукта | Reverse / Aether **2.0.45** (Q partial; `evolution_enabled: false`) |
-| Целевые версии | **2.1.x – 2.3.x** (см. `AETHER_GROUNDING_ROADMAP.md`) |
-| Парный документ | `docs/AETHER_GROUNDING_ROADMAP.md` |
-| Статус | Не реализовано. Всё ниже — требования и проектные решения, а не описание существующего кода |
+| Document | `docs/AETHER_GROUNDING_SPEC.md` |
+| Document Version | 1.2 (profiles verified against real CLI samples from G0-01; see §16) |
+| Date | 2026-12-07 |
+| Base Product Version | Reverse / Aether **2.0.45** (Q partial; `evolution_enabled: false`) |
+| Target Versions | **2.1.x – 2.3.x** (see `AETHER_GROUNDING_ROADMAP.md`) |
+| Companion Document | `docs/AETHER_GROUNDING_ROADMAP.md` |
+| Status | G0 and G1 done; G2 in progress (G2-06 delivery pending exact-SHA CI); G3 in progress (7 registered graph-verification scenario iterations pending); G4 in progress (E3 provenance and GR-16 compaction implementation pending exact-SHA CI); G5 in progress (G5-01/G5-10 shadow foundations delivered); G6 in progress; G7 in progress (G7-03 read-only storage telemetry foundation delivered; 9 registered retention/recovery scenario iterations remain to be evidenced). Everything below specifies normative requirements and design decisions; phase status lives in `ROADMAP.md` |
 
-> Нумерация. В репозитории `R-xx` — это идентификаторы находок аудита (например, R-21), а `A–Q` — продуктовые патчи. Чтобы не путать, этот этап называется **GROUND**, требования — **GR-xx**, фазы — **G0–G7**.
+> **Numbering.** In the repository, `R-xx` denotes audit finding IDs (e.g., R-21) and `A–Q` denotes product patches. To avoid collision, this stage is named **GROUND**, requirements are **GR-xx**, and phases are **G0–G7**.
 
 ---
 
-## 1. Контекст и проблема
+## 1. Context and Problem Statement
 
-### 1.1. Исходное состояние (по коду и данным архива 2.0.45)
+### 1.1. Historical Baseline State (per 2.0.45 Code and Archive Data)
 
-| # | Наблюдение | Где видно |
+**Important:** Table B-1…B-8 captures the initial design baseline of GROUND, not Aether's current state. Current implementation status and subsequent verification evidence reside in `docs/ROADMAP.md` and the `docs/AETHER_GROUNDING_ROADMAP.md` log.
+
+| # | Observation | Where Visible |
 |---|---|---|
-| B-1 | Граф знаний пуст: `nodes = 0`, `hyperedges = 0` | `aether/memory/knowledge_graph.json` |
-| B-2 | В БД 7 эпизодов, 0 рефлексий, 0 записей `evolution_log`; `reverse_mastery = 0` | `aether/memory/memory.db`, `aether/state/homeostasis.json` |
-| B-3 | Мост к Reverse разрешает только `doctor`, `analyzers`, `--help`; тест закрепляет это (`SAFE_COMMANDS == {"doctor","analyzers","--help"}`) | `aether/bridge/reverse_adapter.py`, `tests/reverse/test_adapter.py` |
-| B-4 | Индексатор добавляет по одному узлу `module` на файл `src/*.ts` с `sti = 0.25` (обход нерекурсивный, `glob("*.ts")`); рёбер, хешей содержимого и доказательств нет | `aether/skills/repo_inspector.py` |
-| B-5 | Кодлеты выдают константные тексты и константные `urgency`/`novelty`; `ReverseAnomalyCodelet` смотрит лишь на результат `doctor` | `aether/core/attention.py` |
-| B-6 | Critic: `score = 0.9` при пути из allowlist, минус штраф за совпадение строк `risk_factors` с рефлексиями; рефлексий нет, значит критерий почти равен проверке пути | `aether/core/critic.py` |
-| B-7 | Драйвы меняются по константным правилам (`+0.08` за пустой пульс, `+0.03` за «Reverse жив») и не влияют на выбор действий | `aether/core/homeostasis.py`, `aether/core/loop.py` |
-| B-8 | Критерий успеха эволюции — «сборка и тесты прошли, время валидации не выросло»; внешней метрики качества анализа нет | `docs/AETHER_EVOLUTION.md` |
+| B-1 | Knowledge graph is empty: `nodes = 0`, `hyperedges = 0` | `aether/memory/knowledge_graph.json` |
+| B-2 | DB contains 7 episodes, 0 reflections, 0 `evolution_log` records; `reverse_mastery = 0` | `aether/memory/memory.db`, `aether/state/homeostasis.json` |
+| B-3 | Reverse bridge permits only `doctor`, `analyzers`, and `--help`; enforced by test (`SAFE_COMMANDS == {"doctor","analyzers","--help"}`) | `aether/bridge/reverse_adapter.py`, `tests/reverse/test_adapter.py` |
+| B-4 | Indexer adds one `module` node per `src/*.ts` file with `sti = 0.25` (non-recursive `glob("*.ts")`); no edges, content hashes, or evidence exist | `aether/skills/repo_inspector.py` |
+| B-5 | Codelets emit hardcoded strings and constant `urgency`/`novelty`; `ReverseAnomalyCodelet` inspects only `doctor` output | `aether/core/attention.py` |
+| B-6 | Critic: `score = 0.9` for allowlisted paths minus penalty for substring overlap between `risk_factors` and reflections; with zero reflections, the check reduces to path allowlisting | `aether/core/critic.py` |
+| B-7 | Drives update via constant rules (`+0.08` per idle heartbeat, `+0.03` for "Reverse alive") and do not influence action selection | `aether/core/homeostasis.py`, `aether/core/loop.py` |
+| B-8 | Evolution success criterion is "build and tests pass, validation duration did not regress"; no external analysis quality metric exists | `docs/AETHER_EVOLUTION.md` |
 
-### 1.2. Проблема
+### 1.2. Problem
 
-Aether сегодня знает о Reverse только то, что Reverse запускается. Граф знаний, драйвы, Critic и будущая эволюция опираются на пустоту или на константы. Включение эволюции в таком состоянии даст безопасный, но бессмысленный конвейер правок: нечем измерить, стало ли лучше, и не из чего вывести, где риск.
+Currently, Aether knows nothing about Reverse beyond whether it starts up. The knowledge graph, drives, Critic, and future evolution rest on empty structures or hardcoded constants. Enabling evolution in this state would yield a safe yet pointless modification loop: there is no way to measure improvement and no basis for inferring risk.
 
-### 1.3. Цель этапа
+### 1.3. Stage Objective
 
-Превратить Aether из «чата с памятью и оболочкой над `doctor`» в **агента с замкнутым контуром «наблюдение → доказательство → граф → решение»**, где:
+Transform Aether from "a chat interface with memory and a `doctor` wrapper" into **an agent with a closed "observation → evidence → graph → decision" loop**, where:
 
-1. всё, что граф считает фактом, привязано к воспроизводимому измерению Reverse или детерминированному разбору исходников;
-2. LLM-утверждения хранятся как гипотезы и не могут поднять уверенность выше жёсткого потолка без внешнего подтверждения;
-3. внимание, драйвы и Critic питаются реальными метриками;
-4. появляется независимый от эволюции набор проверок корректности и производительности, который позже станет гейтом для R-21.
+1. everything the graph treats as fact is anchored to a reproducible Reverse measurement or deterministic source analysis;
+2. LLM assertions are stored as hypotheses and cannot raise confidence above a hard ceiling without external confirmation;
+3. attention, drives, and Critic are fed by empirical metrics;
+4. an evolution-independent suite of correctness and performance checks is established, later serving as the gate for R-21;
+5. internal drives and the scheduler receive typed signals derived from evidence, uncertainty, and measurements rather than static rules alone;
+6. a foundation is built for functional self-motivation and shadow Research Goals without granting source-mutation authority (see [AETHER_MOTIVATION.md](AETHER_MOTIVATION.md)).
 
-### 1.4. Не-цели
+### 1.4. Non-Goals
 
-- Включение `evolution_enabled` и любой автономной правки исходников.
-- Анализ произвольных файлов владельца (бинарники, чужие проекты). На этом этапе измеряется только репозиторий и встроенный корпус (см. §6.4).
-- Измерения на Windows/macOS: источник измерений — Linux-раннер GitHub Actions (`host_class` фиксируется, межплатформенные выводы запрещены).
-- Векторные эмбеддинги, внешние БД, функция-уровневый граф (кроме экспортов модуля), экспозиция Aether как MCP-сервера.
-- Переписывание интерфейса чата, кроме новых команд и отчётов (§9).
-- Слияние графа Aether с внутренней базой знаний Reverse (`reverse query-knowledge`, Patch Q). Это разные сущности; связь только через ссылки на доказательства.
+- Enabling `evolution_enabled` or any autonomous source-code modification.
+- Analyzing arbitrary owner files (binaries, external projects). At this stage, only the repository itself and the built-in corpus are measured (see §6.4).
+- Measurements on Windows/macOS: the measurement source is the GitHub Actions Linux runner (`host_class` is recorded; cross-platform inferences are prohibited).
+- Vector embeddings, external databases, function-level call graphs (beyond module exports), or exposing Aether as an MCP server.
+- Rewriting the chat interface beyond new commands and reports (§9).
+- Merging Aether's graph with Reverse's internal knowledge base (`reverse query-knowledge`, Patch Q). They are distinct entities linked solely via evidence references.
 
 ---
 
-## 2. Принципы (наследуются и уточняются)
+## 2. Principles (Inherited and Refined)
 
-| ID | Принцип | Следствие для реализации |
+| ID | Principle | Implementation Consequence |
 |---|---|---|
-| P-1 | Модель предлагает, Reverse измеряет (README, принцип 1) | LLM не создаёт рёбра выше класса E0; повышение только через доказательство |
-| P-2 | Каждый факт несёт статус, время, хост, покрытие, ограничения, ссылку на доказательство (README, принцип 2) | Единый конверт `Observation` (§5.1) |
-| P-3 | Внешние движки — провайдеры, без тихой симуляции (принцип 3) | Если команда недоступна — запись `unavailable`, а не подставленное значение |
-| P-4 | Улучшение времени не доказывает эквивалентность (принцип 6) | Метрики делятся на **производительность** и **корректность**; гейт требует обе (§7) |
-| P-5 | Аналогии и догадки ИИ — гипотезы, отдельно от фактов (принцип 7) | Пространство `origin = hypothesis` в графе и в БД |
-| P-6 | Ядро Aether неизменяемо для самого Aether (`protected_paths`) | Изменения в `aether/core/`, `aether/storage/`, `.github/workflows/`, `tests/aether/` вносятся только внешним ИИ-ассистентом прямым коммитом в `main` (§2.1), но не самим Aether и не его эволюцией |
-| P-7 | Fail-closed | Неразобранный, усечённый или несоответствующий схеме вывод не становится доказательством |
-| P-8 | Детерминизм прежде LLM | Индексация, планирование и расчёт уверенности не вызывают модель и воспроизводимы на одном коммите |
+| P-1 | Model proposes, Reverse measures (README, Principle 1) | LLMs never create edges above class E0; promotion requires empirical evidence |
+| P-2 | Every fact carries status, timestamp, host, coverage, limitations, and evidence reference (README, Principle 2) | Unified `Observation` envelope (§5.1) |
+| P-3 | External engines are providers, never silently simulated (Principle 3) | If a command is unavailable, record `unavailable` rather than substituting synthetic values |
+| P-4 | Runtime speedup does not prove behavioral equivalence (Principle 6) | Metrics are partitioned into **performance** and **correctness**; gates require both (§7) |
+| P-5 | Motivation is neither evidence nor authorization | Drives and Research Goals rely strictly on typed grounds; motivation never alters allowlists, protected ring, thresholds, or evolution rights |
+| P-5 | AI analogies and guesses are hypotheses, separate from facts (Principle 7) | Dedicated `origin = hypothesis` namespace in graph and DB |
+| P-6 | Aether core is immutable to Aether itself (`protected_paths`) | Changes to `aether/core/`, `aether/storage/`, `.github/workflows/`, and `tests/aether/` are committed only by an external AI assistant directly to `main` (§2.1), never by Aether or its evolution |
+| P-7 | Fail-closed | Unparsed, truncated, or schema-invalid output never becomes evidence |
+| P-8 | Determinism before LLMs | Indexing, planning, and confidence calculation invoke zero models and are reproducible on a given commit |
 
-### 2.1. Операционные допущения (действуют с версии 1.1)
+### 2.1. Operational Assumptions (Effective from v1.1)
 
-**Поставка изменений.**
+**Change Delivery and Development Model.**
 
-- Владелец не копирует и не загружает файлы в репозиторий. Все изменения вносят ИИ-ассистенты напрямую в `main` через коннекторы/плагины GitHub: без новых веток, pull request, ZIP-архивов и дополнительных подтверждений. Ссылка `main` обновляется только перемоткой (fast-forward) от ожидаемого SHA; force-push и переписывание истории запрещены; если SHA изменился — получить новую голову и повторить (как уже записано в `AGENTS.md` §3).
-- Предмерджевой проверки нет: проверка идёт после пуша (Aether CI, Capabilities, Structure, Supply chain). Из этого следуют правила проектирования:
-  1. Мелкие атомарные коммиты; после каждого коммита `main` остаётся рабочим (сборка, структурные проверки, тесты Aether).
-  2. Новые механизмы вливаются выключенными или в режиме «тень»: значения `grounding.*` по умолчанию безопасны, а изменение поведения пульса и чата — отдельный коммит, когда выполнены объективные критерии перехода (см. дорожную карту).
-  3. Миграции и форматы обратно совместимы и идемпотентны: код читает и старый, и новый формат, чтобы промежуточный коммит не ломал состояние.
-  4. После красной проверки следующий коммит исправляет вперёд или откатывает revert-коммитом; новые функции поверх красного `main` не добавляются.
-  5. Защита ядра от самого Aether остаётся программной (`protected_paths`, Critic, тесты «нет самомодификации»). Подтверждений для внешних ассистентов нет: их роль выполняют тесты и структурные проверки.
-  6. Каждое изменение записывается в `CHANGELOG.md`, версии синхронизируются, результаты проверок фиксируются run ID.
+- The owner does not copy or upload files to the repository. AI assistants push changes via GitHub integration, respecting expected SHA, fast-forward, and the ban on force-pushing/history rewriting. Independent work may proceed in isolated short-lived work branches and PRs when needed for parallel development; verified components are integrated as ready. ZIP fallbacks and manual file instructions to the owner are never used.
+- Development proceeds on a broad parallel front: the assistant maintains a shared dependency-aware plan across G5–G7 and eligible TRACE preparatory tasks, implementing independent modules, tools, interfaces, tests, and observability concurrently. Phase ordering expresses dependencies rather than a blocking wait queue.
+- Unit/integration tests and GitHub Actions run continuously in the background. Their outcomes govern when a specific component is ready to be wired into active runtime, not whether independent development may proceed. A red test blocks wiring the affected surface; other workstreams continue in isolation.
+- Every incomplete component remains disabled, shadow, proposal-only, or isolated until it passes its own contract checks and affected integration/safety gates. `main` stays green/functional; migrations are backward-compatible and idempotent.
+- Core protection against Aether self-modification remains enforced programmatically (`protected_paths`, Critic, "no self-modification" tests). Parallel implementation neither expands Aether's authority nor relaxes admission criteria.
+- Every change is logged in `CHANGELOG.md`, versions are synchronized, and check results are recorded by run ID.
 
-**Структура каталогов.** Любые вложенные каталоги разрешены: в `src/`, `tests/`, `aether/`, корпусе измерений и т.д. Раньше `AGENTS.md` §2 и `tests/check-structure.mjs` требовали плоский `src/` и не более одного уровня вложенности вне Aether/тестов; эти ограничения снимаются (задачи G0-09…G0-12) **до** появления первого вложенного файла в продукте. Следствия для этапа:
+**Directory Structure.** Arbitrary directory nesting is permitted across `src/`, `tests/`, `aether/`, the measurement corpus, etc. Legacy constraints—flat `src/` (`AGENTS.md` §2) and single-level nesting outside Aether/tests (`tests/check-structure.mjs`)—are lifted (tasks G0-09…G0-12) **before** the first nested product file lands. Stage consequences:
 
-- обход исходников рекурсивный (`src/**/*.ts`); узел графа однозначно определяется путём от корня, а не именем файла;
-- защищённые префиксы (`protected_paths`) действуют на все вложенные каталоги;
-- сопоставление путей с `allowed_evolution_paths` использует явную семантику `**`, а не поведение `fnmatch`, где `*` пересекает `/`;
-- инструменты, предполагающие плоскую раскладку (перечень — в Q-7), приводятся к вложенности обратно совместимо;
-- вложенность разрешена, но не обязательна: этап не требует переносить существующие файлы.
+- source traversal is recursive (`src/**/*.ts`); graph nodes are uniquely keyed by repo-relative path rather than basename;
+- protected prefixes (`protected_paths`) apply recursively across all nested subdirectories;
+- path matching against `allowed_evolution_paths` uses explicit `**` semantics rather than `fnmatch` where `*` crosses `/`;
+- tools assuming a flat layout (listed in Q-7) are updated backward-compatibly for nesting;
+- nesting is permitted, not mandatory: this stage does not require relocating existing files.
 
 ---
 
-## 3. Целевая архитектура
+## 2.2. Development Model: Parallel Implementation, Selective Wiring
+
+GROUND/TRACE implementation is not a serial queue where the next task waits for all prior tests to finish. Assistants must plan all independent components across eligible phases upfront and develop them in parallel. Checks run continuously in the background and act as integration readiness signals: a component is wired into the next runtime tier once its contract and affected integration/safety checks pass. Until then, it remains isolated, disabled, or in shadow/proposal-only mode. A failing test blocks wiring of the affected component without halting independent workstreams. Upon starting, each assistant forms a broad dependency-aware plan with multiple active workstreams and next actions, advancing to the next unblocked item after each increment. Detailed operational rules are in [AGENTS.md §2](../AGENTS.md) and [GROUND roadmap §18](AETHER_GROUNDING_ROADMAP.md).
+
+Note: workflow schedules are purely an execution trigger for operational jobs. They do not define development deadlines, close gates, or determine readiness; readiness is governed strictly by evidence and completed verification iterations.
+
+## 3. Target Architecture
 
 ```
                     ┌─────────────────────────── GitHub Actions ───────────────────────────┐
-                    │  aether_sleep (nightly)      aether_measure (weekly/dispatch)         │
+                    │  aether_sleep (scheduled trigger)      aether_measure (manual/dispatch trigger)         │
                     │   index + read-only measure   perf + correctness in Docker sandbox    │
                     └───────────────┬───────────────────────────┬───────────────────────────┘
                                     │                           │
           ┌─────────────────────────▼──────┐        ┌───────────▼─────────────┐
           │  Measurement Planner           │───────▶│  Measurement Bridge     │──▶ reverse CLI (JSON)
-          │  (что мерить сейчас)           │        │  профили, валидация     │
+          │  (what to measure now)         │        │  profiles, validation   │
           └──────────▲─────────────────────┘        └───────────┬─────────────┘
-                     │ очередь                                  │ Observation
+                     │ queue                                    │ Observation
           ┌──────────┴─────────┐   ┌──────────────────┐   ┌─────▼──────────────┐
           │ Structural Indexer │──▶│ Evidence Engine  │◀──│ Measurement Ledger │ (SQLite)
-          │(разбор src/**/*.ts)│   │ класс → уверенность│   └────────────────────┘
+          │(parse src/**/*.ts) │   │ class → confidence│   └────────────────────┘
           └────────────────────┘   └────────┬─────────┘
-                                            │ рёбра с evidence_ids
+                                            │ edges with evidence_ids
                                    ┌────────▼─────────┐        ┌──────────────────────┐
                                    │ Knowledge Graph v2│───────▶│ Codelets / Homeostasis│
                                    └────────┬─────────┘        │ / Critic v2 / Chat    │
@@ -114,105 +123,105 @@ Aether сегодня знает о Reverse только то, что Reverse з
                                    Contradictions · Staleness · Metrics registry · Baselines
 ```
 
-### 3.1. Компоненты и их расположение
+### 3.1. Components and Placement
 
-| Компонент | Назначение | Файл (предлагаемый) | Зона доступа |
+| Component | Purpose | File (Proposed) | Access Zone |
 |---|---|---|---|
-| Measurement Bridge | Запуск allowlisted-профилей Reverse, валидация аргументов и вывода, формирование `Observation` | `aether/bridge/measurement.py` (расширяет `reverse_adapter.py`) | не в `protected_paths`; тесты — в `tests/aether/` |
-| Profiles registry | Описание допустимых команд, режимов, схем вывода | `aether/bridge/profiles.py` | то же |
-| Ledger | Таблицы наблюдений, образцов метрик, доказательств, баз, противоречий, очереди | `aether/storage/db.py` + миграции | **protected** (для Aether; вносится ассистентом прямым коммитом) |
-| Structural Indexer | Детерминированный рекурсивный разбор `src/**/*.ts`: экспорты, импорты, регистрация MCP-инструментов/CLI-команд, связь с тестами | `aether/skills/structural_indexer.py` | Зона III (`aether/skills/`) |
-| Evidence Engine | Пересчёт уверенности, устаревание, противоречия | `aether/core/evidence.py` | **protected** |
-| Graph v2 | Схема и операции графа с происхождением | `aether/core/hypergraph.py` (+ `schemas.py`) | **protected** |
-| Planner | Скоринг и очередь измерений | `aether/core/planner.py` | **protected** |
-| Metrics registry | Список метрик, направление, единицы, шумовой порог, профиль | `aether/config/metrics.yaml` | **protected** |
-| Corpus | Крошечные детерминированные цели для измерений | `tests/aether/corpus/` + `build_corpus.py` | **protected** |
-| Workflows | `aether_measure.yml`, правки `aether_sleep.yml` | `.github/workflows/` | **protected** |
+| Measurement Bridge | Execute allowlisted Reverse profiles, validate arguments and output, construct `Observation` | `aether/bridge/measurement.py` (extends `reverse_adapter.py`) | outside `protected_paths`; tests in `tests/aether/` |
+| Profiles registry | Define permitted commands, modes, output schemas | `aether/bridge/profiles.py` | same |
+| Ledger | Tables for observations, metric samples, evidence, baselines, contradictions, queue | `aether/storage/db.py` + migrations | **protected** (for Aether; committed directly by assistant) |
+| Structural Indexer | Deterministic recursive parsing of `src/**/*.ts`: exports, imports, MCP tool/CLI command registrations, test links | `aether/skills/structural_indexer.py` | Zone III (`aether/skills/`) |
+| Evidence Engine | Confidence recomputation, staleness propagation, contradiction detection | `aether/core/evidence.py` | **protected** |
+| Graph v2 | Provenance-aware graph schema and operations | `aether/core/hypergraph.py` (+ `schemas.py`) | **protected** |
+| Planner | Scoring and scheduling measurement queue | `aether/core/planner.py` | **protected** |
+| Metrics registry | Metric list, optimization direction, units, noise threshold, profile | `aether/config/metrics.yaml` | **protected** |
+| Corpus | Tiny deterministic measurement targets | `tests/aether/corpus/` + `build_corpus.py` | **protected** |
+| Workflows | `aether_measure.yml`, updates to `aether_sleep.yml` | `.github/workflows/` | **protected** |
 
-Правило размещения: всё, что принимает решение о доверии (Evidence Engine, Planner, Critic, метрики, корпус), лежит в защищённой зоне и недоступно эволюции. Всё, что лишь собирает данные (мост, индексатор), может позже стать объектом осторожных правок, но на этом этапе — только внешним ассистентом прямым коммитом, а не самим Aether.
+Placement rule: everything making trust decisions (Evidence Engine, Planner, Critic, metrics, corpus) resides in the protected zone and is unreachable by evolution. Components that only collect data (bridge, indexer) may later become candidates for cautious edits, but at this stage they are modified strictly by external assistants via direct commits, never by Aether itself.
 
-### 3.2. Раскладка каталогов (рекомендация, не ограничение)
+### 3.2. Directory Layout (Recommendation, Not Constraint)
 
-Любая вложенность допустима. Ниже — предпочтительные места; реализатор вправе выбрать иное, если защитные префиксы и правила §2.1 соблюдены.
+Arbitrary nesting is permitted. Below are preferred locations; implementers may choose alternatives provided protected prefixes and §2.1 rules are respected.
 
-| Назначение | Путь |
+| Purpose | Path |
 |---|---|
-| Профили моста | `aether/bridge/profiles/<профиль>.py` или единый `profiles.py` |
-| Индексатор | `aether/skills/indexer/…` или `structural_indexer.py` |
-| Корпус измерений | `tests/aether/corpus/<цель>/…` (любая вложенность) |
-| Golden-образцы вывода Reverse | `tests/reverse/samples/<команда>/…` |
+| Bridge profiles | `aether/bridge/profiles/<profile>.py` or unified `profiles.py` |
+| Indexer | `aether/skills/indexer/…` or `structural_indexer.py` |
+| Measurement corpus | `tests/aether/corpus/<target>/…` (arbitrary depth) |
+| Reverse output golden samples | `tests/reverse/samples/<command>/…` |
 
-Правило защиты: префикс из `protected_paths` защищает весь поддерев (например, `aether/core/grounding/…` защищён так же, как `aether/core/`). Список подкаталогов Aether в `AGENTS.md` §2 перестаёт быть закрытым перечнем (G0-09).
+Protection rule: a prefix in `protected_paths` protects its entire subtree (e.g., `aether/core/grounding/…` is protected identically to `aether/core/`). The list of Aether subdirectories in `AGENTS.md` §2 ceases to be a closed enumeration (G0-09).
 
 ---
 
-## 4. Модель знаний: доказательства и уверенность
+## 4. Knowledge Model: Evidence and Confidence
 
-### 4.1. Классы доказательств
+### 4.1. Evidence Classes
 
-| Класс | Источник | Вес `w` | Условие |
+| Class | Source | Weight `w` | Condition |
 |---|---|---|---|
-| **E0** | Утверждение LLM, гипотеза | 0.15 | Без внешнего подтверждения суммарная уверенность ребра ограничена потолком **0.30** |
-| **E1** | Детерминированный разбор исходников индексатором | 0.80 | Версионированный метод, хеш входа записан |
-| **E2** | Одиночное измерение Reverse (`Observation` со статусом `completed`, схема валидна) | 0.60 | Хост и коммит записаны |
-| **E3** | Реплицированное измерение: ≥ 3 прогона, чередование (interleaved), коэффициент вариации ≤ порога метрики | 0.85 | Только для метрик из реестра |
-| **E4** | Подтверждение гипотезы через `validate`/`benchmark` в той же сессии | 0.90 | Гипотеза и доказательство связаны `session_id` |
+| **E0** | LLM assertion, hypothesis | 0.15 | Without external confirmation, aggregate edge confidence is capped at **0.30** |
+| **E1** | Deterministic source parsing by indexer | 0.80 | Versioned method, input hash recorded |
+| **E2** | Single Reverse measurement (`Observation` with `status=completed`, valid schema) | 0.60 | Host and commit recorded |
+| **E3** | Replicated measurement: ≥ 3 interleaved runs, coefficient of variation ≤ metric threshold | 0.85 | Registry metrics only |
+| **E4** | Hypothesis confirmation via `validate`/`benchmark` within the same session | 0.90 | Hypothesis and evidence linked by `session_id` |
 
-### 4.2. Формула уверенности
+### 4.2. Confidence Formula
 
-Для ребра с набором независимых доказательств `i`:
+For an edge backed by independent evidence items `i`:
 
 ```
 confidence = 1 − Π (1 − w_i · q_i)
 q_i = q_fresh_i · q_cov_i
-q_fresh_i = 1.0, если хеш входа совпадает с текущим; 0.5, если изменился (ребро помечается stale)
-            дополнительно: max(0.5, 1 − age_days / 180)
-q_cov_i   = доля покрытия из поля coverage наблюдения (по умолчанию 1.0)
+q_fresh_i = 1.0 if input hash matches current; 0.5 if changed (edge flagged stale)
+            additionally: max(0.5, 1 − age_days / 180)
+q_cov_i   = coverage fraction from observation's coverage field (default 1.0)
 ```
 
-Независимость: доказательства дедуплицируются по ключу `(method, input_hash)`; повтор того же метода на том же входе не увеличивает уверенность. Для E3 реплики одного прогона считаются одним доказательством.
+Independence: evidence is deduplicated by `(method, input_hash)`; repeating the same method on the same input does not inflate confidence. For E3, replicates within a single run count as one evidence item.
 
-### 4.3. Инварианты графа (проверяются тестами и в CI)
+### 4.3. Graph Invariants (Verified by Tests and CI)
 
-| ID | Инвариант |
+| ID | Invariant |
 |---|---|
-| I-1 | Ребро с `confidence > 0.50` имеет ≥ 1 доказательство класса E1 или выше |
-| I-2 | У каждого ребра `evidence_ids` непуст, кроме `origin = hypothesis` |
-| I-3 | Ребро с `origin = hypothesis` никогда не попадает в `spreading_activation` по умолчанию (только по явному флагу и с пометкой в выводе) |
-| I-4 | Ни одно ребро с `confidence > 0.75` не перезаписывается; расхождение создаёт запись в `contradictions` |
-| I-5 | `evidence_ids` ссылаются на существующие записи `evidence`, а те — на существующие `observations` |
-| I-6 | Узел `module` имеет `content_hash`; при его смене все его рёбра получают `status = stale` в той же операции |
-| I-7 | Значения `strength`, `confidence`, `sti` лежат в `[0, 1]` |
+| I-1 | Every edge with `confidence > 0.50` has ≥ 1 evidence item of class E1 or higher |
+| I-2 | Every edge has non-empty `evidence_ids`, except `origin = hypothesis` |
+| I-3 | An edge with `origin = hypothesis` never enters `spreading_activation` by default (only via explicit flag and labeled in output) |
+| I-4 | No edge with `confidence > 0.75` is silently overwritten; discrepancies create an entry in `contradictions` |
+| I-5 | `evidence_ids` reference existing `evidence` rows, which in turn reference existing `observations` |
+| I-6 | Every `module` node carries `content_hash`; upon change, all incident edges transition to `status = stale` in the same transaction |
+| I-7 | `strength`, `confidence`, and `sti` values lie within `[0, 1]` |
 
-### 4.4. Семантика `strength` по типам связей
+### 4.4. `strength` Semantics by Relation Type
 
-| Связь | Что значит `strength` |
+| Relation | Meaning of `strength` |
 |---|---|
-| `depends_on` (импорт) | 1.0 по факту наличия импорта; не дробится |
-| `exposes` (модуль → MCP-инструмент / CLI-команда) | 1.0 по факту регистрации |
-| `tested_by` | доля экспортов модуля, упомянутых в тесте (0..1) |
-| `measured_as` (модуль → метрика) | нормированный вклад (например, доля времени команды), для которой модуль основной |
-| `bottlenecks` | доля общего времени/ресурса, подтверждённая измерением |
-| `regressed_by` | нормированная величина регрессии по сравнению с базой (с обрезкой 0..1) |
-| `breaks_when`, `optimized_by`, `implements` | как в текущей схеме; создаются только через доказательство класса ≥ E2 или как гипотезы E0 |
+| `depends_on` (import) | 1.0 on presence of import; unfractionated |
+| `exposes` (module → MCP tool / CLI command) | 1.0 on presence of registration |
+| `tested_by` | fraction of module exports referenced in the test (0..1) |
+| `measured_as` (module → metric) | normalized contribution (e.g., share of command execution time) for which the module is primary |
+| `bottlenecks` | share of total time/resource confirmed by measurement |
+| `regressed_by` | normalized regression magnitude relative to baseline (clamped to 0..1) |
+| `breaks_when`, `optimized_by`, `implements` | as in current schema; created strictly via ≥ E2 evidence or as E0 hypotheses |
 
-### 4.5. Противоречия
+### 4.5. Contradictions
 
-Ребро считается противоречащим, если по тому же ключу `(sources, relation, targets)` новое доказательство даёт расхождение `strength` > 0.5 при существующей уверенности > 0.75 **или** новое измерение выходит за доверительный интервал базы (`baselines.ci_low..ci_high`) на ≥ 3 шумовых порога. Действия: запись в `contradictions` (`open`), снижение `coherence`, постановка в очередь планировщика с приоритетом 1.0. Закрытие — только новым измерением; ручная пометка `resolved` допустима владельцем через `/ledger`.
+An edge is flagged contradictory if for the same `(sources, relation, targets)` key, new evidence yields a `strength` discrepancy > 0.5 against existing confidence > 0.75 **or** a new measurement falls outside the baseline confidence interval (`baselines.ci_low..ci_high`) by ≥ 3 noise thresholds. Actions: insert into `contradictions` (`open`), reduce `coherence`, enqueue in planner with priority 1.0. Closure requires a new measurement; manual `resolved` marking is permitted for the owner via `/ledger`.
 
-### 4.6. Устаревание
+### 4.6. Staleness
 
-Любое изменение содержимого файла (хеш SHA-256 нормализованного текста) делает связанные рёбра `stale`, умножает `q_fresh` на 0.5 и ставит узел в очередь на повторную индексацию/измерение. Рёбра без обновления более 180 дней опускаются до нижней границы `q_age = 0.5`, но не удаляются.
+Any file content change (SHA-256 hash of normalized text) marks incident edges `stale`, multiplies `q_fresh` by 0.5, and queues the node for re-indexing/re-measurement. Edges unverified for > 180 days decay to the floor `q_age = 0.5` without being deleted.
 
 ---
 
-## 5. Модель данных
+## 5. Data Model
 
-### 5.1. Конверт `Observation` (JSON Schema, сокращённо)
+### 5.1. `Observation` Envelope (JSON Schema, Abbreviated)
 
 ```json
 {
-  "id": "obs_<sha256 первых 16 hex от run_id+profile+args+index>",
+  "id": "obs_<first 16 hex chars of sha256(run_id+profile+args+index)>",
   "run_id": "run_2026-12-14T03:00:00Z_<repo_sha7>",
   "profile": "source_inventory",
   "command": "source",
@@ -234,12 +243,21 @@ q_cov_i   = доля покрытия из поля coverage наблюдени�
 }
 ```
 
-Допустимые `status`: `completed | failed | timeout | unavailable | rejected | unparsed`. Только `completed` с валидной по схеме профиля структурой может стать доказательством.
+Permitted `status` values: `completed | failed | timeout | unavailable | rejected | unparsed`. Only `completed` observations conforming to the profile schema may become evidence.
 
-### 5.2. DDL (добавляется в `aether/storage/db.py` с таблицей `schema_version`)
+### 5.1.1. Pydantic Contracts (Implemented in G1-02)
+
+- `Observation`: identifiers `id/run_id`, profile and command, fixed args, target/target_hash, 40-hex `repo_sha`, Reverse version, host (OS/arch/Node/host_class/CPU), UTC start timestamp, bounded `duration_ms`, status per §5.1, exit code, SHA-256 payload digest, summary, coverage, limitations, and `artifact_ref`.
+- `Evidence`: id, optional `observation_id` (nullable for structural E1), alias `class ∈ E0…E4`, method, SHA-256 `input_hash`, quality ∈ [0,1], optional `session_id`, and `created_at`. E2–E4 require a completed Observation; E3 additionally requires ≥ 3 completed same-host observations and an in-threshold registered metric; E4 requires a session identifier and independent hash-chain verification.
+- `Profile`: name, command, `fixed_args`, mode ∈ {read-only, controlled-exec}, `target_scope` ∈ {none, repository, corpus}, `expected_schema`, timeout 1…120 s, `max_output_bytes` 1…1 MiB, `schema_version`, and description.
+- All three models forbid extra/unknown fields. They validate contracts without executing commands or writing state.
+
+### 5.2. DDL (Added to `aether/storage/db.py` with `schema_version` Table)
 
 ```sql
-CREATE TABLE IF NOT EXISTS schema_version(version INTEGER NOT NULL, applied_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS schema_version(
+  id INTEGER PRIMARY KEY CHECK(id = 1), version INTEGER NOT NULL,
+  applied_at TEXT DEFAULT CURRENT_TIMESTAMP);
 
 CREATE TABLE IF NOT EXISTS measurement_runs(
   run_id TEXT PRIMARY KEY, trigger TEXT, repo_sha TEXT, started_at TEXT, finished_at TEXT,
@@ -275,9 +293,9 @@ CREATE TABLE IF NOT EXISTS measure_queue(
   status TEXT DEFAULT 'queued', enqueued_at TEXT, started_at TEXT, finished_at TEXT);
 ```
 
-### 5.3. Схема графа v2 (`knowledge_graph.json`, `schema_version: 2`)
+### 5.3. Graph Schema v2 (`knowledge_graph.json`, `schema_version: 2`)
 
-Узел:
+Node:
 
 ```json
 {"id": "module:src/analysis-binary.ts", "type": "module", "name": "analysis-binary.ts",
@@ -285,7 +303,7 @@ CREATE TABLE IF NOT EXISTS measure_queue(
  "first_seen": "…", "last_verified": "…", "origin": "structural", "updated_at": "…"}
 ```
 
-Ребро:
+Edge:
 
 ```json
 {"id": "edge_<hash>", "sources": ["module:src/analysis-binary.ts"], "relation": "depends_on",
@@ -294,189 +312,192 @@ CREATE TABLE IF NOT EXISTS measure_queue(
  "status": "active", "stale_since": null, "updated_at": "…"}
 ```
 
-Расширения перечислений (изменение `aether/storage/schemas.py`, вносится ассистентом прямым коммитом): типы узлов `+ test | mcp_tool | cli_command | measurement`; связи `+ tested_by | exposes | measured_as | regressed_by`; `origin ∈ structural | measured | hypothesis`; `status ∈ active | stale | contradicted`. Читатель обязан открывать v1 (пустой) без ошибки и мигрировать при первой записи. Идентификатор узла — `module:<путь от корня репозитория>`; поле `name` — базовое имя для отображения и **не уникально** (допустимы одноимённые файлы в разных каталогах), ключом всегда служат `id`/`path`.
+Enum extensions (changes to `aether/storage/schemas.py`, committed directly by assistant): node types `+ test | mcp_tool | cli_command | measurement`; relations `+ tested_by | exposes | measured_as | regressed_by`; `origin ∈ structural | measured | hypothesis`; `status ∈ active | stale | contradicted`. The reader must load v1 (empty) without error and migrate on first write. Node ID is `module:<repo-relative path>`; `name` is the display basename and is **not unique** (same-named files in distinct directories are permitted), so `id`/`path` always serves as the primary key.
 
-### 5.4. Объём и хранение (граф и БД лежат в git)
+### 5.4. Footprint and Storage (Graph and DB Committed in Git)
 
-| Ограничение | Значение |
+| Constraint | Value |
 |---|---|
-| Размер `knowledge_graph.json` | ≤ 2 МиБ; при превышении — шардирование по каталогам/префиксам и индекс шардов |
-| Размер `memory.db` | ≤ 8 МиБ; рост ≤ 1 МиБ/нед. |
-| Что хранится в БД | Только `summary` (≤ 2 КиБ), дайджест и ссылка на артефакт; полный вывод Reverse — в артефакте Actions (хранение 30 дней) |
-| Ретенция | Сырые строки `observations` — 90 дней; затем свёртка в суточные агрегаты. Наблюдения, на которые ссылается `evidence`, не удаляются (остаются дайджест и сводка) |
-| Конфликты слияния | Состояние коммитится из одного сериализованного job-а (группа `aether-cognitive-lock`); `git_sync` — pull --rebase с повтором, без force-push |
+| `knowledge_graph.json` size | ≤ 2 MiB; if exceeded, shard by directory/prefix with a shard index |
+| `memory.db` size | ≤ 8 MiB; growth ≤ 1 MiB per 1,000 completed workload iterations |
+| What is stored in DB | `summary` only (≤ 2 KiB), digest, and artifact reference; full Reverse output goes to Actions artifact (30-day retention) |
+| Retention | Raw `observations` rows kept 90 days, then rolled up into daily aggregates. Observations referenced by `evidence` are never deleted (digest and summary retained) |
+| Merge conflicts | State is committed from a single serialized job (`aether-cognitive-lock` concurrency group); `git_sync` uses `pull --rebase` with retry, no force-push |
+
+**GR-16 Implementation (3.1.4, exact-SHA CI pending).** Schema v2 adds `daily_observation_summaries` and an idempotent `compact_measurement_ledger()` operation. Rows older than 90 days are aggregated by day/profile/host/repository; non-evidence-linked raw observations and their metric samples are removed, while evidence-linked observations and their digests/summaries are retained. The operation checkpoints/VACUUMs the database and reports whether the 8 MiB guard is met. No evidence-linked observation is deleted.
 
 ---
 
-## 6. Мост измерений (Measurement Bridge)
+## 6. Measurement Bridge
 
-### 6.1. Профили (allowlist)
+### 6.1. Profiles (Allowlist)
 
-Мост не принимает произвольные команды. Каждый **профиль** — запись в `profiles.py` со строго заданными командой, аргументами, режимом, схемой ожидаемого вывода, таймаутом и лимитом вывода. Сигнатуры, помеченные «уточнить», подтверждаются на фазе G0 по `reverse --help` и golden-образцам.
+The bridge does not accept arbitrary commands. Each **profile** is a registry entry in `profiles.py` with strictly bound command, arguments, mode, expected output schema, timeout, and output size limit. Signatures marked "TBD" are confirmed in G0 against `reverse --help` and golden samples.
 
-| Профиль | Команда Reverse | Режим | Цель | Назначение |
+| Profile | Reverse Command | Mode | Target | Purpose |
 |---|---|---|---|---|
-| `health` | `doctor` | read-only | — | Состояние окружения, версия |
-| `analyzers` | `analyzers` | read-only | — | Инвентарь провайдеров |
-| `source_inventory` | `source <dir>` | read-only | каталог в репозитории или корпусе | Файлы и текстовые импорты |
-| `dependencies` | `dependencies <dir>` | read-only | то же | Прямые npm-зависимости |
-| `binary_header` | `binary <file>` | read-only | только файлы корпуса | Разбор заголовков ELF/PE/Mach-O |
-| `hotspots` | `hotspots …` (уточнить) | read-only | корпус | Горячие точки (если применимо) |
-| `bench_cli` | `benchmark --command node --arg <script> --repeat N --timeout T` | controlled-exec | сценарий из корпуса | Производительность |
-| `validate_golden` | `validate --command … --expected <json>` | controlled-exec | пары из корпуса | Корректность на golden-выводе |
-| `compare_runs` | `compare …` (уточнить) | read-only | сохранённые результаты | Сравнение базы и кандидата |
+| `health` | `doctor` | read-only | — | Environment health, version |
+| `analyzers` | `analyzers` | read-only | — | Provider inventory |
+| `source_inventory` | `source <dir>` | read-only | directory in repo or corpus | Files and textual imports |
+| `dependencies` | `dependencies <dir>` | read-only | same | Direct npm dependencies |
+| `binary_header` | `binary <file>` | read-only | generated corpus files only | ELF/PE/Mach-O header parsing |
+| `bench_cli` | `benchmark --command node --arg <script> --cwd <corpus-dir> --timeout T --repeat N` | controlled-exec | fixed corpus scenario | Performance; profile sets N ≥ 7 |
+| `validate_golden` | `validate --command node --arg <script> --cwd <corpus-dir> --expected <json> --timeout T --repeat N` | controlled-exec | fixed corpus pairs | Golden output correctness |
+| `compare_runs` | `compare <before.json> <after.json>` | read-only | saved results | Baseline vs. candidate comparison |
 
-Не входят в этап: `processes`, `process`, `profile <pid>` (зависят от среды), `android`, `analyze-legacy-*`, `javascript`, `dotnet`, `wasm`, `mcp*`, `setup`, `workspace`, `decide`, `fixtures` (последний может быть полезен для корпуса — решается в G0).
+Excluded from stage: `hotspots` (G0-01 returned `partial` in standard mode and reported requiring `CONTROLLED_EXECUTION` for host process profiling; no stable corpus target exists), `fixtures` (generic caller-authored JSON can specify arbitrary commands; safe subset is covered by fixed `validate_golden`), `processes`, `process`, `profile <pid>` (environment-dependent), `android`, `analyze-legacy-*`, `javascript`, `dotnet`, `wasm`, `mcp*`, `setup`, `workspace`, `decide`.
 
-### 6.2. Правила безопасности запуска
+### 6.2. Execution Safety Rules
 
-1. Только `argv`-список, без оболочки (shell).
-2. Пути аргументов нормализуются (`realpath`) и должны лежать внутри `ROOT` либо `tests/aether/corpus/` (на любой глубине); симлинки, выходящие за пределы, отклоняются. Глубина вложенности политикой не ограничивается; технический предел обхода — 32 уровня как защита от циклов, симлинки при обходе каталогов не разворачиваются.
-3. Лимиты: таймаут профиля ≤ 120 с (существующая граница `run_reverse`), вывод ≤ 1 МиБ (граница Reverse); превышение → `unparsed`/`timeout`.
-4. Профили `controlled-exec` выполняются **только** внутри существующей Docker-песочницы (`--network=none`, read-only вход, tmpfs, лимиты памяти/CPU/процессов, без секретов) с `REVERSE_MODE=CONTROLLED_EXECUTION` и точным `REVERSE_COMMAND_ALLOWLIST` под конкретные сценарии корпуса. Вне песочницы они недоступны (fail-closed).
-5. Вывод Reverse всегда валидируется по схеме профиля. Несоответствие → `unparsed`: сохраняется дайджест и причина, доказательство не создаётся.
-6. Вывод, содержащий строки из анализируемых файлов, считается недоверенным (prompt-injection). В промпты LLM попадают только числовые и перечислимые поля; свободный текст — внутри явного блока «untrusted data», как это делается для web-результатов.
-7. Секреты никогда не передаются в профили; переменные окружения подпроцесса — белый список.
-8. Любая ошибка моста возвращается структурно (`status`, `errors`), исключения не пробрасываются в когнитивный цикл.
+1. `argv` list only, never invoked via shell.
+2. Argument paths are canonicalized (`realpath`) and must reside inside `ROOT` or `tests/aether/corpus/` (at any depth); symlinks escaping these boundaries are rejected. Nesting depth is unrestricted by policy; technical traversal cap is 32 levels against cycles, and directory traversal does not follow symlinks.
+3. Limits: profile timeout ≤ 120 s (existing `run_reverse` bound), output ≤ 1 MiB (Reverse bound); exceeding either yields `unparsed`/`timeout`.
+4. `controlled-exec` profiles run **exclusively** inside the existing Docker sandbox (`--network=none`, read-only input, tmpfs, memory/CPU/PID limits, zero secrets) with `REVERSE_MODE=CONTROLLED_EXECUTION` and an exact `REVERSE_COMMAND_ALLOWLIST` scoped to specific corpus scenarios. Outside the sandbox, they are unavailable (fail-closed).
+5. Reverse output is always validated against the profile schema. Schema mismatch → `unparsed`: digest and failure reason are recorded, no evidence is created.
+6. Output containing strings extracted from analyzed files is treated as untrusted (prompt-injection hazard). Only numeric and enumerated fields enter LLM prompts directly; free-form text is wrapped in an explicit `<untrusted_data>` block, matching web-result handling.
+7. Secrets are never passed to profiles; subprocess environment variables use an explicit allowlist.
+8. Any bridge error is returned structurally (`status`, `errors`); exceptions never propagate uncaught into the cognitive loop.
 
-### 6.3. Режимы запуска
+### 6.3. Execution Modes
 
-| Контекст | Допустимые профили | Предел |
+| Context | Permitted Profiles | Budget / Limits |
 |---|---|---|
-| Пульс (каждые 30 мин, и чат) | Только чтение уже записанного леджера; `health` | 0 дополнительных вызовов LLM, +≤ 5 с к такту |
-| Команда владельца `/measure` | Read-only профили, цель — из корпуса/репозитория | ≤ 60 с, ≤ 5 наблюдений за вызов, лимит частоты |
-| Ночной сон (`aether_sleep`) | Индексация + read-only профили по плану планировщика | ≤ 20 мин |
-| `aether_measure` (раз в неделю и по `workflow_dispatch`) | Все профили, включая `controlled-exec` | Время ограничено заданием; артефакты 30 дней |
+| Heartbeat (every 30 min, and chat) | Read-only queries against existing ledger; `health` | 0 additional LLM calls, +≤ 5 s per tick |
+| Owner command `/measure` | Read-only profiles, target inside corpus/repo | ≤ 60 s, ≤ 5 observations per invocation, rate-limited |
+| Nightly sleep (`aether_sleep`) | Indexing + read-only profiles per scheduler plan | ≤ 20 min |
+| `aether_measure` (configured operational trigger and `workflow_dispatch`) | All profiles, including `controlled-exec` | Bounded by job timeout; 30-day artifacts |
 
-### 6.4. Корпус измерений
+### 6.4. Measurement Corpus
 
-`tests/aether/corpus/` — защищённая зона. Содержит детерминированные, крошечные цели:
+`tests/aether/corpus/` is a protected zone containing deterministic, tiny targets:
 
-- `mini-project/` — каталог с несколькими `.ts`/`.js` файлами и `package.json` для `source` и `dependencies`, с вложенными подкаталогами (импорты `../`, `index.ts`, одноимённые файлы в разных каталогах);
-- скрипт `build_corpus.py`, который при каждом запуске **генерирует** минимальные ELF/PE/Mach-O-заголовки фиксированными байтами (бинарники в git не коммитятся; дайджесты ожидаемых результатов лежат рядом);
-- `bench/` — небольшие Node-сценарии с предсказуемой нагрузкой (CPU-bound, I/O-bound, startup);
-- `expected/` — golden-JSON для `validate`.
+- `mini-project/` — directory with several `.ts`/`.js` files and `package.json` for `source` and `dependencies`, featuring nested subdirectories (`../` imports, `index.ts`, same-named files across directories);
+- `build_corpus.py` — script that **generates** minimal ELF/PE/Mach-O headers from fixed byte sequences on each run (binaries are never committed to git; expected result digests reside alongside);
+- `bench/` — small Node scenarios with predictable workloads (CPU-bound, I/O-bound, startup);
+- `expected/` — golden JSON fixtures for `validate`.
 
-Корпус не меняется эволюцией и менять его можно только вместе с обновлением golden-файлов и записью в журнал решений.
+The corpus is never modified by evolution and may only be changed together with updated golden files and a decision log entry.
 
 ---
 
-## 7. Метрики и гейты
+## 7. Metrics and Gates
 
-### 7.1. Реестр метрик (`aether/config/metrics.yaml`)
+### 7.1. Metric Registry (`aether/config/metrics.yaml`)
 
-| ID | Метрика | Класс | Направление | Профиль |
+| ID | Metric | Class | Direction | Profile |
 |---|---|---|---|---|
-| M-01 | `build_time_ms` (`npm run build`) | perf | ↓ лучше | песочница, внешняя команда |
-| M-02 | `test_suite_ms` | perf | ↓ | песочница |
+| M-01 | `build_time_ms` (`npm run build`) | perf | ↓ lower better | sandbox, external command |
+| M-02 | `test_suite_ms` | perf | ↓ | sandbox |
 | M-03 | `cli_startup_ms` (`reverse doctor`) | perf | ↓ | `bench_cli` |
-| M-04 | `binary_header_latency_ms` (корпус) | perf | ↓ | `bench_cli` |
+| M-04 | `binary_header_latency_ms` (corpus) | perf | ↓ | `bench_cli` |
 | M-05 | `source_inventory_latency_ms` | perf | ↓ | `bench_cli` |
 | M-06 | `dependencies_latency_ms` | perf | ↓ | `bench_cli` |
-| M-07 | `golden_pass_rate` | **корректность** | = 1.0 | `validate_golden` |
-| M-08 | `analysis_digest_stable` (дайджест вывода анализаторов на корпусе) | **корректность** | = эталону | `source_inventory`/`binary_header` |
+| M-07 | `golden_pass_rate` | **correctness** | = 1.0 | `validate_golden` |
+| M-08 | `analysis_digest_stable` (analyzer output digest on corpus) | **correctness** | = reference | `source_inventory`/`binary_header` |
 
-Каждая запись содержит: единицу, `noise_threshold` (относительный, по умолчанию 0.10), минимальное число прогонов (по умолчанию 7, чередование arm A/B), допустимый CV для статуса E3, `host_class`.
+Each entry specifies: unit, `noise_threshold` (relative, default 0.10), minimum run count (default 7, interleaved arm A/B), maximum CV for E3 promotion, and `host_class`.
 
-### 7.2. Гейт качества (будет использоваться эволюцией; на этом этапе только вычисляется и отображается)
+### 7.2. Quality Gate (Used by Evolution Later; Computed and Displayed Only in This Stage)
 
-Кандидат считается **не ухудшающим**, если одновременно:
+A candidate is deemed **non-regressing** if and only if all of the following hold:
 
-1. все метрики корректности (M-07, M-08) равны эталону;
-2. ни одна perf-метрика не хуже базы на величину свыше `noise_threshold` с доверительным интервалом, не пересекающим базу;
-3. метрика не помечена `noisy` (если помечена, она исключается из гейта, а гейт сообщает об этом явно и не считается пройденным по ней).
+1. all correctness metrics (M-07, M-08) equal their reference values;
+2. no performance metric degrades beyond baseline by more than `noise_threshold` with a confidence interval not overlapping baseline;
+3. the metric is not flagged `noisy` (if flagged, it is excluded from gating, explicitly reported as such, and does not count as passed).
 
-Улучшение засчитывается только при выполнении п. 1 (Принцип P-4).
+An improvement is credited only when condition 1 holds (Principle P-4).
 
-### 7.3. Шум и базы
+### 7.3. Noise and Baselines
 
-- Прогоны чередуются (база/кандидат/база/…), как в существующем `benchmark-suite`.
-- База хранится по ключу `(metric_id, repo_sha, host_class)`: медиана, MAD, доверительный интервал. Метрика с CV выше порога получает `noisy = 1`.
-- Шум раннеров GitHub оценивается на фазе G4 по серии «нулевых» запусков (один и тот же коммит дважды), пороги корректируются по реальному разбросу.
+- Runs are interleaved (baseline/candidate/baseline/…), matching the existing `benchmark-suite`.
+- Baselines are keyed by `(metric_id, repo_sha, host_class)`: median, MAD, and confidence interval. Metrics with CV above threshold are marked `noisy = 1`.
+- GitHub runner noise is measured in G4 via "zero-change" series (same commit run twice), calibrating thresholds to empirical variance.
+
+**Iterative Acceptance Protocol (Owner Decision, 2026-12-08).** G3-06 closes only after 7/7 unique graph-verification scenario iterations with 100% E1 coverage of structural nodes, zero I-1…I-7 violations, and zero unexplained confidence discrepancies > 0.2; scheduled/manual workflow runs serve solely as evidence collection triggers and do not substitute for scenarios. G4 uses 20 real same-code no-change observations per metric (two disjoint 10+10 arms) plus a 20+20 seeded positive control; M-04 and M-06 use a 21-sample trailing baseline window because a 7-sample window remained noisy; `control_min_runs=10` applies strictly to the 10+10 same-code negative control, whereas live candidate comparisons retain 21 observations per arm; `max_cv=0.10` and all CV/noise thresholds are never loosened. G5 requires 8 registered shadow/runtime-safety iterations, and G7 requires 9 retention/recovery scenario iterations using logical time strictly for expiry logic and real infrastructure evidence for reopen/restart/crash/backup. TRACE T3 and ELG-6 must maintain dedicated scenario inventories and independent evidence manifests; fixed calendar waiting is not a readiness criterion.
 
 ---
 
-## 8. Алгоритмы
+## 8. Algorithms
 
-### 8.1. Структурный индексатор (детерминированный, без LLM)
+### 8.1. Structural Indexer (Deterministic, Zero LLM)
 
-Для каждого файла `src/**/*.ts` (рекурсивный обход, без следования симлинкам, технический предел глубины 32):
+For every `src/**/*.ts` file (recursive walk, no symlink following, technical depth cap 32):
 
-1. Прочитать файл, нормализовать переводы строк, посчитать `content_hash`.
-2. Извлечь: статические относительные `import … from './x.js'` / `'../y/z.js'` / `'./dir/index.js'` (→ `depends_on` на модуль-цель по полному пути; `.js` → `.ts`; неразрешённые импорты попадают в `limitations`, рёбра по ним не создаются), `export` верхнего уровня (имена сохраняются в `summary`, узлы функций не создаются), регистрации MCP-инструментов и CLI-команд по явным шаблонам (→ `exposes`), упоминания модуля в `tests/*.test.ts` (→ `tested_by`, `strength` = доля экспортов, упомянутых в тесте).
-3. Для каждого факта создать доказательство класса E1 (`method = "indexer@<версия>"`, `input_hash = content_hash`).
-4. Инкрементально: пропускать файлы с неизменённым хешем; при изменении — пометить рёбра `stale`, пересчитать, закрыть устаревшие.
-5. Разбор регулярными выражениями и лёгким токенайзером; полный парсер TypeScript не вводится (нет новых npm-зависимостей). Ограничения метода (динамические импорты, реэкспорты, шаблонные регистрации) записываются в `limitations`.
+1. Read file, normalize line endings, compute `content_hash`.
+2. Extract: static relative `import … from './x.js'` / `'../y/z.js'` / `'./dir/index.js'` (→ `depends_on` target module by full repo-relative path; `.js` → `.ts`; unresolved imports go to `limitations` with no edge created), top-level `export` declarations (names stored in `summary`, no function nodes created), MCP tool and CLI command registrations via explicit patterns (→ `exposes`), and module references in `tests/*.test.ts` (→ `tested_by`, `strength` = fraction of exports referenced in the test).
+3. Create class E1 evidence (`method = "indexer@<version>"`, `input_hash = content_hash`) for each extracted fact.
+4. Incremental execution: skip files with unchanged hashes; on change, mark incident edges `stale`, recompute, and retire obsolete edges.
+5. Parsed via regular expressions and a lightweight tokenizer; no full TypeScript AST parser is added (zero new npm dependencies). Method limitations (dynamic imports, re-exports, templated registrations) are recorded in `limitations`.
 
-### 8.2. Планировщик измерений
+### 8.2. Measurement Planner
 
-Кандидаты — узлы `module` и метрики реестра. Приоритет:
+Candidates are `module` nodes and registry metrics. Priority score:
 
 ```
 priority = 0.35·staleness + 0.25·(1 − confidence) + 0.20·sti + 0.10·centrality + 0.10·cost_efficiency
-staleness       = 1 для stale; иначе min(1, age_days / 30)
-centrality      = нормированная входящая степень depends_on
-cost_efficiency = 1 − min(1, ожидаемое_время_с / бюджет_с)
+staleness       = 1 if stale; else min(1, age_days / 30)
+centrality      = normalized in-degree of depends_on
+cost_efficiency = 1 − min(1, expected_duration_s / budget_s)
 ```
 
-Открытое противоречие поднимает приоритет до 1.0. Равные значения разрешаются по `id` (детерминизм). План ограничен бюджетом запуска (число команд, секунды), результат плана записывается в `measurement_runs.planned_json`.
+An open contradiction raises priority to 1.0. Ties are broken deterministically by `id`. Plans are bounded by execution budget (command count, seconds), and the serialized plan is persisted to `measurement_runs.planned_json`.
 
-### 8.3. Реальные кодлеты
+### 8.3. Real Codelets
 
-| Кодлет | Было | Должно быть |
+| Codelet | Before | Target Behavior |
 |---|---|---|
-| `OwnerCodelet` | как есть | без изменений |
-| `NoveltyScorer` (для всех сигналов) | константы | `novelty = 1 − max_i Jaccard(токены(сигнала), токены(episode_i))` по последним 20 эпизодам |
-| `ReverseAnomalyCodelet` | смотрит на `doctor` | читает ледже́р: регрессии относительно базы, открытые противоречия, серия `failed/timeout`; `urgency` пропорционален величине отклонения в шумовых порогах |
-| `CuriosityCodelet` | константа | берёт верхний элемент очереди планировщика; `novelty` по §выше; `drive_alignment = curiosity` |
-| `HomeostasisCodelet` | константа | сигнал при выходе любого драйва за границы (`coherence < 0.5`, `efficiency < 0.4`) |
+| `OwnerCodelet` | as-is | unchanged |
+| `NoveltyScorer` (for all signals) | constants | `novelty = 1 − max_i Jaccard(tokens(signal), tokens(episode_i))` over last 20 episodes |
+| `ReverseAnomalyCodelet` | inspects `doctor` only | reads ledger: regressions vs. baseline, open contradictions, `failed/timeout` streaks; `urgency` scales with deviation in noise-threshold units |
+| `CuriosityCodelet` | constant | pulls top item from planner queue; `novelty` per above; `drive_alignment = curiosity` |
+| `HomeostasisCodelet` | constant | fires when any drive breaches bounds (`coherence < 0.5`, `efficiency < 0.4`) |
 
-### 8.4. Драйвы (реальные определения)
+### 8.4. Drives (Empirical Definitions)
 
-| Драйв | Определение |
+| Drive | Definition |
 |---|---|
-| `reverse_mastery` | доля модулей `src/**/*.ts` с E1-структурой **и** хотя бы одним поведенческим доказательством (E2+ или `tested_by` со `strength ≥ 0.5`), свежим (≤ 30 дней) |
-| `allowlist_mastery` (новый, справочный) | то же, но только для файлов из `allowed_evolution_paths` |
-| `coherence` | `1 − открытые_противоречия / max(1, рёбра_с_confidence>0.5)`, обрезка 0..1; плюс штраф за провал гейта |
-| `efficiency` | `1 − 0.5·токены_сегодня/лимит − 0.5·min(1, время_запуска_измерений/бюджет)` |
-| `curiosity` | `min(1, длина_очереди / 20)`, сглаживание экспонентой 0.8/0.2; прежний прирост за пустые пульсы сохраняется как нижняя добавка ≤ 0.1 |
+| `reverse_mastery` | fraction of `src/**/*.ts` modules with E1 structure **and** at least one fresh (≤ 30 days) behavioral evidence item (E2+ or `tested_by` with `strength ≥ 0.5`) |
+| `allowlist_mastery` (new, informational) | same definition, restricted to files matching `allowed_evolution_paths` |
+| `coherence` | `1 − open_contradictions / max(1, edges_with_confidence>0.5)`, clamped to 0..1; plus penalty on gate failure |
+| `efficiency` | `1 − 0.5·tokens_today/limit − 0.5·min(1, measurement_runtime/budget)` |
+| `curiosity` | `min(1, queue_length / 20)`, smoothed with 0.8/0.2 exponential moving average; legacy idle-heartbeat increment retained as a lower-bound additive term ≤ 0.1 |
 
-### 8.5. Critic v2 (изменение защищённого `aether/core/critic.py`)
+### 8.5. Critic v2 (Changes to Protected `aether/core/critic.py`)
 
-Дополнительно к проверке путей:
+In addition to path validation:
 
-1. **Наличие базы.** Если целевая метрика из `expected_effect` не входит в реестр или нет свежей базы (≤ 14 дней, не `noisy`) — отклонить с причиной `no_baseline`.
-2. **Риск по графу.** `risk = f(число_зависимых_модулей, наличие tested_by, история regressed_by, открытые противоречия)`; значения берутся из графа, а не из совпадений строк.
-3. **Прошлые неудачи.** Совпадение с рефлексиями — по структурным ключам (цель, метрика, исход), а не по подстроке.
-4. `approval_score` складывается из компонентов, каждый логируется; `approved = score ≥ critic_min_score` и все жёсткие условия выполнены.
-5. Отчёт Critic содержит ссылки на использованные доказательства.
+1. **Baseline existence.** If the target metric in `expected_effect` is absent from the registry or lacks a valid baseline bound to the current source SHA, runner class, and registry revision, reject with `no_baseline`. Record age alone is not a readiness criterion.
+2. **Graph-based risk.** `risk = f(dependent_module_count, tested_by_presence, regressed_by_history, open_contradictions)`, sourced from the graph rather than string matching.
+3. **Past failures.** Match against reflections using structural keys (target, metric, outcome) rather than substring matching.
+4. `approval_score` is computed as a sum of logged components; `approved = score ≥ critic_min_score` with all hard constraints satisfied.
+5. Critic report includes citations to all supporting evidence.
 
 ---
 
-## 9. Интерфейсы
+## 9. Interfaces
 
 ### 9.1. CLI (`python -m aether.main`)
 
-| Режим | Действие |
+| Mode | Action |
 |---|---|
-| `--mode index` | Структурная индексация; `--full` игнорирует хеши |
-| `--mode measure --profile <id>` | Запуск одного профиля (read-only без песочницы; `controlled-exec` — только в песочнице) |
-| `--mode measure --plan` | Построить и выполнить план планировщика в рамках бюджета |
-| `--mode ledger --limit N` | Последние наблюдения, базы, противоречия |
-| `--mode coverage` | Покрытие модулей доказательствами, драйвы, очередь |
+| `--mode index` | Structural indexing; `--full` ignores cached hashes |
+| `--mode measure --profile <id>` | Run single profile (read-only on host; `controlled-exec` inside sandbox only) |
+| `--mode measure --plan` | Build and execute planner queue within budget |
+| `--mode ledger --limit N` | Recent observations, baselines, contradictions |
+| `--mode coverage` | Module evidence coverage, drives, queue depth |
 
-### 9.2. Команды чата (Issues и приватный чат)
+### 9.2. Chat Commands (Issues and Private Chat)
 
-| Команда | Результат |
+| Command | Output |
 |---|---|
-| `/measure [профиль]` | Выполнить read-only профили (≤ 5 наблюдений, ≤ 60 с), вернуть сводку и идентификаторы наблюдений |
-| `/coverage` | `reverse_mastery`, `allowlist_mastery`, число узлов/рёбер по происхождению, топ-5 модулей с самым низким покрытием |
-| `/ledger [N]` | Последние N наблюдений со статусом, длительностью, дайджестом |
-| `/graph [запрос]` | Как сейчас, плюс `confidence`, `origin`, класс и число доказательств, пометки `stale`/`contradicted` |
+| `/measure [profile]` | Execute read-only profiles (≤ 5 observations, ≤ 60 s), return summary and observation IDs |
+| `/coverage` | `reverse_mastery`, `allowlist_mastery`, node/edge counts by provenance, top-5 lowest-coverage modules |
+| `/ledger [N]` | Last N observations with status, duration, and digest |
+| `/graph [query]` | Existing view plus `confidence`, `origin`, evidence class/count, and `stale`/`contradicted` flags |
 
-Ответ владельцу всегда различает: **измерено** (ссылка на наблюдение), **выведено детерминированно** (индексатор), **гипотеза** (E0). `/measure` не запускает профили `controlled-exec`; для них — `workflow_dispatch` на `aether_measure.yml`.
+Responses to the owner always distinguish: **measured** (linked to observation), **deterministically derived** (indexer), and **hypothesis** (E0). `/measure` never runs `controlled-exec` profiles; those require `workflow_dispatch` on `aether_measure.yml`.
 
-### 9.3. Расширения `settings.yaml`
+### 9.3. `settings.yaml` Extensions
 
 ```yaml
 grounding:
@@ -500,139 +521,148 @@ grounding:
 
 ### 9.4. Workflows
 
-- `aether_sleep.yml` (правка): шаги `index` и `measure --plan` (read-only) перед консолидацией памяти.
-- `aether_measure.yml` (новый): `schedule` раз в неделю + `workflow_dispatch`; собирает Reverse, генерирует корпус, строит образ песочницы, запускает `controlled-exec` профили только в песочнице; загружает сырые выводы как артефакт (30 дней); коммитит состояние через `git_sync` с повтором; `concurrency: aether-cognitive-lock`, `cancel-in-progress: false`; права `contents: write`.
-- `aether_ci.yml` (правка): прогон новых тестов и проверка инвариантов графа I-1…I-7 на синтетических и реальных данных.
+- `aether_sleep.yml` (modified): adds `index` and `measure --plan` (read-only) steps prior to memory consolidation.
+- `aether_measure.yml` (new): configured operational trigger + `workflow_dispatch`; builds Reverse, generates corpus, builds sandbox image, runs `controlled-exec` profiles strictly inside sandbox; uploads raw outputs as artifact (30 days); commits state via `git_sync` with retry; `concurrency: aether-cognitive-lock`, `cancel-in-progress: false`; `contents: write` permission.
+- `aether_ci.yml` (modified): runs new tests and validates graph invariants I-1…I-7 against synthetic and real data.
 
 ---
 
-## 10. Требования
+## 10. Requirements
 
-### 10.1. Функциональные
+### 10.1. Functional
 
-| ID | Требование | Приоритет | Приёмка |
+| ID | Requirement | Priority | Acceptance Criteria |
 |---|---|---|---|
-| GR-01 | Конверт `Observation` и таблицы леджера согласно §5 | MUST | Миграция идемпотентна; тест схемы; round-trip |
-| GR-02 | Профили, валидация путей/аргументов/вывода, статусы по §6 | MUST | Негативные тесты: выход за корень, симлинк, лишний аргумент, огромный вывод, невалидный JSON |
-| GR-03 | `controlled-exec` только в песочнице | MUST | Тест: вне песочницы профиль отклоняется; в песочнице — выполняется |
-| GR-04 | Структурный индексатор по §8.1, рекурсивный и инкрементальный | MUST | Golden-граф на корпусе и на `src/`; повторный запуск без изменений не меняет файлы |
-| GR-05 | Граф v2, миграция из v1, инварианты I-1…I-7 | MUST | Property-тесты инвариантов |
-| GR-06 | Evidence Engine по §4.2, дедупликация, потолок для E0 | MUST | Табличные тесты формулы; тест «LLM не поднимает confidence > 0.30» |
-| GR-07 | Устаревание по хешу (I-6), повторная постановка в очередь | MUST | Тест: правка файла → рёбра `stale` → задача в очереди |
-| GR-08 | Противоречия по §4.5, снижение `coherence` | MUST | Тест: два конфликтующих измерения → запись `open`, перезаписи нет |
-| GR-09 | Реестр метрик, базы, чередуемые прогоны, `noisy` | MUST | Тест на синтетическом шуме; серия нулевых запусков |
-| GR-10 | Детектор регрессий | MUST | Засеянная регрессия +25 % обнаруживается ≥ 95 % из 20 прогонов; ложных срабатываний ≤ 5 % из 20 нулевых |
-| GR-11 | Планировщик по §8.2 | MUST | Детерминизм: одинаковый вход → одинаковый план; тест бюджета |
-| GR-12 | Реальные кодлеты и драйвы по §8.3–8.4 | MUST | Юнит-тесты определений; `reverse_mastery` совпадает с ручным подсчётом на фикстуре |
-| GR-13 | Critic v2 по §8.5 | MUST | Отклонение без базы; снижение оценки при регрессиях в истории |
-| GR-14 | Команды `/measure`, `/coverage`, `/ledger`, расширенный `/graph` | MUST | Контрактные тесты ответов; различение «измерено/выведено/гипотеза» |
-| GR-15 | `aether_measure.yml`, правки `aether_sleep.yml` | MUST | Зелёный запуск в Actions, артефакт сохранён, состояние закоммичено |
-| GR-16 | Ретенция и ограничения размеров по §5.4 | SHOULD | Тест свёртки; проверка размера в CI |
-| GR-17 | Корпус и `build_corpus.py` детерминированны | MUST | Два запуска дают одинаковые дайджесты |
-| GR-18 | Гейт качества §7.2 вычисляется и показывается, но ничего не блокирует | SHOULD | Тест трёх исходов: прошёл / не прошёл / недостаточно данных |
-| GR-19 | Недоверенные данные не попадают в промпты свободным текстом | MUST | Тест: строка с инъекцией в выводе не доходит до промпта вне блока untrusted |
-| GR-20 | Документация синхронизирована (README, ROADMAP, CAPABILITIES, ARCHITECTURE, CHANGELOG, версии, `AGENTS.md` §2/§3/§3.0, `docs/GITHUB.md`) | MUST | Проверка `structure`-workflow и чеклист фазы |
-| GR-21 | Произвольная вложенность каталогов: индексатор, мост, Critic и инструменты репозитория корректно работают на любой глубине | MUST | Тесты на фикстурах с `../`-импортами, `index.ts`, одноимёнными файлами, симлинк-циклом и путями с `..`; `tsc`, `biome`, `knip`, `check-structure` принимают вложенный файл; матчер путей с явной семантикой `**` |
-| GR-22 | Прямая поставка в `main` без предмерджевой проверки: безопасные значения по умолчанию, обратная совместимость, процедура отката | MUST | Тест: отсутствие секции `grounding` в `settings.yaml` не меняет поведение; код читает данные предыдущей версии; документирована процедура fix-forward/revert |
+| GR-01 | `Observation` envelope and ledger tables per §5 | MUST | Idempotent migration; schema test; round-trip |
+| GR-02 | Profiles, path/argument/output validation, statuses per §6 | MUST | Negative tests: root escape, symlink, extra arg, >1 MiB output, invalid JSON |
+| GR-03 | `controlled-exec` restricted to sandbox | MUST | Test: rejected outside sandbox; succeeds inside sandbox |
+| GR-04 | Structural indexer per §8.1, recursive and incremental | MUST | Golden graph on corpus and `src/`; unchanged rerun modifies zero files |
+| GR-05 | Graph v2, v1 migration, invariants I-1…I-7 | MUST | Invariant property tests |
+| GR-06 | Evidence Engine per §4.2, deduplication, E0 ceiling | MUST | Formula table tests; test "LLM cannot raise confidence > 0.30" |
+| GR-07 | Hash-based staleness (I-6), queue re-enqueuing | MUST | Test: file edit → edges `stale` → task queued |
+| GR-08 | Contradictions per §4.5, `coherence` reduction | MUST | Test: two conflicting measurements → `open` record, no silent overwrite |
+| GR-09 | Metric registry, baselines, interleaved runs, `noisy` flag | MUST | Synthetic noise test; zero-change run series |
+| GR-10 | Regression detector | MUST | Seeded +25% regression detected ≥ 95% of 20 runs; false positives ≤ 5% of 20 zero-change runs |
+| GR-11 | Planner per §8.2 | MUST | Determinism: identical input → identical plan; budget enforcement test |
+| GR-12 | Empirical codelets and drives per §8.3–8.4 | MUST | Unit tests for definitions; `reverse_mastery` matches manual calculation on fixture |
+| GR-13 | Critic v2 per §8.5 | MUST | Rejects missing baseline; lowers score on historical regressions |
+| GR-14 | `/measure`, `/coverage`, `/ledger`, and extended `/graph` commands | MUST | Output contract tests; distinguishes measured/derived/hypothesis |
+| GR-15 | `aether_measure.yml` and `aether_sleep.yml` updates | MUST | Green Actions run, artifact saved, state committed |
+| GR-16 | Retention and storage size limits per §5.4 | SHOULD | Compaction test; CI size guard |
+| GR-17 | Deterministic corpus and `build_corpus.py` | MUST | Two runs yield identical digests |
+| GR-18 | §7.2 quality gate computed and displayed without blocking | SHOULD | Tests for all three outcomes: pass / fail / insufficient data |
+| GR-19 | Untrusted data never enters prompts as raw text | MUST | Test: injection payload in output never reaches prompt outside untrusted block |
+| GR-20 | Documentation synchronized (README, ROADMAP, CAPABILITIES, ARCHITECTURE, CHANGELOG, versions, `AGENTS.md` §2/§3/§3.0, `docs/GITHUB.md`) | MUST | `structure` workflow check and phase checklist |
+| GR-21 | Arbitrary directory nesting: indexer, bridge, Critic, and repo tools work at any depth | MUST | Tests on fixtures with `../` imports, `index.ts`, same-named files, symlink loop, `..` paths; `tsc`, `biome`, `knip`, `check-structure` accept nested files; explicit `**` path matcher |
+| GR-22 | Direct delivery to `main` without pre-merge CI: safe defaults, backward compatibility, rollback procedure | MUST | Test: omitting `grounding` section in `settings.yaml` preserves behavior; code reads prior schema version; fix-forward/revert procedure documented |
 
-### 10.2. Нефункциональные
+### 10.2. Non-Functional
 
-| ID | Требование | Значение |
+| ID | Requirement | Target |
 |---|---|---|
-| NR-01 | Производительность пульса | +≤ 5 с, 0 вызовов LLM на новый функционал |
-| NR-02 | Воспроизводимость | Один коммит + один корпус → идентичные структурные дайджесты (100 %) |
-| NR-03 | Токены | Расчёт графа, планирование, уверенность — без LLM; LLM только для объяснений и гипотез в рамках существующих лимитов (8 вызовов / 12 000 токенов на пульс) |
-| NR-04 | Отказоустойчивость | Сбой одного профиля не прерывает запуск; частичный результат фиксируется |
-| NR-05 | Совместимость | Поведение Reverse CLI/MCP и публичные API не меняются; допускается обратно совместимая правка конфигураций сборки, линтеров и проверок (`tsconfig`, `knip`, `biome`, `check-structure`) ради вложенности; новых npm-зависимостей нет; Python-зависимости — только из `requirements.txt`, добавления обосновываются отдельно |
-| NR-06 | Наблюдаемость | Каждый запуск оставляет `measurement_runs`, список наблюдений и сводку в отчёте Actions; `AI-DEBUG-SUMMARY` остаётся читаемым |
-| NR-07 | Приватность | В публичный репозиторий попадают только данные о коде репозитория и корпусе; никакие данные владельца/чата не пишутся в леджер |
+| NR-01 | Heartbeat latency | +≤ 5 s, 0 LLM calls for new functionality |
+| NR-02 | Reproducibility | Same commit + same corpus → 100% identical structural digests |
+| NR-03 | Token budget | Graph computation, planning, and confidence use zero LLMs; LLMs used solely for explanations and hypotheses within existing limits (8 calls / 12,000 tokens per heartbeat) |
+| NR-04 | Fault tolerance | Single-profile failure does not abort run; partial results persisted |
+| NR-05 | Compatibility | Reverse CLI/MCP behavior and public APIs unchanged; backward-compatible updates to build/lint/check configs (`tsconfig`, `knip`, `biome`, `check-structure`) permitted for nesting; zero new npm dependencies; Python dependencies restricted to `requirements.txt` with explicit justification for additions |
+| NR-06 | Observability | Every run records `measurement_runs`, observation list, and Actions job summary; `AI-DEBUG-SUMMARY` remains readable |
+| NR-07 | Privacy | Only repository and corpus metrics enter the public repo; zero owner/chat data written to ledger |
 
 ---
 
-## 11. Тестовая стратегия
+## 11. Test Strategy
 
-| Уровень | Что проверяется | Где |
+| Layer | Scope | Location |
 |---|---|---|
-| Юнит | Формулы (§4.2, §8.2–8.4), парсеры профилей, валидация путей | `tests/aether/test_grounding_*.py` |
-| Property | Инварианты I-1…I-7 (Hypothesis-подобные проверки на `pytest` без новых зависимостей — собственные генераторы) | `tests/aether/` |
-| Golden | Вывод индексатора на корпусе и на `src/` (с допуском на изменение `src/` — golden хранит структуру, обновляется осознанно) | `tests/aether/corpus/expected/` |
-| Контракт Reverse | Схемы вывода каждого профиля против реальных образцов `reverse <cmd> --json` | `tests/reverse/` |
-| Fault injection | Таймаут, битый JSON, выход за 1 МиБ, отсутствие `node`, отказ песочницы | `tests/aether/` |
-| Вложенная структура | Рекурсивный обход, `../`-импорты, `index.ts`, одноимённые файлы в разных каталогах, симлинк-цикл, пути с `..`, матчер `**`, защищённые префиксы на вложенных путях | `tests/aether/` + временные фикстуры |
-| Интеграционный | Мини-прогон `index → measure --plan → coverage` на корпусе в Actions | `aether_ci.yml` |
-| Seeded regression | Умышленная деградация сценария корпуса (+25 %) должна быть обнаружена | `aether_measure.yml` (ручной режим) |
-| Мутационный | Критические формулы (уверенность, потолок E0, инварианты) | расширение Stryker не требуется; мини-проверка мутаций вручную на Python-уровне |
+| Unit | Formulas (§4.2, §8.2–8.4), profile parsers, path validation | `tests/aether/test_grounding_*.py` |
+| Property | Invariants I-1…I-7 (Hypothesis-style checks in `pytest` using custom generators, zero new deps) | `tests/aether/` |
+| Golden | Indexer output on corpus and `src/` (tolerant of `src/` edits; golden stores structure, updated deliberately) | `tests/aether/corpus/expected/` |
+| Reverse Contract | Output schemas of every profile validated against real `reverse <cmd> --json` samples | `tests/reverse/` |
+| Fault Injection | Timeout, malformed JSON, >1 MiB output, missing `node`, sandbox failure | `tests/aether/` |
+| Nested Structure | Recursive traversal, `../` imports, `index.ts`, same-named files across directories, symlink loop, `..` paths, `**` matcher, protected prefixes on nested paths | `tests/aether/` + temporary fixtures |
+| Integration | Mini-run `index → measure --plan → coverage` on corpus in Actions | `aether_ci.yml` |
+| Seeded Regression | Deliberate +25% corpus scenario slowdown must be detected | `aether_measure.yml` (manual dispatch) |
+| Mutation | Critical formulas (confidence, E0 ceiling, invariants) | No Stryker extension needed; manual Python-level mutation spot checks |
 
 ---
 
-## 12. Критерии успеха этапа (KPI)
+## 12. Stage Success Criteria (KPIs)
 
-| ID | Показатель | Цель на выходе этапа |
+| ID | Metric | Stage Exit Target |
 |---|---|---|
-| K-1 | Покрытие индексатором | 100 % файлов `src/**/*.ts` (на любой глубине) — узлы с E1-доказательством; одноимённые файлы в разных каталогах — разные узлы |
-| K-2 | `reverse_mastery` (по определению §8.4) | ≥ 0.60 |
+| K-1 | Indexer coverage | 100% of `src/**/*.ts` files (at any depth) represented as E1-backed nodes; same-named files in distinct directories are distinct nodes |
+| K-2 | `reverse_mastery` (per §8.4 definition) | ≥ 0.60 |
 | K-3 | `allowlist_mastery` | ≥ 0.90 |
-| K-4 | Происхождение рёбер | 100 % рёбер (кроме `hypothesis`) имеют `evidence_ids`; 0 рёбер с `confidence > 0.5` без доказательства ≥ E1 |
-| K-5 | Воспроизводимость | 100 % совпадений структурных дайджестов на двух запусках одного коммита |
-| K-6 | Шум метрик | ≥ 5 из 6 perf-метрик имеют CV ≤ 10 % на раннере; остальные корректно помечены `noisy` |
-| K-7 | Детектор регрессий | Обнаружение ≥ 95 %, ложные срабатывания ≤ 5 % |
-| K-8 | Нагрузка | Пульс +≤ 5 с; ночной `measure --plan` ≤ 20 мин |
-| K-9 | Рост репозитория | `memory.db` + граф ≤ 10 МиБ; рост ≤ 1 МиБ/нед. |
-| K-10 | Устойчивость | 14 ночей подряд без падения конвейера измерений; все сбои зафиксированы в леджере |
-| K-11 | Критик | Любая гипотеза без свежей базы отклоняется (100 % на тестовом наборе) |
+| K-4 | Edge provenance | 100% of edges (except `hypothesis`) carry `evidence_ids`; 0 edges with `confidence > 0.5` lack ≥ E1 evidence |
+| K-5 | Reproducibility | 100% identical structural digests across two runs on the same commit |
+| K-6 | Metric noise | ≥ 5 of 6 perf metrics achieve CV ≤ 10% on runner; remainder properly flagged `noisy` |
+| K-7 | Regression detector | Recall ≥ 95%, false-positive rate ≤ 5% |
+| K-8 | Overhead | Heartbeat +≤ 5 s; single `measure --plan` verification iteration ≤ 20 min |
+| K-9 | Repository growth | `memory.db` + graph ≤ 10 MiB; growth ≤ 1 MiB per 1,000 completed workload iterations |
+| K-10 | Resilience | 9/9 registered G7 retention/recovery scenario iterations passed; all failures and recoveries logged in Safety Ledger |
+| K-11 | Critic | Every hypothesis lacking a fresh baseline is rejected (100% on test suite) |
 
 ---
 
-## 13. Риски
+## 13. Risks
 
-| ID | Риск | Вероятность | Влияние | Мера |
+| ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| RK-1 | Шум раннеров GitHub делает perf-метрики бесполезными | Высокая | Высокое | Чередование, ≥ 7 прогонов, `noisy`, ориентация на метрики корректности; серия нулевых запусков до утверждения порогов |
-| RK-2 | Рост git-хранилища (БД/граф) | Средняя | Среднее | §5.4: сводки вместо сырья, ретенция, шардирование |
-| RK-3 | Индексатор регулярными выражениями пропускает конструкции | Средняя | Среднее | Явные `limitations`, golden-тесты, потолок уверенности 0.8 для E1 |
-| RK-4 | Прокси-метрика (Goodhart): правки подгоняются под корпус | Средняя | Высокое | Корпус и метрики в защищённой зоне; метрики корректности — обязательное условие гейта; ротация корпуса — отдельным осознанным коммитом с обновлением golden и записью в журнал решений |
-| RK-5 | Prompt-injection через вывод Reverse | Низкая | Высокое | §6.2 п. 6; тест GR-19 |
-| RK-6 | Конфликты записи состояния при параллельных job-ах | Средняя | Среднее | Одна группа concurrency, повтор rebase, идемпотентные операции |
-| RK-7 | Сигнатуры CLI не совпадают с предположениями | Средняя | Низкое | Фаза G0: golden-образцы и подтверждение; профили отмечены «уточнить» |
-| RK-8 | Правки защищённых путей внешним ассистентом ломают гарантии (подтверждений и PR нет) | Низкая | Высокое | Программные барьеры: тесты «нет самомодификации», структурные проверки в `structure`-workflow, инварианты I-1…I-7 в CI; мелкие коммиты; немедленный fix-forward/revert |
-| RK-9 | Нет предмерджевой проверки: красный коммит попадает прямо в `main` | Средняя | Среднее | Правила §2.1: атомарные коммиты, режимы «выкл/тень» по умолчанию, обратно совместимые миграции, fix-forward или revert; `AI-DEBUG-SUMMARY` как источник диагностики |
-| RK-10 | Дрейф документации (в README уже устаревшая версия 2.0.19, а описания процесса — владелец с планшета, ZIP-фолбэк, плоская структура — не соответствуют текущей практике) | Высокая | Низкое | GR-20, чеклист синхронизации в каждой фазе, G0-09 |
-| RK-11 | Инструменты репозитория ломаются на первом вложенном файле (плоские `include`, глобы, правила структуры) | Высокая | Среднее | G0-10: сначала обратно совместимое обновление инструментов и зелёный запуск на плоской раскладке, затем разрешение вложенных файлов; тест-фикстуры вложенной структуры |
-| RK-12 | Неоднозначная семантика глобов путей (в `fnmatch` символ `*` пересекает `/`) даёт неожиданную проходимость allowlist | Средняя | Высокое | GR-21: явный матчер с `**`; негативные тесты (`..`, симлинки, регистр, двойные разделители); защищённые префиксы проверяются первыми |
+| RK-1 | GitHub runner noise invalidates perf metrics | High | High | Interleaving, ≥ 7 runs, `noisy` flagging, correctness-anchored gating; zero-change baseline series prior to locking thresholds |
+| RK-2 | Git storage bloat (DB/graph) | Medium | Medium | §5.4: summaries instead of raw payloads, retention compaction, sharding |
+| RK-3 | Regex-based indexer misses language constructs | Medium | Medium | Explicit `limitations`, golden tests, 0.8 confidence cap for E1 |
+| RK-4 | Proxy metric gaming (Goodhart): edits overfit to corpus | Medium | High | Corpus and metrics locked in protected zone; correctness metrics mandatory in gate; corpus rotation via deliberate separate commit with updated golden fixtures and decision log entry |
+| RK-5 | Prompt injection via Reverse output | Low | High | §6.2 rule 6; GR-19 test |
+| RK-6 | State write conflicts across parallel jobs | Medium | Medium | Single concurrency group, rebase retry loop, idempotent operations |
+| RK-7 | CLI signatures differ from assumptions | Medium | Low | Phase G0: golden samples and verification; unconfirmed profiles marked "TBD" |
+| RK-8 | External assistant edits to protected paths break invariants (no PR approvals) | Low | High | Programmatic barriers: "no self-modification" tests, `structure` workflow checks, CI invariants I-1…I-7; small commits; immediate fix-forward/revert |
+| RK-9 | No pre-merge CI: red commit lands directly on `main` | Medium | Medium | §2.1 rules: atomic commits, off/shadow defaults, backward-compatible migrations, fix-forward or revert; `AI-DEBUG-SUMMARY` for diagnostics |
+| RK-10 | Documentation drift (stale 2.0.19 in README; legacy tablet/ZIP/flat-layout descriptions out of sync with reality) | High | Low | GR-20, per-phase sync checklist, G0-09 |
+| RK-11 | Repository tooling breaks on first nested file (flat `include`, globs, structure rules) | High | Medium | G0-10: backward-compatible tooling updates and green flat-layout run before permitting nested files; nested fixture tests |
+| RK-12 | Ambiguous path-glob semantics (`fnmatch` `*` crosses `/`) causes unintended allowlist matches | Medium | High | GR-21: explicit `**` matcher; negative tests (`..`, symlinks, casing, double slashes); protected prefixes checked first |
 
 ---
 
-## 14. Открытые вопросы (решаются на G0)
+## 14. Open Questions (Resolved in G0)
 
-| # | Вопрос | Предварительное решение |
+| # | Question | Preliminary Resolution |
 |---|---|---|
-| Q-1 | Есть ли у CLI Reverse способ выгрузить/сослаться на hash-chained evidence (сейчас известно про MCP research sessions) | Леджер Aether самостоятельный; при наличии идентификатора доказательства Reverse он хранится как `external_ref` |
-| Q-2 | Точные сигнатуры и схемы вывода `hotspots`, `compare`, `fixtures` | Снять `--help` и образцы в CI на G0; профили без подтверждения не включаются |
-| Q-3 | Достаточно ли `REVERSE_COMMAND_ALLOWLIST` для запуска сценариев корпуса внутри песочницы | Проверить на G4; запасной вариант — внешний таймер сценариев в песочнице без `benchmark` |
-| Q-4 | Нужно ли измерять `npm run build`/`test` (M-01, M-02) тем же мостом | Это команды не Reverse; выполняются песочницей как отдельный профиль `external_build`, помечены классом E2 |
-| Q-5 | Допустим ли еженедельный запуск по минутам Actions и квотам | Репозиторий публичный; при ограничении — переход на выборочные профили |
-| Q-6 | Нужна ли отдельная метка версии схемы графа в отчётах владельцу | Да, `schema_version` показывается в `/coverage` |
-| Q-7 | Какие инструменты и конфигурации предполагают плоский `src/` | Известно по архиву: `tsconfig.json` (`include: src/*.ts`, `rootDir: src`), `knip.json` и `biome.json` (`src/*.ts`), `tests/check-structure.mjs` (правило глубины и проверка «импорт не покидает плоский `src/`»), `aether/skills/repo_inspector.py` (`glob("*.ts")`), `aether/core/critic.py` (`fnmatch`), `allowed_evolution_paths`; `.jscpd.json` обходит `src` рекурсивно. Прямых обращений в `size-gate`, `quality-static`, `format-check`, `mcp-docs` беглый поиск не нашёл — подтвердить на G0 (G0-11) |
-| Q-8 | Как Reverse (`source`, `binary`) обходит вложенные каталоги и разрешает `../`-импорты | Снять образцы на вложенной фикстуре на G0; если обход нерекурсивный — записать как ограничение профиля, а не обходить собственным кодом |
+| Q-1 | Does Reverse CLI expose a way to export/reference hash-chained evidence (currently known for MCP research sessions)? | Resolved in G0-03: no standalone CLI interface exists; MCP provides `get_research_session`, `verify_evidence_integrity`, and resource `reverse://…/sessions`. Aether stores `external_ref` to `session_id`/`evidence_id` and hash; evidence class is not elevated without chain verification |
+| Q-2 | Exact signatures and output schemas of `hotspots`, `compare`, `fixtures` | Capture `--help` and samples in CI during G0; unconfirmed profiles are excluded |
+| Q-3 | Is `REVERSE_COMMAND_ALLOWLIST` sufficient to run corpus scenarios inside the sandbox? | Verify in G4; fallback is external scenario timing inside sandbox without `benchmark` |
+| Q-4 | Should `npm run build`/`test` (M-01, M-02) be measured through the same bridge? | Non-Reverse commands; executed by sandbox as separate profile `external_build`, labeled class E2 |
+| Q-5 | How to select dispatch/event triggers given Actions minutes and quotas? | Repository is public; if constrained, fall back to selective profile runs |
+| Q-6 | Should graph schema version be surfaced in owner reports? | Yes, `schema_version` is displayed in `/coverage` |
+| Q-7 | Which tools and configs assume a flat `src/`? | Identified from archive: `tsconfig.json` (`include: src/*.ts`, `rootDir: src`), `knip.json` and `biome.json` (`src/*.ts`), `tests/check-structure.mjs` (depth limit and "imports do not leave flat `src/`"), `aether/skills/repo_inspector.py` (`glob("*.ts")`), `aether/core/critic.py` (`fnmatch`), `allowed_evolution_paths`; `.jscpd.json` walks `src` recursively. Quick scan found no direct assumptions in `size-gate`, `quality-static`, `format-check`, `mcp-docs`—confirm in G0 (G0-11) |
+| Q-8 | How does Reverse (`source`, `binary`) traverse nested directories and resolve `../` imports? | Capture samples on nested fixture in G0; if traversal is non-recursive, record as profile limitation rather than working around in custom code |
 
 ---
 
-## 15. Определение готовности этапа (Definition of Done)
+## 15. Stage Definition of Done
 
-Этап считается завершённым, когда одновременно выполнено:
+The stage is complete when all of the following are satisfied simultaneously:
 
-1. Все требования GR-01…GR-20 со статусом MUST закрыты, SHOULD закрыты или явно перенесены с причиной.
-2. KPI K-1…K-11 достигнуты и подтверждены запусками Actions с записанными идентификаторами (по стандарту репозитория: ссылка на run ID в `ROADMAP.md`).
-3. Журнал 14 ночных запусков без непонятных сбоев (K-10).
-4. Документы синхронизированы: `README.md`, `docs/ROADMAP.md` (статус и версия), `docs/ARCHITECTURE.md` («planned» → «implemented»), `docs/CAPABILITIES.md`, `docs/AETHER_*`, `AGENTS.md` (§2, §3, §3.0), `docs/GITHUB.md`, `CHANGELOG.md`; версии согласованы в `package.json`, `package-lock.json`, `src/core-version.ts`, `server.json`.
-5. `evolution_enabled` остаётся `false`. Решение о подключении гейта §7.2 к конвейеру эволюции принимается отдельно, после этапа, вместе с выполнением оставшихся условий R-21 (провальный дрил отката в одноразовом репозитории и пробный кандидат от модели).
-6. Явный отчёт о границах: что измерено, на каком хосте, какие метрики помечены `noisy`, какие ограничения индексатора известны.
+1. All `MUST` requirements (GR-01…GR-20) are closed; `SHOULD` requirements are closed or explicitly deferred with rationale.
+2. KPIs K-1…K-11 are achieved and backed by Actions runs with recorded IDs (per repo standard: linked run ID in `ROADMAP.md`).
+3. G7 manifest confirms 9/9 required retention/recovery scenario iterations; each carries unique run/iteration IDs, source SHA, evidence digest, independent Critic sign-off, and verified signature.
+4. Documentation is synchronized: `README.md`, `docs/ROADMAP.md` (status and version), `docs/ARCHITECTURE.md` ("planned" → "implemented"), `docs/CAPABILITIES.md`, `docs/AETHER_*`, `AGENTS.md` (§2, §3, §3.0), `docs/GITHUB.md`, and `CHANGELOG.md`; versions match across `package.json`, `package-lock.json`, `src/core-version.ts`, and `server.json`.
+5. `evolution_enabled` remains `false`. Wiring the §7.2 gate to the evolution pipeline is decided separately post-stage alongside completing remaining R-21 prerequisites (failed rollback drill in a throwaway repo and trial model candidate).
+6. Explicit boundary report published: what was measured, on which host, which metrics are flagged `noisy`, and known indexer limitations.
 
 ---
 
-## 16. История изменений документа
+## 16. Document Revision History
 
-| Версия | Дата | Изменения |
+| Version | Date | Changes |
 |---|---|---|
-| 1.0 | 2026-12-07 | Первая редакция |
-| 1.1 | 2026-12-07 | Добавлен §2.1: изменения вносят ИИ-ассистенты прямыми коммитами в `main` через коннекторы/плагины (без веток, PR, ZIP и дополнительных подтверждений), владелец файлы не копирует; следствия для проектирования (атомарные коммиты, «выкл/тень» по умолчанию, обратная совместимость, fix-forward/revert). Разрешены любые вложенные каталоги: рекурсивный индексатор `src/**/*.ts`, узлы по полному пути, явная семантика `**` в Critic, раскладка §3.2, новые требования GR-21/GR-22, риски RK-11/RK-12, вопросы Q-7/Q-8, обновлены K-1, NR-05, GR-04, GR-20, RK-4, RK-8…RK-10, корпус §6.4, тестовая стратегия §11 |
+| 1.0 | 2026-12-07 | Initial draft |
+| 1.1 | 2026-12-07 | Added §2.1: AI assistants commit changes directly to `main` via connectors/plugins (no branches, PRs, ZIPs, or extra confirmations), owner never copies files; design consequences (atomic commits, off/shadow defaults, backward compatibility, fix-forward/revert). Arbitrary directory nesting permitted: recursive `src/**/*.ts` indexer, full-path node IDs, explicit `**` semantics in Critic, §3.2 layout, new requirements GR-21/GR-22, risks RK-11/RK-12, questions Q-7/Q-8; updated K-1, NR-05, GR-04, GR-20, RK-4, RK-8…RK-10, §6.4 corpus, and §11 test strategy |
+| 1.2 | 2026-12-07 | G0-01 real CLI samples; G0-03 Q-1 resolved via MCP-only hash-chained sessions; G0-06 locked weights/thresholds/corpus/retention; G0-08 refined profile allowlist: `hotspots` and generic `fixtures` excluded, `benchmark`/`validate` assigned exact argv and sandbox-only mode |
+
+**3.1.5 owner-command dispatch fix.** Explicit slash commands (`/ledger`, `/graph`, `/sleep`, `/experiment`, `/status`) now take precedence over the CLI's default `--mode status`. This is required for authenticated `/ledger resolve` to reach the owner-authorization gate rather than falling through to the status response. Exact-SHA verification pending.
+
+**G5-11 prediction ledger (schema v3, 3.1.6; exact-SHA CI pending).** `prediction_records` stores a forecast before a measurement begins, its source fingerprint and noise model, then the observed value, normalized error and evidence references. Records are immutable in their prediction fields; only outcome fields are resolved. Repeated targets are novelty-decayed, and surprise is not evidence.
+
+**G5-12 goal registry (schema v4, 3.1.7; exact-SHA CI pending).** `goal_records` stores typed Owner/System/Development/Research goals, parent links, evidence references, expected value, uncertainty, budget, safe method, stop condition and status. Research Goals are proposal-only; even owner approval does not set `execution_authorized`.
+
+**G6-09 Reflexion contract (3.1.8, exact-SHA CI pending).** Reflexion records are stored as `reflexion@1` entries in the reflection ledger. They include prediction, observed result, cause hypothesis, cause uncertainty, lesson, applicability, E1+ evidence references, outcome and expiry. Critic reuse requires matching target and metric, active/unexpired status, evidence and uncertainty ≤0.5; open contradictions block approval.

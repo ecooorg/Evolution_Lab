@@ -1,227 +1,241 @@
-# ТЕХНИЧЕСКОЕ ЗАДАНИЕ (ТЗ)
+# TECHNICAL SPECIFICATION
 
-**Проект:** Автономное когнитивное ядро `aether` внутри репозитория агента `Reverse`  
-**Архитектурная роль:** `aether` является **главным и ведущим модулем** в существующем репозитории `Reverse`. Ядро обладает собственной непрерывной памятью, внутренними драйвами (гомеостазом), интерфейсом общения с владельцем через **GitHub Issues** и полномочиями по исследованию, тестированию и эволюционной оптимизации кода/промптов агента `Reverse`.  
-**Среда исполнения:** 100% на инфраструктуре **GitHub** (GitHub Actions + Git-репозиторий как долговременная память и журнал эволюции + GitHub Issues как UI).
-
----
-
-## 1. Эталонные когнитивные архитектуры и ссылки (Reference Blueprints)
-
-ИИ-ассистент должен опираться на архитектурные паттерны из следующих 4 проектов (адаптируя их под Python 3.12+ и Gemini API без тяжелых внешних зависимостей):
-
-1. **Letta (бывший MemGPT)** — https://github.com/letta-ai/letta
-   * *Что заимствуем:* Разделение памяти на **Core Memory** (всегда видимый ядру блок оперативного самосознания) и **Archival/Recall Memory** (внешняя БД), **инструменты саморедактирования памяти** (`core_memory_append`, `core_memory_replace`), а также концепцию **Sleep-time compute** (фоновая консолидация памяти во время простоя).
-2. **LIDA (Global Workspace Theory)** — https://github.com/topics/lida (и фреймворк https://ccrg.cs.memphis.edu/framework.html)
-   * *Что заимствуем:* Когнитивный цикл с конкуренцией фоновых детекторов (**кодлетов / codelets**) за попадание в узкое «бутылочное горлышко» **Global Workspace** по формуле значимости (`Salience`), а также затухание неактивных сигналов (`Decay`).
-3. **OpenCog Hyperon (AtomSpace & ECAN)** — https://github.com/trueagi-io/hyperon-experimental и https://github.com/opencog/atomspace
-   * *Что заимствуем:* Представление знаний о мире и об архитектуре `Reverse` в виде гиперграфа, где каждый факт/связь имеет **Truth Value** `(strength, confidence)` и **Short-Term Importance (`STI`)**, а поиск по памяти работает через **распространение активации (Spreading Activation)** и разрешение логических противоречий.
-4. **The Consciousness Prior (Йошуа Бенжио)** — https://github.com/AI-ON/TheConsciousnessPrior
-   * *Что заимствуем:* Жесткое отделение огромного «подсознания» (вся кодовая база `Reverse` и архив эпизодов) от крошечного разреженного **Conscious State** (вектора из 3–5 абстрактных факторов), а также **мысленную симуляцию последствий (Mental Simulation / World Model Check)** перед любым реальным изменением кода.
+**Project:** Autonomous cognitive core `aether` within the `Reverse` agent repository  
+**Architectural role:** `aether` is the **primary and leading module** in the existing `Reverse` repository. The core has its own continuous memory, internal drives (homeostasis), an owner communication interface through **GitHub Issues**, and authority to research, test and evolutionarily optimize the `Reverse` agent's code/prompts.  
+**Runtime environment:** 100% on **GitHub** infrastructure (GitHub Actions + Git repository as long-term memory and evolution log + GitHub Issues as the UI).
 
 ---
 
-## 2. Инструкции перед стартом разработки (Discovery Phase)
+## 1. Reference cognitive architectures and links (Reference Blueprints)
 
-Так как `aether` внедряется в **уже существующий репозиторий `Reverse`**, перед созданием файлов ИИ-ассистент обязан:
-1. Проинспектировать текущую структуру репозитория `Reverse`, его зависимости (`pyproject.toml` / `requirements.txt`), точки входа (CLI / Python API), формат входных задач и выходных отчетов.
-2. Сохранить полную работоспособность `Reverse` при ручном запуске, но создать для него единый мост управления `aether/bridge/reverse_adapter.py`.
-3. Определить список директорий/файлов `Reverse`, разрешенных для эволюционных экспериментов, и прописать их в `aether/config/settings.yaml`.
+The AI assistant should draw on architectural patterns from the following four projects (adapting them for Python 3.12+ and the Gemini API without heavy external dependencies):
 
----
-
-## 3. Архитектурные границы и безопасность (Три зоны доступа)
-
-1. **Зона I — Неизменяемое Ядро (Protected Kernel):**
-   * Пути: `aether/core/`, `aether/llm/`, `aether/storage/`, `aether/comms/`, `aether/config/settings.yaml`, `.github/workflows/aether_*.yml`, `tests/aether/`.
-   * Отвечает за цикл сознания, шлюз общения с владельцем, учет бюджета API, логику Критика и откат в Git.
-   * **Абсолютный запрет на самомодификацию.** Любой патч, затрагивающий эти пути, блокируется на уровне `Critic` и `git_sync.py`.
-2. **Зона II — Память и Состояние Ядра (Mutable State & Memory):**
-   * Пути: `aether/state/`, `aether/memory/`.
-   * Разрешено к чтению и записи самим ядром `aether` на каждом такте.
-3. **Зона III — Экспериментальный полигон (`Reverse` + Навыки ядра):**
-   * Пути: директории кода/промптов/конфигов агента `Reverse` (указанные в `allowed_evolution_paths`) + `aether/skills/`.
-   * Ядро `aether` имеет **полные права на эксперименты над `Reverse`**: рефакторинг, оптимизацию промптов и алгоритмов, создание новых навыков анализа.
-   * Любое изменение в Зоне III обязано пройти шлюз `pytest` (`tests/aether/` + `tests/reverse/`) и проверку метрик до фиксации коммитом (иначе — мгновенный `git checkout` откат).
+1. **Letta (formerly MemGPT)** — https://github.com/letta-ai/letta  
+   * *Borrowed concepts:* Separation of **Core Memory** (a block of operational self-model always visible to the core) and **Archival/Recall Memory** (external database); **memory self-editing tools** (`core_memory_append`, `core_memory_replace`); and **Sleep-time compute** (background memory consolidation during idle periods).
+2. **LIDA (Global Workspace Theory)** — https://github.com/topics/lida and the framework https://ccrg.cs.memphis.edu/framework.html  
+   * *Borrowed concepts:* A cognitive cycle in which background detectors (**codelets**) compete to enter the narrow **Global Workspace** bottleneck according to a significance (**Salience**) formula, with inactive signals decaying (**Decay**).
+3. **OpenCog Hyperon (AtomSpace & ECAN)** — https://github.com/trueagi-io/hyperon-experimental and https://github.com/opencog/atomspace  
+   * *Borrowed concepts:* Representing knowledge about the world and the `Reverse` architecture as a hypergraph, where every fact/relationship has a **Truth Value** `(strength, confidence)` and **Short-Term Importance (`STI`)**; memory search uses **Spreading Activation** and logical contradiction resolution.
+4. **The Consciousness Prior (Yoshua Bengio)** — https://github.com/AI-ON/TheConsciousnessPrior  
+   * *Borrowed concepts:* Strict separation of a vast “subconscious” (the entire `Reverse` codebase and episode archive) from a tiny sparse **Conscious State** (a vector of 3–5 abstract factors), as well as **Mental Simulation / World Model Check** of consequences before any real code change.
 
 ---
 
-## 4. Интерфейс общения с владельцем (GitHub Issues Channel)
+## 2. Instructions before development (Discovery Phase)
 
-Система использует **GitHub Issues** как двусторонний мессенджер-консоль (доступный с ПК и в мобильном приложении GitHub) без внешних серверов и дополнительных ключей.
+Because `aether` is being integrated into the **existing `Reverse` repository**, before creating files the AI assistant must:
 
-### 4.1. Механика диалога (`aether/comms/github_issues.py`)
-1. **Входящий канал (Владелец → Ядро):**
-   * Владелец создает новый Issue либо пишет комментарий в уже открытый Issue (например, закрепленный `🧠 Aether Direct Channel`).
-   * В `.github/workflows/aether_pulse.yml` срабатывает триггер `issues: [opened]` или `issue_comment: [created]`.
-   * **Авторизация и анти-рекурсия:** Job запускается **строго** при выполнении условия:
+1. Inspect the current `Reverse` repository structure, dependencies (`pyproject.toml` / `requirements.txt`), entry points (CLI / Python API), input-task format and output-report format.
+2. Preserve the ability to run `Reverse` manually while creating a unified control bridge for it at `aether/bridge/reverse_adapter.py`.
+3. Identify the `Reverse` directories/files permitted for evolutionary experiments and list them in `aether/config/settings.yaml`.
+
+---
+
+## 3. Architectural boundaries and safety (Three access zones)
+
+1. **Zone I — Protected Kernel (Immutable Core):**
+   * Paths: `aether/core/`, `aether/llm/`, `aether/storage/`, `aether/comms/`, `aether/config/settings.yaml`, `.github/workflows/aether_*.yml`, `tests/aether/`.
+   * Responsible for the cognitive cycle, owner communication gateway, API budget accounting, Critic logic and Git rollback.
+   * **Absolute prohibition on self-modification.** Any patch touching these paths is blocked by `Critic` and `git_sync.py`.
+2. **Zone II — Core State & Memory (Mutable State & Memory):**
+   * Paths: `aether/state/`, `aether/memory/`.
+   * The `aether` core itself may read and write these on every cycle.
+3. **Zone III — Experimental Sandbox (`Reverse` + Core Skills):**
+   * Paths: `Reverse` agent code/prompt/config directories (listed in `allowed_evolution_paths`) + `aether/skills/`.
+   * The `aether` core has **full rights to experiment on `Reverse`**: refactoring, prompt and algorithm optimization, and creation of new analysis skills.
+   * Every Zone III change must pass the `pytest` gate (`tests/aether/` + `tests/reverse/`) and metric checks before being committed (otherwise it is immediately rolled back with `git checkout`).
+
+---
+
+## 4. Owner communication interface (GitHub Issues Channel)
+
+The system uses **GitHub Issues** as a two-way messenger/console (available on desktop and in the GitHub mobile app), without external servers or additional keys.
+
+### 4.1. Dialogue mechanics (`aether/comms/github_issues.py`)
+
+1. **Inbound channel (Owner → Core):**
+   * The owner creates a new Issue or comments on an already-open Issue (for example, a pinned `🧠 Aether Direct Channel`).
+   * `.github/workflows/aether_pulse.yml` is triggered by `issues: [opened]` or `issue_comment: [created]`.
+   * **Authorization and anti-recursion:** the job runs **only** when this condition is met:
      `github.event.sender.login == github.repository_owner && github.actor != 'github-actions[bot]'`.
-2. **Обработка сигнала:**
-   * Воркфлоу передает в `aether.main` аргументы `--issue-number` и `--stimulus` (плюс подгружает последние `K=10` комментариев из этого Issue через `gh issue view`).
-   * Сообщение владельца получает максимальный приоритет (`source = "owner_issue"`, `urgency = 1.0`) и гарантированно выигрывает конкуренцию за внимание в `Global Workspace`.
-   * **Поддержка быстрых слэш-команд:**
-     * `/status` — сводка состояния (`workspace.json`, `homeostasis.json`, статистика БД, последние эксперименты над `Reverse`).
-     * `/sleep` — принудительный запуск цикла консолидации памяти и рефлексии.
-     * `/experiment [цель]` — немедленный запуск целевого эксперимента по оптимизации `Reverse` с проверкой тестами и отчетом.
-     * `/graph [запрос]` — поиск связей и фактов по семантическому графу знаний (`knowledge_graph.json`).
-     * Любой свободный текст — обрабатывается как полноценный диалог, поручение на запуск `Reverse` или постановка исследовательской задачи.
-3. **Исходящий канал (Ядро → Владелец):**
-   * После сохранения состояния в Git (`git_sync.py`) ядро публикует ответ в тот же Issue через `gh issue comment <number> --body-file ...` (используя `${{ secrets.GITHUB_TOKEN }}`).
-   * Ответ оформляется в структурированном Markdown: суть ответа/результат работы, краткая телеметрия такта (значения гомеостаза, расход токенов) и ссылка на SHA-коммита, если в репозиторий внесены изменения.
+2. **Signal processing:**
+   * The workflow passes `--issue-number` and `--stimulus` arguments to `aether.main` (and loads the latest `K=10` comments from the Issue using `gh issue view`).
+   * The owner's message receives maximum priority (`source = "owner_issue"`, `urgency = 1.0`) and is guaranteed to win the competition for attention in the `Global Workspace`.
+   * **Quick slash commands:**
+     * `/status` — state summary (`workspace.json`, `homeostasis.json`, database statistics, latest `Reverse` experiments).
+     * `/sleep` — force a memory-consolidation and reflection cycle.
+     * `/experiment [goal]` — immediately launch a targeted `Reverse` optimization experiment, with tests and a report.
+     * `/graph [query]` — search relationships and facts in the semantic knowledge graph (`knowledge_graph.json`).
+     * Any free text is handled as a full dialogue, a request to run `Reverse`, or a research task.
+3. **Outbound channel (Core → Owner):**
+   * After state is saved to Git (`git_sync.py`), the core publishes its response to the same Issue using `gh issue comment <number> --body-file ...` (with `${{ secrets.GITHUB_TOKEN }}`).
+   * The response uses structured Markdown: answer/work result, brief cycle telemetry (homeostasis values, token usage), and a commit SHA link if repository changes were made.
 
 ---
 
-## 5. Детальная спецификация когнитивных модулей (Реализация паттернов 4 архитектур)
+## 5. Detailed cognitive module specification (Implementing patterns from four architectures)
 
-### 5.1. Память с саморедактированием (Паттерн Letta / MemGPT)
-Реализуется в `aether/state/workspace.json` и инструментах ядра:
-* **`CoreMemory` (всегда в контексте модели, лимит ~1500 токенов):**
-  * `persona`: текущая самоидентификация ядра, его главная миссия (управление и эволюция `Reverse`) и выработанные им самим правила поведения.
-  * `owner_context`: ключевые предпочтения и долгосрочные поручения владельца.
-  * `active_focus`: текущая рабочая гипотеза или активная задача (не более 3 подзадач).
-* **Функции саморедактирования памяти (вызываются моделью как Structured Actions):**
-  * `core_memory_append(section, content)` — добавить важное наблюдение в оперативное самосознание.
-  * `core_memory_replace(section, old_text, new_text)` — обновить/переписать устаревшее убеждение или стратегию ядра.
-  * `archival_memory_search(query, limit)` — поиск по таблице `episodes` и `reflections` в `memory.db`.
+### 5.1. Self-editing memory (Letta / MemGPT pattern)
 
-### 5.2. Конкуренция кодлетов за внимание (Паттерн LIDA)
-Реализуется в `aether/core/attention.py`:
-* При каждом запуске независимые детекторы (**кодлеты**) генерируют кандидатов-сигналов (`Signal`):
-  1. `OwnerCodelet` — проверяет наличие нового сообщения из GitHub Issue.
-  2. `HomeostasisCodelet` — проверяет отклонение внутренних драйвов от нормы.
-  3. `ReverseAnomalyCodelet` — проверяет логи последних запусков `Reverse` на ошибки, деградацию скорости или высокий расход токенов.
-  4. `CuriosityCodelet` — находит неизученные файлы `Reverse` или узлы графа знаний с низким `confidence`.
-* Для каждого сигнала рассчитывается **Salience Score (Индекс значимости)**:
+Implemented in `aether/state/workspace.json` and core tools:
+
+* **`CoreMemory` (always in the model context, ~1,500-token limit):**
+  * `persona`: the core's current self-identification, its primary mission (management and evolution of `Reverse`) and behavioral rules it has developed.
+  * `owner_context`: key owner preferences and long-term instructions.
+  * `active_focus`: current working hypothesis or active task (no more than 3 subtasks).
+* **Memory self-editing functions (invoked by the model as Structured Actions):**
+  * `core_memory_append(section, content)` — add an important observation to operational self-model memory.
+  * `core_memory_replace(section, old_text, new_text)` — update/rewrite an obsolete belief or strategy of the core.
+  * `archival_memory_search(query, limit)` — search the `episodes` and `reflections` tables in `memory.db`.
+
+### 5.2. Codelet competition for attention (LIDA pattern)
+
+Implemented in `aether/core/attention.py`:
+
+* On each run, independent detectors (**codelets**) generate candidate signals (`Signal`):
+  1. `OwnerCodelet` — checks for a new message from a GitHub Issue.
+  2. `HomeostasisCodelet` — checks deviations of internal drives from their target ranges.
+  3. `ReverseAnomalyCodelet` — checks recent `Reverse` run logs for errors, performance degradation or high token usage.
+  4. `CuriosityCodelet` — finds unexplored `Reverse` files or knowledge-graph nodes with low `confidence`.
+* Each signal receives a **Salience Score**:
   `Salience = 0.45 * Urgency + 0.30 * Novelty + 0.25 * Drive_Alignment`
-  * `Urgency` (`0.0..1.0`): срочность события (`1.0` для `owner_issue`, `0.2..0.7` для внутренних импульсов).
-  * `Novelty` (`0.0..1.0`): новизна (обратно пропорциональна схожести с последними 20 записями в `episodes`).
-  * `Drive_Alignment` (`0.0..1.0`): насколько сигнал помогает выровнять текущий дефицит в `homeostasis.json`.
-* **Узкое горлышко сознания:** В `Global Workspace` (и далее в промпт `Reasoning`) попадают **только топ-3 сигнала** с наивысшим `Salience`. Остальные получают снижение приоритета (`decay *= 0.8`) или отбрасываются.
+  * `Urgency` (`0.0..1.0`): event urgency (`1.0` for `owner_issue`, `0.2..0.7` for internal impulses).
+  * `Novelty` (`0.0..1.0`): novelty (inversely proportional to similarity with the latest 20 `episodes` records).
+  * `Drive_Alignment` (`0.0..1.0`): how much the signal helps correct the current deficit in `homeostasis.json`.
+* **Consciousness bottleneck:** only the **top 3 signals** with the highest `Salience` enter the `Global Workspace` (and then the `Reasoning` prompt). The others have their priority reduced (`decay *= 0.8`) or are discarded.
 
-### 5.3. Семантический гиперграф с Truth Values (Паттерн OpenCog Hyperon)
-Реализуется в `aether/memory/knowledge_graph.json` и `aether/storage/db.py`:
-* **Структура узла (`Node`):** `id`, `type` (`module | function | prompt | pattern | bug | metric | concept`), `name`, `sti` (Short-Term Importance `0.0..1.0`), `updated_at`.
-* **Структура связи (`Edge / Atom`):** `source`, `relation` (`depends_on | bottlenecks | optimized_by | breaks_when | implements`), `target`, **`strength`** (`0.0..1.0` — насколько сильно утверждение), **`confidence`** (`0.0..1.0` — насколько оно подтверждено тестами/опытом), `evidence_count`.
-* **Spreading Activation (Распространение активации):** Когда в `Global Workspace` упоминается конкретный модуль `Reverse`, ядро повышает его `sti` и рекурсивно (глубина 2 хопа) подтягивает в контекст связанные узлы с наибольшим произведением `sti * confidence`.
-* **Разрешение противоречий:** Если новый вывод Gemini противоречит существующему ребру с `confidence > 0.75`, ядро не перезаписывает его, а снижает параметр гомеостаза `coherence` и создает задачу на экспериментальную проверку.
+### 5.3. Semantic hypergraph with Truth Values (OpenCog Hyperon pattern)
 
-### 5.4. Низкоразмерная гипотеза и Mental Simulation (Паттерн Consciousness Prior)
-Реализуется в `aether/core/critic.py` и `aether/core/sleep_engine.py`:
-* Перед любым изменением кода или промптов `Reverse` ядро обязано сформулировать **Conscious Hypothesis** — строго сжатую причинно-следственную модель из 4 полей (Pydantic):
-  * `target_component`: конкретный файл/функция `Reverse`;
-  * `intervention`: суть изменения (1–2 предложения);
-  * `expected_effect`: какая метрика улучшится (`latency`, `token_cost`, `accuracy`, `code_clarity`);
-  * `risk_factors`: какие соседние модули по графу знаний могут пострадать.
-* **Mental Simulation (Предварительная симуляция Критиком):** Быстрая модель-Критик оценивает гипотезу *до* правки файлов: проверяет права доступа к пути, сверяет `risk_factors` с прошлыми неудачами в таблице `reflections` и выставляет `approval_score`. При `approval_score < 0.7` эксперимент отклоняется без траты ресурсов на запуск тестов.
+Implemented in `aether/memory/knowledge_graph.json` and `aether/storage/db.py`:
 
-### 5.5. Гомеостаз и Внутренняя Мотивация (`aether/core/homeostasis.py`)
-Четыре числовых драйва (`0.0..1.0`), сохраняемых в `aether/state/homeostasis.json`:
-1. `curiosity` (Любопытство) — растет на `+0.08` за каждый «пустой» пульс без задач; при `> 0.75` толкает ядро изучать код `Reverse` через `repo_inspector.py`.
-2. `coherence` (Согласованность) — падает при противоречиях в графе знаний или падении тестов; при `< 0.50` запускает ревизию фактов.
-3. `efficiency` (Эффективность) — пересчитывается по скользящему среднему расхода токенов и времени работы `Reverse`.
-4. `reverse_mastery` (Понимание `Reverse`) — доля файлов `Reverse`, проиндексированных в `knowledge_graph.json` с `confidence >= 0.7`.
+* **Node structure (`Node`):** `id`, `type` (`module | function | prompt | pattern | bug | metric | concept`), `name`, `sti` (Short-Term Importance, `0.0..1.0`), `updated_at`.
+* **Relationship structure (`Edge / Atom`):** `source`, `relation` (`depends_on | bottlenecks | optimized_by | breaks_when | implements`), `target`, **`strength`** (`0.0..1.0` — strength of the claim), **`confidence`** (`0.0..1.0` — how well it is supported by tests/experience), `evidence_count`.
+* **Spreading Activation:** when a specific `Reverse` module is mentioned in the `Global Workspace`, the core increases its `sti` and recursively (up to 2 hops) brings related nodes with the highest `sti * confidence` product into context.
+* **Contradiction resolution:** if a new Gemini inference contradicts an existing edge with `confidence > 0.75`, the core does not overwrite it; instead, it reduces the `coherence` homeostasis parameter and creates a task for experimental verification.
 
----
+### 5.4. Low-dimensional hypothesis and Mental Simulation (Consciousness Prior pattern)
 
-## 6. Лаборатория экспериментов над `Reverse` (`aether/core/sleep_engine.py`)
+Implemented in `aether/core/critic.py` and `aether/core/sleep_engine.py`:
 
-Запускается в ночном цикле (`aether_sleep.yml`) либо по команде владельца `/experiment`:
-1. **Выбор цели:** На основе `reflections`, поручений владельца и узлов графа с высоким `sti` глубокая модель Gemini выбирает 1 файл в разрешенной зоне `Reverse` и формирует `Conscious Hypothesis`.
-2. **Mental Simulation & Guardrails:** Критик проверяет путь по белым/черным спискам из `config/settings.yaml` и оценивает риски.
-3. **Изолированное применение и экзамен:**
-   * Патч записывается в целевой файл `Reverse`.
-   * Запускается `pytest tests/aether/` (проверка неприкосновенности ядра) и `pytest tests/reverse/` (проверка работоспособности и метрик `Reverse`).
-4. **Вердикт (Commit или Rollback):**
-   * **Успех (`exit_code == 0`):** Обновляется `knowledge_graph.json` (растет `confidence` гипотезы и `reverse_mastery`), запись добавляется в `evolution_log` (`status = 'applied'`), делается отдельный коммит `evo(reverse): <краткое описание>`.
-   * **Провал (`exit_code != 0`):** Немедленный `git checkout -- <changed_files>`, запись причины ошибки в `reflections` (чтобы ядро не повторяло ту же ошибку), запись `rolled_back` в `evolution_log`.
+* Before any `Reverse` code or prompt change, the core must formulate a **Conscious Hypothesis** — a strictly compressed causal model with 4 Pydantic fields:
+  * `target_component`: specific `Reverse` file/function;
+  * `intervention`: substance of the change (1–2 sentences);
+  * `expected_effect`: metric expected to improve (`latency`, `token_cost`, `accuracy`, `code_clarity`);
+  * `risk_factors`: neighboring modules in the knowledge graph that may be affected.
+* **Mental Simulation (preliminary Critic simulation):** a fast Critic model evaluates the hypothesis *before* editing files: checks path permissions, compares `risk_factors` with past failures in the `reflections` table and assigns an `approval_score`. If `approval_score < 0.7`, the experiment is rejected without spending resources on test execution.
+
+### 5.5. Homeostasis and intrinsic motivation (`aether/core/homeostasis.py`)
+
+Four numeric drives (`0.0..1.0`) are stored in `aether/state/homeostasis.json`:
+
+1. `curiosity` — increases by `+0.08` for every “empty” pulse with no tasks; above `0.75`, it prompts the core to explore `Reverse` code through `repo_inspector.py`.
+2. `coherence` — decreases when the knowledge graph contains contradictions or tests fail; below `0.50`, it triggers a fact review.
+3. `efficiency` — recalculated from the moving average of token usage and `Reverse` execution time.
+4. `reverse_mastery` — share of `Reverse` files indexed in `knowledge_graph.json` with `confidence >= 0.7`.
 
 ---
 
-## 7. Целевая структура репозитория и стек
+## 6. `Reverse` experiment lab (`aether/core/sleep_engine.py`)
 
-* **Стек:** Python `3.12+`, `google-genai`, `pydantic`, `pytest`, `pyyaml`, `sqlite3`.
-* **Модели Gemini (настраиваются в `aether/config/settings.yaml` с переопределением через env):**
-  * `AETHER_FAST_MODEL`: актуальная быстрая модель семейства Flash/Flash-Lite (например, `gemini-3.5-flash-lite` или `gemini-3.8-flash`) — для кодлетов, Критика и Mental Simulation.
-  * `AETHER_DEEP_MODEL`: актуальная старшая модель семейства Pro/Flash (например, `gemini-3.8-flash` или `gemini-3.1-pro`) — для ответов владельцу, рефлексии во сне и генерации патчей оптимизации для `Reverse`.
+Runs during the nightly cycle (`aether_sleep.yml`) or on the owner's `/experiment` command:
+
+1. **Goal selection:** based on `reflections`, owner instructions and high-`sti` graph nodes, the Gemini deep model selects one file in the permitted `Reverse` zone and formulates a `Conscious Hypothesis`.
+2. **Mental Simulation & Guardrails:** the Critic checks the path against allow/deny lists in `config/settings.yaml` and assesses risks.
+3. **Isolated application and examination:**
+   * The patch is written to the target `Reverse` file.
+   * Run `pytest tests/aether/` (protected-core integrity) and `pytest tests/reverse/` (`Reverse` functionality and metrics).
+4. **Verdict (Commit or Rollback):**
+   * **Success (`exit_code == 0`):** update `knowledge_graph.json` (increase hypothesis `confidence` and `reverse_mastery`), append a record to `evolution_log` (`status = 'applied'`), and create a separate commit `evo(reverse): <brief description>`.
+   * **Failure (`exit_code != 0`):** immediately run `git checkout -- <changed_files>`, record the failure reason in `reflections` (so the core does not repeat the same mistake), and record `rolled_back` in `evolution_log`.
+
+---
+
+## 7. Target repository structure and stack
+
+* **Stack:** Python `3.12+`, `google-genai`, `pydantic`, `pytest`, `pyyaml`, `sqlite3`.
+* **Gemini models** (configured in `aether/config/settings.yaml` with environment-variable overrides):
+  * `AETHER_FAST_MODEL`: current fast Flash/Flash-Lite family model (for example, `gemini-3.5-flash-lite` or `gemini-3.8-flash`) for codelets, Critic and Mental Simulation.
+  * `AETHER_DEEP_MODEL`: current higher-tier Pro/Flash family model (for example, `gemini-3.8-flash` or `gemini-3.1-pro`) for owner responses, sleep-time reflection and generating optimization patches for `Reverse`.
 
 ```text
-<корень_репозитория_Reverse>/
+<Reverse_repository_root>/
 ├── .github/
 │   └── workflows/
-│       ├── aether_pulse.yml      # Пульс (cron) + мгновенный чат через GitHub Issues + workflow_dispatch
-│       ├── aether_sleep.yml      # Ночной цикл сна: консолидация памяти и эксперимент над Reverse
-│       └── aether_ci.yml         # CI: прогон всех тестов при ручных коммитах/PR
-├── aether/                       # АВТОНОМНОЕ ЯДРО (ГЛАВНЫЙ МОДУЛЬ РЕПОЗИТОРИЯ)
+│       ├── aether_pulse.yml      # Pulse (cron) + instant chat through GitHub Issues + workflow_dispatch
+│       ├── aether_sleep.yml      # Nightly sleep cycle: memory consolidation and Reverse experiment
+│       └── aether_ci.yml         # CI: run all tests after manual commits/PRs
+├── aether/                       # AUTONOMOUS CORE (PRIMARY REPOSITORY MODULE)
 │   ├── config/
-│   │   └── settings.yaml         # Лимиты API/тактов, модели, allowed_evolution_paths, protected_paths
+│   │   └── settings.yaml         # API/cycle limits, models, allowed_evolution_paths, protected_paths
 │   ├── state/
-│   │   ├── workspace.json        # CoreMemory (Letta) + Global Workspace топ-3 сигнала (LIDA)
-│   │   ├── homeostasis.json      # Драйвы: curiosity, coherence, efficiency, reverse_mastery
-│   │   └── strategies.json       # Адаптивные когнитивные правила ядра
+│   │   ├── workspace.json        # CoreMemory (Letta) + top 3 Global Workspace signals (LIDA)
+│   │   ├── homeostasis.json      # Drives: curiosity, coherence, efficiency, reverse_mastery
+│   │   └── strategies.json       # Adaptive cognitive rules of the core
 │   ├── memory/
-│   │   ├── memory.db             # Локальная SQLite БД (episodes, issue_conversations, reflections, evolution_log, budget)
-│   │   └── knowledge_graph.json  # Гиперграф знаний с Truth Values (strength, confidence) и STI (Hyperon)
+│   │   ├── memory.db             # Local SQLite database (episodes, issue_conversations, reflections, evolution_log, budget)
+│   │   └── knowledge_graph.json  # Knowledge hypergraph with Truth Values (strength, confidence) and STI (Hyperon)
 │   ├── comms/
 │   │   ├── __init__.py
-│   │   └── github_issues.py      # Чтение истории Issue, парсинг /команд, публикация ответов через gh CLI
+│   │   └── github_issues.py      # Read Issue history, parse slash commands, publish replies through gh CLI
 │   ├── bridge/
 │   │   ├── __init__.py
-│   │   └── reverse_adapter.py    # Мост управления: запуск Reverse, сбор метрик, инспекция его кода
+│   │   └── reverse_adapter.py    # Control bridge: run Reverse, collect metrics, inspect its code
 │   ├── skills/
 │   │   ├── __init__.py
-│   │   ├── base.py               # Базовый контракт подключаемых навыков ядра
-│   │   └── repo_inspector.py     # AST-анализ и индексация модулей Reverse в knowledge_graph.json
+│   │   ├── base.py               # Base contract for pluggable core skills
+│   │   └── repo_inspector.py     # AST analysis and indexing of Reverse modules in knowledge_graph.json
 │   ├── core/
 │   │   ├── __init__.py
-│   │   ├── loop.py               # Главный когнитивный цикл
-│   │   ├── attention.py          # Кодлеты + расчет Salience + отбор в Global Workspace
-│   │   ├── critic.py             # Mental Simulation (Consciousness Prior) + проверка путей и бюджета
-│   │   ├── homeostasis.py        # Динамика внутренних драйвов
-│   │   ├── sleep_engine.py       # Sleep-time compute + лаборатория экспериментов над Reverse
-│   │   └── git_sync.py           # Безопасный commit, rollback, pull --rebase и push
+│   │   ├── loop.py               # Main cognitive cycle
+│   │   ├── attention.py          # Codelets + Salience calculation + Global Workspace selection
+│   │   ├── critic.py             # Mental Simulation (Consciousness Prior) + path and budget checks
+│   │   ├── homeostasis.py        # Internal drive dynamics
+│   │   ├── sleep_engine.py       # Sleep-time compute + Reverse experiment lab
+│   │   └── git_sync.py           # Safe commit, rollback, pull --rebase and push
 │   ├── llm/
 │   │   ├── __init__.py
-│   │   └── gemini_client.py      # Клиент google-genai (structured outputs, учет токенов, лимиты)
+│   │   └── gemini_client.py      # google-genai client (structured outputs, token accounting, limits)
 │   ├── storage/
 │   │   ├── __init__.py
-│   │   ├── db.py                 # Инициализация и запросы к SQLite (с консолидацией WAL перед коммитом)
-│   │   └── schemas.py            # Pydantic-модели всех когнитивных структур
+│   │   ├── db.py                 # SQLite initialization and queries (including WAL consolidation before commit)
+│   │   └── schemas.py            # Pydantic models for all cognitive structures
 │   └── main.py                   # CLI (--mode pulse|sleep|experiment|status, --issue-number, --stimulus, --dry-run)
 ├── tests/
-│   ├── aether/                   # Тесты ядра aether (неприкосновенны)
-│   └── reverse/                  # Тесты агента Reverse (полигон приемки экспериментов)
+│   ├── aether/                   # Tests for the aether core (protected)
+│   └── reverse/                  # Reverse agent tests (experiment acceptance sandbox)
 ├── docs/
-│   ├── AETHER_ARCHITECTURE.md    # Архитектура, математика Salience/TruthValues, схема БД
-│   ├── AETHER_EVOLUTION.md      # Протокол экспериментов над Reverse и механизм отката
-│   ├── AETHER_CHAT_GUIDE.md      # Инструкция по общению с ядром в GitHub Issues и слэш-команды
-│   └── AETHER_OPERATIONS.md      # Настройка Secrets, прав Actions (Read & Write) и мониторинг коммитов
-└── <существующие папки и файлы агента Reverse>
+│   ├── AETHER_ARCHITECTURE.md    # Architecture, Salience/TruthValues mathematics, database schema
+│   ├── AETHER_EVOLUTION.md       # Reverse experiment protocol and rollback mechanism
+│   ├── AETHER_CHAT_GUIDE.md      # How to communicate with the core in GitHub Issues and slash commands
+│   └── AETHER_OPERATIONS.md      # Secrets, Actions permissions (Read & Write) and commit monitoring setup
+└── <existing Reverse agent folders and files>
 ```
 
 ---
 
-## 8. Спецификация GitHub Actions (`.github/workflows/`)
+## 8. GitHub Actions specification (`.github/workflows/`)
 
 1. **`aether_pulse.yml`:**
-   * Триггеры: `schedule` (`cron: '*/30 * * * *'`), `issues: [opened]`, `issue_comment: [created]`, `workflow_dispatch`.
+   * Triggers: `schedule` (`cron: '*/30 * * * *'`), `issues: [opened]`, `issue_comment: [created]`, `workflow_dispatch`.
    * Concurrency: `group: aether-cognitive-lock`, `cancel-in-progress: false`.
-   * Условие запуска job (`if`):
+   * Job condition (`if`):
      `github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event.sender.login == github.repository_owner && github.actor != 'github-actions[bot]')`
-   * Права: `permissions: { contents: write, issues: write }`.
-   * Переменные окружения: `GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}`, `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
+   * Permissions: `permissions: { contents: write, issues: write }`.
+   * Environment variables: the primary `GEMINI_API_KEY` and ordered project fallbacks `GEMINI_API_KEY_4`…`GEMINI_API_KEY_9` are injected into pulse/sleep model steps, together with `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. Secret values are never written to logs or the sandbox.
 2. **`aether_sleep.yml`:**
-   * Триггер: `schedule` (`cron: '0 3 * * *'`), `workflow_dispatch`.
+   * Trigger: `schedule` (`cron: '0 3 * * *'`), `workflow_dispatch`.
    * Concurrency: `group: aether-cognitive-lock`, `cancel-in-progress: false`.
-   * Права: `permissions: { contents: write, issues: write }`.
-   * Выполняет `python -m aether.main --mode sleep` (консолидация памяти, `VACUUM` базы SQLite, 1 безопасный эксперимент над `Reverse`, `git push` и публикация утреннего отчета в закрепленный Issue при его наличии).
+   * Permissions: `permissions: { contents: write, issues: write }`.
+   * Runs `python -m aether.main --mode sleep` (memory consolidation, SQLite database `VACUUM`, one safe `Reverse` experiment, `git push` and publication of a morning report to the pinned Issue if present).
 3. **`aether_ci.yml`:**
-   * Триггер: `push` / `pull_request` при ручных коммитах; прогоняет `pytest`.
+   * Trigger: `push` / `pull_request` for manual commits; runs `pytest`.
 
 ---
 
-## 9. Документация и критерии приемки (Definition of Done)
+## 9. Documentation and acceptance criteria (Definition of Done)
 
-ИИ-ассистент обязан создать всю документацию в `docs/` (`AETHER_ARCHITECTURE.md`, `AETHER_EVOLUTION.md`, `AETHER_CHAT_GUIDE.md`, `AETHER_OPERATIONS.md`), обновить корневой `README.md` и подтвердить готовность следующими проверками:
-1. Успешный локальный запуск `python -m aether.main --mode status` и `--mode pulse --dry-run --stimulus "/status"`.
-2. Прохождение всех тестов в `tests/aether/` (включая тесты на запрет самомодификации защищенных путей и откат при провале эксперимента) и `tests/reverse/` (включая базовый smoke-тест `Reverse`, если в репозитории его еще не было).
-3. Полная валидность YAML-файлов `.github/workflows/aether_*.yml`.
+The AI assistant must create all documentation in `docs/` (`AETHER_ARCHITECTURE.md`, `AETHER_EVOLUTION.md`, `AETHER_CHAT_GUIDE.md`, `AETHER_OPERATIONS.md`), update the root `README.md` and confirm readiness with these checks:
+
+1. Successful local execution of `python -m aether.main --mode status` and `--mode pulse --dry-run --stimulus "/status"`.
+2. All tests in `tests/aether/` pass (including tests prohibiting self-modification of protected paths and requiring rollback after a failed experiment), as do all tests in `tests/reverse/` (including a basic `Reverse` smoke test if the repository did not already have one).
+3. All `.github/workflows/aether_*.yml` YAML files are valid.

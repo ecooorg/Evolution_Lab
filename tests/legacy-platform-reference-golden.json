@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "suite": "Manual M-P cross-platform reference-trial golden results",
+  "scope": "Crafted lawful fixtures only. These are deterministic static/L0 regression results, not real OS or behavioral-oracle acceptance.",
+  "families": {
+    "windows": {
+      "trialIds": [
+        "diagnose-and-advise",
+        "compare-versions"
+      ],
+      "trialStatuses": [
+        "limited",
+        "limited"
+      ],
+      "preservationLevel": "L0"
+    },
+    "linux": {
+      "trialIds": [
+        "diagnose-and-advise",
+        "compare-versions"
+      ],
+      "trialStatuses": [
+        "limited",
+        "limited"
+      ],
+      "preservationLevel": "L0"
+    },
+    "mac": {
+      "trialIds": [
+        "mac-diagnose-formats",
+        "mac-compare-pie"
+      ],
+      "trialStatuses": [
+        "passed",
+        "passed"
+      ],
+      "preservationLevel": "L0"
+    },
+    "android": {
+      "trialIds": [
+        "dex-profile-l0",
+        "dex-parser-l0",
+        "axml-minsdk-l0",
+        "apk-sig-block-l0",
+        "der-cert-hints-l0",
+        "observation-compare-l0",
+        "frida-plan-l0",
+        "android-preservation-l0",
+        "frida-call-frequency-plan-l0",
+        "proxy-plan-l0",
+        "build-markers-l0",
+        "diagnosis-table-l0",
+        "authorization-provenance-l0"
+      ],
+      "level": "L0"
+    }
+  }
+}

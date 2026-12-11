@@ -1,55 +1,194 @@
 import json
+import subprocess
+from pathlib import Path
+
 from aether.config_loader import load_settings
-from aether.core.critic import mental_simulation
+from aether.core.critic import critic_v2, mental_simulation
 from aether.core.memory import load_core_memory
-from aether.llm.gemini_client import generate,has_api_key,reset_pulse_budget
+from aether.core.metrics import load_metric_registry
+from aether.llm.gemini_client import generate, has_api_key, reset_pulse_budget
 from aether.storage.db import recent_reflections
 from aether.storage.schemas import ConsciousHypothesis
 
 
-def propose_hypothesis(goal,dry_run=False):
-    if not goal.strip():
-        return {"status":"missing_goal","note":"Use /experiment followed by a concrete research goal."}
-    if dry_run:
-        return {"status":"dry_run","note":"No model call or source change was made."}
-    if not has_api_key():
-        return {"status":"unavailable","note":"Configure GEMINI_API_KEY_8 or GEMINI_API_KEY_9 to propose a ConsciousHypothesis."}
-    settings=load_settings()
-    reset_pulse_budget()
-    schema={
-        "type":"OBJECT",
-        "properties":{
-            "target_component":{"type":"STRING"},
-            "intervention":{"type":"STRING"},
-            "expected_effect":{"type":"STRING"},
-            "risk_factors":{"type":"ARRAY","items":{"type":"STRING"}}
-        },
-        "required":["target_component","intervention","expected_effect","risk_factors"]
+def eligible_evolution_targets(settings, repo_root=None):
+    """Return existing, graph-indexed files accepted by the active path policy."""
+    from aether.core.evolution import path_decision
+    from aether.core.hypergraph import load_graph
+
+    root = Path(repo_root or Path(__file__).resolve().parents[2]).resolve()
+    security = settings.get("security", {})
+    patterns = security.get("allowed_evolution_paths", [])
+    graph = load_graph()
+    indexed = {
+        node.get("id", "").removeprefix("module:")
+        for node in graph.get("nodes", [])
+        if isinstance(node, dict) and isinstance(node.get("id"), str)
+        and node.get("id", "").startswith("module:")
     }
-    prompt=(
+    targets = set()
+    for pattern in patterns if isinstance(patterns, list) else []:
+        if not isinstance(pattern, str) or not pattern:
+            continue
+        for candidate in root.glob(pattern):
+            if not candidate.is_file() or candidate.is_symlink():
+                continue
+            try:
+                relative = candidate.resolve(strict=True).relative_to(root).as_posix()
+                if candidate.stat().st_size > 50_000:
+                    continue
+            except (OSError, ValueError):
+                continue
+            allowed, _reason = path_decision(relative, settings)
+            if allowed and relative in indexed:
+                targets.add(relative)
+    return sorted(targets)
+
+
+def propose_hypothesis(goal, dry_run=False, reset_budget=True):
+    if not goal.strip():
+        return {"status": "missing_goal", "note": "Use /experiment followed by a concrete research goal."}
+    if dry_run:
+        return {"status": "dry_run", "note": "No model call or source change was made."}
+    if not has_api_key():
+        return {"status": "unavailable", "note": "Configure GEMINI_API_KEY_8 or GEMINI_API_KEY_9 to propose a ConsciousHypothesis."}
+
+    settings = load_settings()
+    if reset_budget:
+        reset_pulse_budget()
+    metric_ids = sorted(load_metric_registry())
+    eligible_targets = eligible_evolution_targets(settings)
+    if not eligible_targets:
+        return {
+            "status": "proposal_only",
+            "reason": "no_graph_indexed_allowlisted_target",
+            "note": "No existing allowlisted source file is currently represented in the evidence graph; no candidate was generated.",
+        }
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            "target_component": {"type": "STRING"},
+            "intervention": {"type": "STRING"},
+            "expected_effect": {"type": "STRING"},
+            "metric_id": {"type": "STRING", "enum": metric_ids},
+            "risk_factors": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "min_effect": {"type": "NUMBER", "minimum": 0, "maximum": 1},
+            "stop_rule": {"type": "STRING"},
+        },
+        "required": [
+            "target_component", "intervention", "expected_effect", "metric_id",
+            "risk_factors", "min_effect", "stop_rule",
+        ],
+    }
+    prompt = (
         "You are Aether's experiment planner. Return one low-dimensional, falsifiable hypothesis. "
-        "Choose only a single source file matching the explicit allowed evolution paths. "
+        "Choose exactly one registered metric_id and explain the expected effect in terms of that metric. "
+        "Set min_effect as a fractional minimum effect from 0 to 1 and give a concrete, falsifiable stop_rule. "
+        "Choose exactly one target_component from this existing graph-indexed allowlisted file list: "
+        f"{json.dumps(eligible_targets)}. Never invent a path. "
         "Never target Aether, tests, docs, package metadata or GitHub workflows. "
         "Do not claim that the proposed change was applied.\n"
+        f"Registered metric IDs: {json.dumps(metric_ids)}\n"
         f"Owner goal: {goal}\n"
-        f"CoreMemory: {json.dumps(load_core_memory(),ensure_ascii=False)}\n"
-        f"Prior reflections: {json.dumps(recent_reflections(10),ensure_ascii=False)}\n"
+        f"CoreMemory: {json.dumps(load_core_memory(), ensure_ascii=False)}\n"
+        f"Prior reflections: {json.dumps(recent_reflections(10), ensure_ascii=False)}\n"
         f"Allowed paths: {json.dumps(settings['security']['allowed_evolution_paths'])}"
     )
     try:
-        raw=generate(prompt,deep=True,response_schema=schema)
-        hypothesis=ConsciousHypothesis.model_validate(json.loads(raw))
-        critic=mental_simulation(hypothesis,settings,recent_reflections(20))
-        if settings["security"].get("evolution_enabled",False) and critic.get("approved",False):
+        raw = generate(prompt, deep=True, response_schema=schema)
+        hypothesis = ConsciousHypothesis.model_validate(json.loads(raw))
+        reflections = recent_reflections(20)
+        legacy_critic = mental_simulation(hypothesis, settings, reflections)
+        critic_shadow = critic_v2(hypothesis, settings, reflections)
+        critic_mode = settings.get("grounding", {}).get("critic_mode", "shadow")
+        if critic_mode not in {"shadow", "active"}:
+            critic_mode = "shadow"
+        active_critic = critic_shadow if critic_mode == "active" else legacy_critic
+
+        test_evolution = (
+            settings["security"].get("test_evolution_enabled") is True
+            and settings["security"].get("evolution_enabled") is not True
+        )
+        production_evolution = (
+            settings["security"].get("evolution_enabled", False)
+            and critic_mode == "active"
+        )
+        test_prefilter_approved = test_evolution and legacy_critic.get("approved", False)
+        production_critic_approved = production_evolution and critic_shadow.get("approved", False)
+        if test_prefilter_approved or production_critic_approved:
+            from aether.core.trace_preregistration import candidate_intent_hash, register_prediction
+            critic_for_pipeline = legacy_critic if test_evolution else critic_shadow
+            evidence_ids = critic_shadow.get("evidence_refs", [])
+            if not isinstance(evidence_ids, list) or not evidence_ids:
+                return {
+                    "status": "proposal_only",
+                    "hypothesis": hypothesis.model_dump(),
+                    "critic": critic_for_pipeline,
+                    "critic_v2_shadow": critic_shadow,
+                    "reason": "trace_preregistration_requires_evidence",
+                    "note": "No candidate was generated or applied.",
+                }
+            metric = load_metric_registry().get(hypothesis.metric_id)
+            if (
+                not metric
+                or hypothesis.min_effect is None
+                or not hypothesis.stop_rule
+            ):
+                return {
+                    "status": "proposal_only",
+                    "hypothesis": hypothesis.model_dump(),
+                    "critic": critic_for_pipeline,
+                    "critic_v2_shadow": critic_shadow,
+                    "reason": "trace_preregistration_fields_missing",
+                    "note": "No candidate was generated or applied.",
+                }
+            repo_root = Path(__file__).resolve().parents[2]
+            base_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            correctness_ids = sorted(
+                key for key, item in load_metric_registry().items()
+                if item.get("kind") == "correctness"
+            )
+            preregistration = register_prediction(
+                candidate_hash=candidate_intent_hash(hypothesis),
+                target_path=hypothesis.target_component,
+                metric_ids=[hypothesis.metric_id],
+                direction=metric["direction"],
+                min_effect=hypothesis.min_effect,
+                noise_floor=metric["noise_threshold"],
+                correctness_metric_ids=correctness_ids,
+                stop_rule=hypothesis.stop_rule,
+                commit_sha=base_sha,
+                repo_root=repo_root,
+            )
+            critic_for_pipeline["trace_preregistration"] = {
+                "prediction_id": preregistration["prediction_id"],
+                "evidence_ids": sorted(set(evidence_ids)),
+            }
+            if test_evolution:
+                critic_for_pipeline["test_evolution_prefilter"] = "legacy_critic"
+                critic_for_pipeline["critic_v2_shadow"] = critic_shadow
             from aether.core.evolution import run_evolution
-            return run_evolution(hypothesis,critic)
+            return run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)
+
         return {
-            "status":"proposal_only",
-            "hypothesis":hypothesis.model_dump(),
-            "critic":critic,
-            "evolution_enabled":bool(settings["security"].get("evolution_enabled",False)),
-            "note":"No source file was changed. Isolated worktree tests, measured candidate comparison and verified rollback are still required."
+            "status": "proposal_only",
+            "hypothesis": hypothesis.model_dump(),
+            "critic": active_critic,
+            "critic_v2_shadow": critic_shadow,
+            "critic_mode": critic_mode,
+            "evolution_enabled": bool(settings["security"].get("evolution_enabled", False)),
+            "test_evolution_enabled": bool(settings["security"].get("test_evolution_enabled", False)),
+            "note": "No source file was changed. Critic v2 remains shadow-only until G6 automated acceptance; controlled test evolution may use the legacy prefilter only inside the disposable-ref sandbox and must pass the independent T2 Critic and exact-SHA remote checks."
         }
     except Exception as exc:
-        return {"status":"unavailable","reason":str(exc)[:300],
-                "note":"No source file was changed."}
+        return {
+            "status": "unavailable",
+            "reason": str(exc)[:300],
+            "note": "No source file was changed.",
+        }

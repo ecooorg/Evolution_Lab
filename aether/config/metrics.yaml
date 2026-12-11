@@ -1,0 +1,16 @@
+schema_version: 1
+registry_version: metrics@4
+defaults:
+  noise_threshold: 0.10
+  min_runs: 7
+  max_cv: 0.10
+  confidence_level: 0.95
+metrics:
+  - {id: M-01, name: build_time_ms, kind: perf, direction: lower, unit: ms, profile: ci_build, noise_threshold: 0.10, min_runs: 21, control_min_runs: 14, max_cv: 0.10}
+  - {id: M-02, name: test_suite_ms, kind: perf, direction: lower, unit: ms, profile: ci_test, noise_threshold: 0.10, min_runs: 7, control_min_runs: 10, max_cv: 0.10}
+  - {id: M-03, name: cli_startup_ms, kind: perf, direction: lower, unit: ms, profile: bench_cli, noise_threshold: 0.10, min_runs: 7, control_min_runs: 10, max_cv: 0.10}
+  - {id: M-04, name: binary_header_latency_ms, kind: perf, direction: lower, unit: ms, profile: binary_header, noise_threshold: 0.10, min_runs: 21, control_min_runs: 10, max_cv: 0.10}
+  - {id: M-05, name: source_inventory_latency_ms, kind: perf, direction: lower, unit: ms, profile: source_inventory, noise_threshold: 0.10, min_runs: 7, control_min_runs: 10, max_cv: 0.10}
+  - {id: M-06, name: dependencies_latency_ms, kind: perf, direction: lower, unit: ms, profile: dependencies, noise_threshold: 0.10, min_runs: 21, control_min_runs: 10, max_cv: 0.10}
+  - {id: M-07, name: golden_pass_rate, kind: correctness, direction: target, target_value: 1.0, unit: ratio, profile: validate_golden, noise_threshold: 0.0, min_runs: 3, control_min_runs: 10, max_cv: 0.0}
+  - {id: M-08, name: analysis_digest_stable, kind: correctness, direction: target, target_value: 1.0, unit: ratio, profile: source_inventory, noise_threshold: 0.0, min_runs: 3, control_min_runs: 10, max_cv: 0.0}

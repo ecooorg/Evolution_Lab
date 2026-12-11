@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "sample.elf",
+      "format": "ELF",
+      "size": 64,
+      "sha256": "sha256:b7e144019825afe8305b29ca9396af7c60f777b144ff16baa0855553cf8cad65"
+    },
+    {
+      "path": "sample.exe",
+      "format": "PE",
+      "size": 392,
+      "sha256": "sha256:bfff1512766b151338b38198545508c53f78a8e6ce4c468a801ddfdcc05c45df"
+    },
+    {
+      "path": "sample.macho",
+      "format": "Mach-O",
+      "size": 32,
+      "sha256": "sha256:bc3453b219cc2be24610500cecccb0138e803dd7524dbafcbddd4c89ebf53efc"
+    }
+  ]
+}

@@ -21,13 +21,22 @@ security:
     - .github/workflows/
     - tests/aether/
   allowed_evolution_paths:
-    - src/analysis-*.ts
-    - src/benchmark-*.ts
-    - src/providers-*.ts
+    - src/**/analysis-*.ts
+    - src/**/benchmark-*.ts
+    - src/**/providers-*.ts
   critic_min_score: 0.70
   remote_checks_timeout_seconds: 720
   evolution_enabled: false
+  test_evolution_enabled: true
   max_changed_files: 1
+grounding:
+  enabled: true
+  mode: shadow
+  codelets: shadow
+  codelets_owner_authorized: true
+  engine: shadow
+  critic_mode: shadow
+  max_observations_per_sleep: 3
 reverse:
   node_command: node
   cli_path: dist/cli-main.js

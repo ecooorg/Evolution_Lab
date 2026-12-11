@@ -1,4 +1,5 @@
 /** MCP prompts for the research / optimization cycle (patch L). */
+import { untrustedDataBlock } from './core-untrusted.js';
 export interface McpPrompt {
     name: string;
     description: string;
@@ -81,9 +82,7 @@ export function getPrompt(name: string, args: Record<string, string> = {}) {
                             '- Promote only with Validation or Benchmark evidence in the same session.',
                             '- Refuted hypotheses stay in the ledger.',
                             statement ? `Candidate: ${statement}` : '',
-                            '--- BEGIN UNTRUSTED TARGET FACTS ---',
-                            facts.slice(0, 8000),
-                            '--- END UNTRUSTED TARGET FACTS ---'
+                            untrustedDataBlock('target_facts', facts.slice(0, 8000))
                         ].filter(Boolean).join('\n')
                     }
                 }]

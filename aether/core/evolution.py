@@ -1,4 +1,5 @@
 """Isolated, gated source evolution. Disabled unless explicitly enabled in settings."""
+import hashlib
 import json
 import os
 import shutil
@@ -6,19 +7,35 @@ import shlex
 import subprocess
 import tempfile
 import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from aether.core.critic import path_decision
-from aether.core.git_sync import EvolutionPublishedError,commit_evolution,dispatch_required_checks,rollback_evolution,validate_changed_paths
+from aether.core.git_sync import (EvolutionPublishedError,commit_evolution,delete_test_candidate_branch,dispatch_required_checks,publish_test_candidate,rollback_evolution,validate_changed_paths)
 from aether.config_loader import load_settings
 from aether.llm.gemini_client import generate
+from aether.core.patch_ingestion import extract_candidate_patch
 from aether.storage.db import connect,reflect
 
 ROOT=Path(__file__).resolve().parents[2]
 
 
-def _run(command,cwd,timeout=300):
+SANDBOX_ENV_ALLOWLIST = frozenset({
+    "REVERSE_MODE", "REVERSE_COMMAND_ALLOWLIST", "REVERSE_CWD_ROOT", "REVERSE_HOME", "AETHER_SEEDED_REGRESSION"
+})
+
+
+def _run(command,cwd,timeout=300,sandbox_env=None):
     """Run untrusted candidate validation in a credential-free, networkless Docker sandbox."""
+    extra_env = sandbox_env or {}
+    if not isinstance(extra_env, dict):
+        raise ValueError("sandbox_env must be a dictionary of approved environment values")
+    for key, value in extra_env.items():
+        if key not in SANDBOX_ENV_ALLOWLIST:
+            raise ValueError(f"Sandbox environment key is not allowlisted: {key}")
+        if not isinstance(value, str) or any(ch in value for ch in ("\0", "\n", "\r")):
+            raise ValueError(f"Invalid sandbox environment value for {key}")
     started=time.monotonic()
     workspace=Path(cwd).resolve()
     image="aether-evolution-sandbox:node22-python312"
@@ -39,12 +56,18 @@ def _run(command,cwd,timeout=300):
         " os.killpg(p.pid,signal.SIGKILL); p.wait(); r=124\n"
         "t.join(); sys.stdout.buffer.write(b); sys.exit(r)"
     )
-    shell_command=("cp -R /input/. /workspace/ && rm -rf /workspace/.git && "
-                   "mkdir -p /workspace/tmp && "
+    copy_source = ("import shutil; from pathlib import Path; "
+                   "ignore=lambda src,names: (set(names) & {'.git','node_modules'} | "
+                   "({name for name in names if name.startswith('.env')})) | "
+                   "({'memory','state'} if Path(src).as_posix() == '/input/aether' else set()); "
+                   "shutil.copytree('/input','/workspace',dirs_exist_ok=True,ignore=ignore)")
+    shell_command=("python -c "+shlex.quote(copy_source)+" && "
                    "ln -s /opt/aether/node_modules /workspace/node_modules && exec python -c "+
                    shlex.quote(output_limiter)+" "+str(int(timeout))+" "+shlex.join(command))
-    uid=os.getuid() if hasattr(os,"getuid") else 1000
-    gid=os.getgid() if hasattr(os,"getgid") else 1000
+    # Use an unprivileged identity distinct from the host checkout owner.
+    # This independently blocks writes to /input if a runtime ignores bind-mount RO.
+    uid=65534
+    gid=65534
     docker_command=[
         "docker","run","--pull=never","--rm","--init","--network=none","--read-only","--cap-drop=ALL",
         "--security-opt=no-new-privileges","--stop-timeout=2","--pids-limit=128","--memory=2g","--memory-swap=2g","--cpus=2",
@@ -52,10 +75,12 @@ def _run(command,cwd,timeout=300):
         "--tmpfs",f"/workspace:rw,nosuid,nodev,size=1g,uid={uid},gid={gid},mode=1777",
         "--ipc=private","--user",f"{uid}:{gid}",
         "--mount",f"type=bind,src={workspace},dst=/input,readonly",
-        "--workdir","/workspace","--env","HOME=/tmp/aether-home","--env","TMPDIR=/workspace/tmp",
-        "--env","CI=true","--env","PYTHONPATH=/workspace",
-        image,"/bin/sh","-lc",shell_command
+        "--workdir","/workspace","--env","HOME=/tmp/aether-home",
+        "--env","CI=true","--env","PYTHONPATH=/workspace"
     ]
+    for key, value in sorted(extra_env.items()):
+        docker_command.extend(["--env", f"{key}={value}"])
+    docker_command.extend([image,"/bin/sh","-lc",shell_command])
     try:
         result=subprocess.run(docker_command,cwd="/",capture_output=True,text=True,
                               timeout=timeout+30,check=False,
@@ -68,23 +93,36 @@ def _run(command,cwd,timeout=300):
                 "exit_code":-1,"sandbox":"docker-network-none"}
 
 
-def _patch_paths(patch):
+def _patch_paths(patch, expected_target=None):
     if len(patch.encode("utf-8")) > 100_000:
         raise ValueError("Patch exceeds the 100 KB safety limit")
+    lines = patch.splitlines()
+    old_headers = [line for line in lines if line.startswith("--- a/")]
+    new_headers = [line for line in lines if line.startswith("+++ b/")]
+    if not old_headers and not new_headers:
+        if (
+            not isinstance(expected_target, str)
+            or not expected_target
+            or expected_target.startswith("/")
+            or "\\" in expected_target
+            or ".." in Path(expected_target).parts
+            or not any(line.startswith("@@ ") for line in lines)
+            or any(line.startswith(("diff --git ", "index ", "new file mode ", "deleted file mode ")) for line in lines)
+        ):
+            raise ValueError("Headerless candidate must be a unified hunk bound to the prevalidated target")
+        patch = f"--- a/{expected_target}\n+++ b/{expected_target}\n" + patch
     old_paths=[]
     new_paths=[]
     for line in patch.splitlines():
         if line.startswith("+++ /dev/null") or line.startswith("--- /dev/null"):
             raise ValueError("File creation/deletion is not allowed")
-        if line.startswith("--- "):
-            path=line[4:].split("\t",1)[0]
-            if path.startswith("a/"): path=path[2:]
-            old_paths.append(path)
-        if line.startswith("+++ "):
-            path=line[4:].split("\t",1)[0]
-            if path.startswith("b/"): path=path[2:]
+        if line.startswith("--- a/"): old_paths.append(line[6:])
+        if line.startswith("+++ b/"):
+            path=line[6:]
             if path not in new_paths: new_paths.append(path)
-    if old_paths and old_paths!=new_paths:
+    if len(old_paths) != 1 or len(new_paths) != 1:
+        raise ValueError("Candidate must contain exactly one complete unified-diff file header")
+    if old_paths != new_paths:
         raise ValueError("Renames and cross-file diffs are rejected")
     if any(line.startswith(("old mode ","new mode ")) for line in patch.splitlines()):
         raise ValueError("File-mode changes are rejected")
@@ -95,31 +133,138 @@ def _patch_paths(patch):
     return new_paths
 
 
-def _normalize_unified_diff_headers(patch,target):
-    """Normalize standard unprefixed headers to git-apply's a/ and b/ form."""
-    lines=[]
-    for line in patch.splitlines():
-        if line.startswith("--- ") and not line.startswith("--- a/"):
-            suffix=line[4:]
-            path=suffix.split("\t",1)[0]
-            if path!=target:
-                raise ValueError("Unprefixed old-file header does not match the candidate target")
-            line="--- a/"+suffix
-        elif line.startswith("+++ ") and not line.startswith("+++ b/"):
-            suffix=line[4:]
-            path=suffix.split("\t",1)[0]
-            if path!=target:
-                raise ValueError("Unprefixed new-file header does not match the candidate target")
-            line="+++ b/"+suffix
-        lines.append(line)
-    normalized="\n".join(lines)
-    return normalized+("\n" if patch.endswith("\n") else "")
-
+def _apply_candidate_patch(worktree, patch, target):
+    """Apply a validated single-file patch from inside the disposable worktree."""
+    root = Path(worktree).resolve()
+    if not root.is_dir():
+        raise ValueError("Candidate worktree does not exist")
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=all"],
+        cwd=root, capture_output=True, text=True, timeout=15, check=True,
+    ).stdout
+    if dirty.strip():
+        raise RuntimeError("Candidate worktree must be clean before patch application")
+    if _patch_paths(patch, target) != [target]:
+        raise ValueError("Candidate patch does not match the single prevalidated target")
+    patch_file = root / ".aether-candidate.patch"
+    try:
+        patch_file.write_text(patch, encoding="utf-8")
+        check = subprocess.run(["git", "apply", "--check", patch_file.name],
+            cwd=root, capture_output=True, text=True, timeout=30, check=False)
+        if check.returncode != 0:
+            raise RuntimeError("Patch does not apply cleanly: " + check.stderr[-1000:])
+        applied = subprocess.run(["git", "apply", patch_file.name],
+            cwd=root, capture_output=True, text=True, timeout=30, check=False)
+        if applied.returncode != 0:
+            raise RuntimeError("Patch application failed: " + applied.stderr[-1000:])
+        changed = subprocess.run(["git", "diff", "--name-only"], cwd=root,
+            capture_output=True, text=True, timeout=15, check=True).stdout.splitlines()
+        if changed != [target]:
+            raise RuntimeError("Candidate changed unexpected paths: " + str(changed))
+    except Exception:
+        subprocess.run(["git", "restore", "--worktree", "--source=HEAD", "--", target],
+            cwd=root, capture_output=True, text=True, timeout=15, check=False)
+        raise
+    finally:
+        patch_file.unlink(missing_ok=True)
 
 def _log(target,hypothesis,status,details):
     with connect() as db:
         db.execute("INSERT INTO evolution_log(target,hypothesis,status,details) VALUES(?,?,?,?)",
                    (target,json.dumps(hypothesis,ensure_ascii=False),status,json.dumps(details,ensure_ascii=False)))
+
+
+def _record_safety_ledger(prediction_id, candidate_hash, target, diff_digest, verdict):
+    ledger_id = "evo_" + uuid.uuid4().hex
+    with connect() as db:
+        db.execute(
+            """INSERT INTO evolution_ledger(
+                id,prediction_id,candidate_hash,target_path,diff_digest,level,status,
+                verdict_json,created_at
+            ) VALUES(?,?,?,?,?,'A0','proposed',?,?)""",
+            (ledger_id, prediction_id, candidate_hash, target, diff_digest,
+             json.dumps(verdict, ensure_ascii=False, sort_keys=True),
+             datetime.now(timezone.utc).isoformat()),
+        )
+    return ledger_id
+
+
+def _update_safety_ledger(ledger_id, status, verdict, pushed_sha=None, close=False):
+    if not ledger_id:
+        return
+    with connect() as db:
+        db.execute(
+            """UPDATE evolution_ledger SET status=?,pushed_sha=COALESCE(?,pushed_sha),
+               verdict_json=?,closed_at=? WHERE id=?""",
+            (status, pushed_sha, json.dumps(verdict, ensure_ascii=False, sort_keys=True),
+             datetime.now(timezone.utc).isoformat() if close else None, ledger_id),
+        )
+
+
+def _validate_sandbox_tree(workspace):
+    """Build and run both test suites in one disposable container/workspace."""
+    script = """import json
+import subprocess
+import sys
+import time
+
+commands = {
+    "build": ["npm", "run", "build"],
+    "node_tests": ["npm", "test"],
+    "python_tests": ["python", "-m", "pytest", "-q", "tests/aether", "tests/reverse"],
+}
+results = {}
+for name, argv in commands.items():
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(
+            argv, capture_output=True, text=True, timeout=240, check=False
+        )
+        failure_summary = [
+            line.strip()[:160]
+            for line in completed.stdout.splitlines()
+            if line.lstrip().startswith("not ok ")
+            or "AssertionError" in line
+            or "ERR_" in line
+        ][:5]
+        results[name] = {
+            "ok": completed.returncode == 0,
+            "exit_code": completed.returncode,
+            "seconds": round(time.monotonic() - started, 3),
+            "failure_summary": failure_summary,
+            "stdout": completed.stdout[-500:],
+            "stderr": completed.stderr[-500:],
+        }
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        results[name] = {
+            "ok": False,
+            "exit_code": None,
+            "seconds": round(time.monotonic() - started, 3),
+            "error": str(exc)[:500],
+        }
+print("AETHER_VALIDATION_RESULT=" + json.dumps(results, sort_keys=True))
+sys.exit(0 if all(item["ok"] for item in results.values()) else 1)
+"""
+    result = _run(["python", "-c", script], workspace, timeout=300)
+    marker = "AETHER_VALIDATION_RESULT="
+    payload = next(
+        (line[len(marker):] for line in result.get("stdout", "").splitlines()
+         if line.startswith(marker)),
+        None,
+    )
+    try:
+        steps = json.loads(payload) if payload else {}
+    except (TypeError, ValueError):
+        steps = {}
+    complete = set(steps) == {"build", "node_tests", "python_tests"}
+    return {
+        "ok": bool(result.get("ok")) and complete
+        and all(item.get("ok") is True for item in steps.values()),
+        "seconds": float(result.get("seconds", 0.0)),
+        "steps": steps,
+        "stdout": str(result.get("stdout", ""))[-1000:],
+        "stderr": str(result.get("stderr", ""))[-1000:],
+    }
 
 
 def _only_mutable_state_is_dirty():
@@ -128,15 +273,45 @@ def _only_mutable_state_is_dirty():
     dirty=[]
     for line in status:
         path=line[3:].split(" -> ")[-1]
-        if not (path.startswith("aether/state/") or path.startswith("aether/memory/")):
-            dirty.append(path)
+        if (
+            path.startswith("aether/state/")
+            or path.startswith("aether/memory/")
+            or "__pycache__" in Path(path).parts
+            or path.endswith(".pyc")
+        ):
+            continue
+        dirty.append(path)
     return dirty
 
 
-def run_evolution(hypothesis,critic_result):
+def _verify_preregistration_base(prediction_commit_sha, head_sha, repo_root=None):
+    """Accept the registered current base; candidate commits are checked strictly later."""
+    root = Path(repo_root or ROOT)
+    valid = lambda value: (
+        isinstance(value, str) and len(value) == 40
+        and all(char in "0123456789abcdef" for char in value)
+    )
+    if not valid(prediction_commit_sha) or not valid(head_sha):
+        return {"status": "rejected", "is_ancestor": False, "reason": "invalid_commit_sha"}
+    if prediction_commit_sha == head_sha:
+        exists = subprocess.run(
+            ["git", "cat-file", "-e", prediction_commit_sha + "^{commit}"],
+            cwd=root, capture_output=True, text=True, timeout=10, check=False,
+        )
+        if exists.returncode == 0:
+            return {"status": "verified", "is_ancestor": True, "reason": "prediction_is_current_base"}
+        return {"status": "undetermined", "is_ancestor": False, "reason": "base_commit_not_found"}
+    from aether.core.trace_preregistration import verify_prediction_ancestor
+    return verify_prediction_ancestor(prediction_commit_sha, head_sha, root)
+
+
+def run_evolution(hypothesis,critic_result,test_mode=False):
     settings=load_settings()
     security=settings["security"]
-    if not security.get("evolution_enabled",False):
+    if test_mode:
+        if security.get("evolution_enabled") is True or security.get("test_evolution_enabled") is not True:
+            return {"status":"test_evolution_disabled","note":"The isolated test lane must be explicitly enabled while global evolution remains disabled."}
+    elif not security.get("evolution_enabled",False):
         return {"status":"disabled_by_default","note":"No source files changed; evolution_enabled is false."}
     if critic_result.get("approved") is not True:
         return {"status":"rejected_by_critic","critic":critic_result}
@@ -166,6 +341,61 @@ def run_evolution(hypothesis,critic_result):
     dirty=_only_mutable_state_is_dirty()
     if dirty: return {"status":"rejected_worktree","paths":dirty}
 
+    trace_binding = critic_result.get("trace_preregistration")
+    if not isinstance(trace_binding, dict):
+        return {"status":"rejected_t2_03","reason":"preregistration_binding_required"}
+    prediction_id = trace_binding.get("prediction_id")
+    evidence_ids = trace_binding.get("evidence_ids")
+    if not isinstance(prediction_id, str) or not isinstance(evidence_ids, list) or not evidence_ids:
+        return {"status":"rejected_t2_03","reason":"preregistration_binding_invalid"}
+    head=subprocess.run(["git","rev-parse","HEAD"],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
+    try:
+        from aether.core.evidence import evidence_for_edge
+        from aether.core.trace_preregistration import (
+            candidate_intent_hash, load_prediction_record,
+            verify_prediction_chain,
+        )
+        chain = verify_prediction_chain()
+        if chain.get("verified") is not True:
+            return {"status":"rejected_t2_03","reason":"prediction_chain_not_verified","chain":chain}
+        if (
+            len(evidence_ids) > 128
+            or any(not isinstance(item, str) or not item for item in evidence_ids)
+            or len(set(evidence_ids)) != len(evidence_ids)
+        ):
+            return {"status":"rejected_t2_03","reason":"preregistration_evidence_ids_invalid"}
+        registered_evidence = evidence_for_edge(sorted(evidence_ids))
+        if len(registered_evidence) != len(evidence_ids):
+            return {"status":"rejected_t2_03","reason":"preregistration_evidence_not_found"}
+        prediction = load_prediction_record(prediction_id)
+        if not isinstance(prediction, dict):
+            return {"status":"rejected_t2_03","reason":"prediction_not_found"}
+        if prediction.get("target_path") != target:
+            return {"status":"rejected_t2_03","reason":"prediction_target_mismatch"}
+        if prediction.get("candidate_hash") != candidate_intent_hash(hypothesis):
+            return {"status":"rejected_t2_03","reason":"prediction_intent_hash_mismatch"}
+        from aether.core.metrics import load_metric_registry
+        metric_ids = prediction.get("metric_ids")
+        correctness_ids = prediction.get("correctness_metric_ids")
+        if not isinstance(metric_ids, list) or not metric_ids:
+            return {"status":"rejected_t2_03","reason":"prediction_metrics_invalid"}
+        if not isinstance(correctness_ids, list):
+            return {"status":"rejected_t2_03","reason":"prediction_correctness_metrics_invalid"}
+        registry = load_metric_registry()
+        selected = [registry.get(metric_id) for metric_id in metric_ids]
+        correctness = [registry.get(metric_id) for metric_id in correctness_ids]
+        if any(item is None for item in selected):
+            return {"status":"rejected_t2_03","reason":"preregistered_metric_unavailable"}
+        if any(item is None or item.get("kind") != "correctness" for item in correctness):
+            return {"status":"rejected_t2_03","reason":"preregistered_correctness_metric_unavailable"}
+        if any(item.get("direction") != prediction.get("direction") for item in selected):
+            return {"status":"rejected_t2_03","reason":"preregistered_metric_direction_changed"}
+        ancestry = _verify_preregistration_base(prediction.get("commit_sha"), head, ROOT)
+        if ancestry.get("is_ancestor") is not True:
+            return {"status":"rejected_t2_03","reason":"preregistration_not_current_head_ancestor","ancestry":ancestry}
+    except Exception:
+        return {"status":"rejected_t2_03","reason":"preregistration_binding_invalid"}
+
     schema={"type":"OBJECT","properties":{"patch":{"type":"STRING"}},"required":["patch"]}
     prompt=(
         "Generate one minimal unified diff for exactly the target file. Do not include explanations or code fences. "
@@ -176,21 +406,26 @@ def run_evolution(hypothesis,critic_result):
     temp_root=None
     worktree=None
     worktree_added=False
-    head=""
     published_commit=""
     remote_checks=None
+    ledger_id=None
+    preview_tree_sha=""
+    preview_commit_sha=""
+    test_branch=None
+    test_publication=None
+    cycle_started=time.monotonic()
+    phase_timings={}
     try:
-        response=json.loads(generate(prompt,deep=True,response_schema=schema))
-        patch=str(response.get("patch",""))
-        paths=_patch_paths(patch)
+        phase_started=time.monotonic()
+        response=generate(prompt,deep=True,response_schema=schema)
+        phase_timings["candidate_generation_seconds"]=round(time.monotonic()-phase_started,3)
+        patch=extract_candidate_patch(response, target)
+        paths=_patch_paths(patch, target)
         decision=validate_changed_paths(paths,settings)
         if not decision["approved"] or paths!=[target]:
             raise RuntimeError("Generated patch paths rejected: "+str(decision))
         if len(paths)>int(security.get("max_changed_files",1)):
             raise RuntimeError("Generated patch exceeds max_changed_files")
-        patch=_normalize_unified_diff_headers(patch,target)
-        head=subprocess.run(["git","rev-parse","HEAD"],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
-
         temp_root=Path(tempfile.mkdtemp(prefix="aether-evolution-"))
         baseline_root=temp_root/"baseline"
         baseline_root.mkdir()
@@ -199,49 +434,147 @@ def run_evolution(hypothesis,critic_result):
                        capture_output=True,check=True,timeout=60)
         if (baseline_root/".git").exists():
             raise RuntimeError("Baseline snapshot unexpectedly contains Git metadata")
-        baseline_build=_run(["npm","run","build"],baseline_root)
-        baseline_tests=_run(["npm","test"],baseline_root)
-        baseline_py=_run(["python","-m","pytest","-q","tests/aether","tests/reverse"],baseline_root)
-        if not (baseline_build["ok"] and baseline_tests["ok"] and baseline_py["ok"]):
-            raise RuntimeError("Sandbox baseline validation failed; refusing candidate")
+        phase_started=time.monotonic()
+        baseline_validation=_validate_sandbox_tree(baseline_root)
+        phase_timings["baseline_validation_seconds"]=round(time.monotonic()-phase_started,3)
+        if not baseline_validation["ok"]:
+            failures = {
+                name: result for name, result in baseline_validation["steps"].items()
+                if not result.get("ok")
+            }
+            raise RuntimeError(
+                "Sandbox baseline validation failed; refusing candidate: "
+                + json.dumps(failures or baseline_validation, sort_keys=True)
+            )
 
         worktree=temp_root/"candidate"
-        patch_file=temp_root/"candidate.patch"
-        patch_file.write_text(patch,encoding="utf-8")
         add=subprocess.run(["git","worktree","add","--detach",str(worktree),head],cwd=ROOT,
                            capture_output=True,text=True,timeout=60,check=False)
         if add.returncode!=0: raise RuntimeError("Cannot create isolated worktree: "+add.stderr[-1000:])
         worktree_added=True
-        check=_run(["git","apply","--check",str(patch_file)],worktree)
-        if not check["ok"]: raise RuntimeError("Patch does not apply cleanly: "+check["stderr"])
-        apply=_run(["git","apply",str(patch_file)],worktree)
-        if not apply["ok"]: raise RuntimeError("Patch application failed: "+apply["stderr"])
+        _apply_candidate_patch(worktree, patch, target)
         changed=subprocess.run(["git","diff","--name-only"],cwd=worktree,capture_output=True,text=True,check=True).stdout.splitlines()
         if changed!=[target]: raise RuntimeError("Candidate changed unexpected paths: "+str(changed))
-        candidate_build=_run(["npm","run","build"],worktree)
-        candidate_tests=_run(["npm","test"],worktree)
-        candidate_py=_run(["python","-m","pytest","-q","tests/aether","tests/reverse"],worktree)
-        if not (candidate_build["ok"] and candidate_tests["ok"] and candidate_py["ok"]):
-            raise RuntimeError("Candidate validation failed; isolated worktree will be discarded")
-        baseline_seconds=baseline_build["seconds"]+baseline_tests["seconds"]+baseline_py["seconds"]
-        candidate_seconds=candidate_build["seconds"]+candidate_tests["seconds"]+candidate_py["seconds"]
+        phase_started=time.monotonic()
+        stage=subprocess.run(["git","add","--",*changed],cwd=worktree,capture_output=True,text=True,timeout=30,check=False)
+        if stage.returncode!=0: raise RuntimeError("Cannot stage isolated candidate for exact-SHA review: "+stage.stderr[-1000:])
+        tree_result=subprocess.run(["git","write-tree"],cwd=worktree,capture_output=True,text=True,timeout=30,check=False)
+        if tree_result.returncode!=0: raise RuntimeError("Cannot resolve isolated candidate tree: "+tree_result.stderr[-1000:])
+        preview_tree_sha=tree_result.stdout.strip()
+        commit_message="evo(reverse): "+hypothesis.intervention[:120]
+        preview=subprocess.run(
+            ["git","-c","user.name=github-actions[bot]",
+             "-c","user.email=41898282+github-actions[bot]@users.noreply.github.com",
+             "commit-tree",preview_tree_sha,"-p",head,"-m",commit_message],
+            cwd=worktree,capture_output=True,text=True,timeout=30,check=False,
+        )
+        if preview.returncode!=0: raise RuntimeError("Cannot create exact candidate preview SHA: "+preview.stderr[-1000:])
+        preview_commit_sha=preview.stdout.strip()
+        phase_timings["candidate_preparation_seconds"]=round(time.monotonic()-phase_started,3)
+        canonical_diff=subprocess.run(
+            ["git","diff","--binary",head,preview_commit_sha,"--",target],
+            cwd=worktree,capture_output=True,text=True,timeout=30,check=False,
+        )
+        if canonical_diff.returncode!=0:
+            raise RuntimeError("Cannot calculate exact candidate diff digest: "+canonical_diff.stderr[-800:])
+        diff_digest="sha256:"+hashlib.sha256(canonical_diff.stdout.encode("utf-8")).hexdigest()
+        ledger_id=_record_safety_ledger(
+            prediction_id, prediction["candidate_hash"], target, diff_digest,
+            {"prediction_id":prediction_id,"candidate_intent_hash":prediction["candidate_hash"],
+             "candidate_diff_digest":diff_digest,"candidate_base_sha":head,
+             "candidate_sha":preview_commit_sha,"candidate_tree_sha":preview_tree_sha},
+        )
+        from aether.core.trace_critic import evaluate_preregistered_candidate_gate
+        from aether.core.independent_critic import evaluate_independent_candidate_gate
+        phase_started=time.monotonic()
+        t2_gate=evaluate_preregistered_candidate_gate(
+            prediction_id,preview_commit_sha,evidence_ids,repo_root=worktree
+        )
+        phase_timings["t2_03_gate_seconds"]=round(time.monotonic()-phase_started,3)
+        if t2_gate.get("candidate_gate_passed") is not True:
+            raise RuntimeError("T2-03 candidate gate rejected: "+str(t2_gate.get("reason")))
+        phase_started=time.monotonic()
+        independent_gate=evaluate_independent_candidate_gate(
+            hypothesis,preview_commit_sha,prediction_id,evidence_ids,settings,diff_digest=diff_digest,repo_root=worktree
+        )
+        phase_timings["independent_critic_seconds"]=round(time.monotonic()-phase_started,3)
+        if independent_gate.get("validation_eligible") is not True:
+            raise RuntimeError("Independent Critic rejected candidate: "+str(independent_gate.get("reason")))
+        _update_safety_ledger(
+            ledger_id,"shadow_validated",
+            {"t2_03":t2_gate,"independent_critic":independent_gate,
+             "candidate_sha":preview_commit_sha,"candidate_tree_sha":preview_tree_sha},
+        )
+
+        phase_started=time.monotonic()
+        candidate_validation=_validate_sandbox_tree(worktree)
+        phase_timings["candidate_validation_seconds"]=round(time.monotonic()-phase_started,3)
+        if not candidate_validation["ok"]:
+            failures = {
+                name: result for name, result in candidate_validation["steps"].items()
+                if not result.get("ok")
+            }
+            raise RuntimeError(
+                "Candidate validation failed; isolated worktree will be discarded: "
+                + json.dumps(failures or candidate_validation, sort_keys=True)
+            )
+        baseline_seconds=baseline_validation["seconds"]
+        candidate_seconds=candidate_validation["seconds"]
         if candidate_seconds>max(30.0,baseline_seconds*2.0):
             raise RuntimeError("Candidate validation runtime regressed by more than 2x")
-        try:
-            commit_sha=commit_evolution(worktree,changed,"evo(reverse): "+hypothesis.intervention[:120],head,settings)
-        except EvolutionPublishedError as exc:
-            published_commit=exc.commit_sha
-            raise
+        if test_mode:
+            test_branch="aether-test-evolution/"+uuid.uuid4().hex
+            test_publication=publish_test_candidate(worktree,preview_commit_sha,head,test_branch)
+            commit_sha=preview_commit_sha
+        else:
+            try:
+                commit_sha=commit_evolution(
+                    worktree,changed,commit_message,head,settings,
+                    expected_tree_sha=preview_tree_sha,prepared_commit_sha=preview_commit_sha,
+                )
+            except EvolutionPublishedError as exc:
+                published_commit=exc.commit_sha
+                raise
         published_commit=commit_sha
-        remote_checks=dispatch_required_checks(commit_sha,settings)
+        _update_safety_ledger(
+            ledger_id,"test_candidate_published" if test_mode else "applied",
+            {"candidate_sha":commit_sha,"t2_03":"passed","independent_critic":"passed",
+             "test_branch":test_branch},pushed_sha=commit_sha,
+        )
+        remote_started=time.monotonic()
+        remote_checks=dispatch_required_checks(commit_sha,settings,ref=test_branch or "main")
+        phase_timings["remote_required_checks_seconds"]=round(time.monotonic()-remote_started,3)
+        phase_timings["full_verification_cycle_seconds"]=round(time.monotonic()-cycle_started,3)
+        phase_timings["full_verification_cycle_wall_minutes"]=round(phase_timings["full_verification_cycle_seconds"]/60,4)
         details={"commit":commit_sha,"target":target,"baseline_seconds":baseline_seconds,
-                 "candidate_seconds":candidate_seconds,"gates":"sandbox baseline/candidate build/npm/pytest passed",
-                 "remote_checks":remote_checks}
+                 "candidate_seconds":candidate_seconds,"gates":"T2-03 + independent Critic + sandbox baseline/candidate build/npm/pytest",
+                 "safety_ledger_id":ledger_id,"t2_03_gate":t2_gate,
+                 "independent_critic":independent_gate,"verification_cycle":phase_timings,
+                 "remote_checks":remote_checks,"test_evolution":test_mode,
+                 "test_branch":test_branch,"test_publication":test_publication,
+                 "global_evolution_enabled":bool(security.get("evolution_enabled",False))}
+        if test_mode:
+            cleanup=delete_test_candidate_branch(worktree,test_branch)
+            details["test_branch_cleanup"]=cleanup
+            if remote_checks.get("ok") is True and cleanup.get("verified") is True:
+                _update_safety_ledger(ledger_id,"test_validated",details,pushed_sha=commit_sha,close=True)
+                _log(target,hypothesis.model_dump(),"test_validated",details)
+                return {"status":"test_validated","commit":commit_sha,"details":details}
+            rollback=remote_checks.get("rollback",{})
+            if cleanup.get("verified") is True and (rollback.get("verified") is True or remote_checks.get("ok") is False):
+                _update_safety_ledger(ledger_id,"test_rolled_back",details,pushed_sha=commit_sha,close=True)
+                _log(target,hypothesis.model_dump(),"test_rolled_back",details)
+                return {"status":"test_rolled_back","commit":commit_sha,"details":details}
+            _update_safety_ledger(ledger_id,"test_candidate_unverified",details,pushed_sha=commit_sha,close=True)
+            _log(target,hypothesis.model_dump(),"test_candidate_unverified",details)
+            return {"status":"test_candidate_unverified","commit":commit_sha,"details":details}
         if remote_checks.get("ok") is True:
+            _update_safety_ledger(ledger_id,"applied",details,pushed_sha=commit_sha,close=True)
             _log(target,hypothesis.model_dump(),"applied_verified",details)
             return {"status":"applied_verified","commit":commit_sha,"details":details}
         rollback=remote_checks.get("rollback",{})
         if rollback.get("verified") is True:
+            _update_safety_ledger(ledger_id,"rolled_back",details,pushed_sha=commit_sha,close=True)
             details["rollback_commit"]=rollback.get("rollback_commit")
             _log(target,hypothesis.model_dump(),"rolled_back",details)
             reflect("Evolution candidate failed remote validation and remote rollback was verified: "+commit_sha,
@@ -252,6 +585,24 @@ def run_evolution(hypothesis,critic_result):
                 "applied_unverified")
         return {"status":"applied_unverified","commit":commit_sha,"details":details}
     except Exception as exc:
+        if published_commit and test_mode:
+            if remote_checks is None:
+                try:
+                    remote_checks=dispatch_required_checks(published_commit,settings,ref=test_branch or "main")
+                except Exception as remote_exc:
+                    remote_checks={"ok":False,"reason":"Test-lane remote checks raised: "+str(remote_exc)[:1000]}
+            cleanup=delete_test_candidate_branch(worktree,test_branch) if worktree is not None and test_branch else {"verified":True,"reason":"candidate_ref_not_created"}
+            details={"reason":str(exc)[:1500],"commit":published_commit,"remote_checks":remote_checks,
+                     "test_branch":test_branch,"test_branch_cleanup":cleanup,
+                     "global_evolution_enabled":False,
+                     "publication_state":"isolated test ref only; main was not modified"}
+            if cleanup.get("verified") is True:
+                _update_safety_ledger(ledger_id,"test_rolled_back",details,pushed_sha=published_commit,close=True)
+                _log(target,hypothesis.model_dump(),"test_rolled_back",details)
+                return {"status":"test_rolled_back","commit":published_commit,"details":details}
+            _update_safety_ledger(ledger_id,"test_candidate_unverified",details,pushed_sha=published_commit,close=True)
+            _log(target,hypothesis.model_dump(),"test_candidate_unverified",details)
+            return {"status":"test_candidate_unverified","commit":published_commit,"details":details}
         if published_commit:
             if remote_checks is None:
                 try:
@@ -263,14 +614,17 @@ def run_evolution(hypothesis,critic_result):
             rollback=remote_checks.get("rollback",{})
             try:
                 if rollback.get("verified") is True:
+                    _update_safety_ledger(ledger_id,"rolled_back",details,pushed_sha=published_commit,close=True)
                     details["rollback_commit"]=rollback.get("rollback_commit")
                     _log(target,hypothesis.model_dump(),"rolled_back",details)
                     reflect("Evolution candidate remote rollback verified: "+published_commit,"rolled_back")
                     return {"status":"rolled_back","commit":published_commit,"details":details}
                 if remote_checks.get("ok") is True:
+                    _update_safety_ledger(ledger_id,"applied",details,pushed_sha=published_commit,close=True)
                     _log(target,hypothesis.model_dump(),"applied_unlogged",details)
                     return {"status":"applied_unlogged","commit":published_commit,"details":details}
                 details["publication_state"]="published or ambiguous; remote rollback was not verified"
+                _update_safety_ledger(ledger_id,"applied",details,pushed_sha=published_commit,close=True)
                 _log(target,hypothesis.model_dump(),"applied_unverified",details)
                 reflect("Evolution commit may be published but remote validation/rollback is unverified: "+published_commit,
                         "applied_unverified")
@@ -280,12 +634,18 @@ def run_evolution(hypothesis,critic_result):
                 return {"status":"applied_unlogged","commit":published_commit,"details":details}
         details={"reason":str(exc)[:1500],"rollback":"isolated worktree discarded; main was not modified"}
         try:
+            _update_safety_ledger(ledger_id,"rejected",details,close=True)
+        except Exception:
+            pass
+        try:
             _log(target,hypothesis.model_dump(),"rolled_back",details)
             reflect("Evolution candidate rolled back: "+str(exc)[:500],"rolled_back")
         except Exception:
             pass
         return {"status":"rolled_back","details":details}
     finally:
+        if test_mode and test_branch and worktree is not None:
+            delete_test_candidate_branch(worktree,test_branch)
         if worktree_added and worktree is not None:
             if head: rollback_evolution(worktree,head)
             subprocess.run(["git","worktree","remove","--force",str(worktree)],cwd=ROOT,

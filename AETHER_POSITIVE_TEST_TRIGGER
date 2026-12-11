@@ -1,8 +1,0 @@
-Private AETHER test harness trigger: run one real Gemini-generated candidate through the Docker sandbox, local gates, and exact-SHA remote checks.
-Retry after cleaning Python bytecode from the candidate worktree.
-Retry with current Gemini 3.8 Flash and transient 503 backoff.
-Retry with exact single-file diff headers and header diagnostics.
-Retry after parser support for standard unified diff headers.
-Retry after normalization to git-apply a/b headers.
-Retry with per-command sandbox diagnostics.
-Retry after sandbox TMPDIR is moved to the executable workspace mount.

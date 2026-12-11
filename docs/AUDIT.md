@@ -1,3 +1,495 @@
+## Audit 97 — 2026-12-10 — M–P reference-trial golden acceptance gap
+
+**Version:** 3.1.71. **Inspection base SHA:** `c24f145b0cb7b64c548b383e0c40184b35c5e1c3`.
+
+- The manual Nightly Full Verification workflow ran the Windows and Linux reference-trial test plus Android L0 trials, but did not assert a unified golden result for all four M–P platform families; classic Mac had no corresponding manual golden-result gate.
+- Added `tests/legacy-platform-reference-golden.test.ts` and a machine-readable golden fixture covering the Windows, Linux, classic Mac and Android reference-trial IDs/statuses. The manual Nightly Full Verification job now executes this suite.
+- Added explicit negative tests for modern `tasks/get`, `subscriptions/listen` and `completion/complete` dispatch. Unsupported methods fail closed with method-not-found; no unsupported capability is advertised.
+- The reference fixtures are crafted, local and L0. They do not establish behavior on licensed OS images, hardware, emulators or operator platforms, nor cross-family behavioral equivalence.
+- The official MCP 2026-07-28 specification was re-checked. The product continues to claim only its bounded stateless stdio subset; Streamable HTTP, MRTR, Tasks, subscriptions, pagination, completions and extension negotiation remain explicit limitations.
+
+**Verification:** initial 3.1.69 run Aether CI `48648352551` and Capabilities `48648352225` exposed a missing compiled-test fixture path and canonical-format drift; both were fixed in 3.1.70. Final exact-SHA `4bca52e97a05d77f264f03e799538fc1a38abb7d`: Aether CI `48649505477` PASS (233 Node tests, golden suite test 142, 473 preflight tests); Capabilities `48649505501` PASS (Linux / Node 22); Structure `48649505561` PASS; Supply chain `48649505563` PASS; controlled test evolution `48649505542` PASS with no trial consumed. The manual Nightly Full Verification workflow is workflow_dispatch-only and has not been run.
+
+**Status:** verified in 3.1.71; maintainer acceptance of the bounded MCP limitation and real platform-oracle evidence remain open in Package 6.
+
+---
+
+## Audit 96 — 2026-12-10 — MCP 2026-07-28 stateless stdio compatibility
+
+**Version:** 3.1.59. **Inspection base SHA:** `8d10b22ad69f3d376ac5eb62b8e29449a7a446dd`.
+
+- The MCP 2026-07-28 revision removes the initialize handshake and protocol sessions, carries protocol version/capabilities in per-request `_meta`, adds optional `server/discover`, and adds response identity and cache hints. The existing stdio server supported only the 2025-11-25 handshake era.
+- 3.1.59 adds the bounded stateless core over stdio, including `server/discover`, modern request metadata, legacy coexistence, response server identity and conservative private/no-cache hints on cacheable operations.
+- This is not full 2026 conformance. Streamable HTTP, MRTR, Tasks, subscriptions, pagination, completions and extension negotiation remain unsupported and are explicitly documented as such. No HTTP or platform support is inferred.
+
+**Verification:** exact-SHA Actions pending.
+
+**Status:** closed in 3.1.68 for the bounded stateless stdio slice; full-protocol and manual golden-trial residuals remain open in Package 6.
+
+---
+
+## Audit 95 — 2026-12-10 — Package 4 bounded compatibility and input-safety review
+
+**Version:** 3.1.58. **Inspection base SHA:** `5843b02d903f40a9b77d05d3dcafe8dad71b84f7`.
+
+- MCP resource reads previously returned persisted target-derived text without the common untrusted marker; prompt target facts used textual delimiters. Package 4 now wraps resource data and prompt facts as JSON data and bounds strings, keys, depth, collection width and total response size.
+- O/P/Q parser property coverage was uneven. Added deterministic fast-check coverage for Info.plist, Android binary parsers, newer-generation inventory and compatibility metadata; capped Info.plist extraction, newer-generation header/name processing and Linux package metadata file reads.
+- Newer-generation inventory previously accepted no authorization and emitted no source digest. It now requires the shared authorization gate and carries the exact source SHA. Capture/replay now binds the scenario and record digests; replay rejects scenario drift, digest mismatch and missing authorization. Unified compatibility reports reject claims without evidence and out-of-range confidence.
+- Added a machine-readable provider/platform/hardening inventory that distinguishes built-in, available, unavailable, unprobed and extension-point providers; current, unverified and unsupported hosts; static indicators, presence-only checks and not-implemented hardening gaps.
+- Compatibility records now validate source, license metadata, calendar retrieval dates, scope, confidence, 365-day staleness and contradiction references. The bundled corpus remains small; no external data or legal approval is asserted.
+- No new platform support, external provider, corpus, runtime oracle or legal claim is introduced. All changes remain local and READ_ONLY by default.
+
+**Verification:** exact-SHA CI and the owner-triggered Capabilities `os: all` matrix are pending.
+
+**Status:** pending verification in 3.1.58; do not close Package 4 until required final-SHA checks pass.
+
+---
+
+## Audit 94 — 2026-12-10 — Package 1/2 carryover integrity and exact-SHA status reconciliation
+
+**Version:** 3.1.56. **Inspection SHA:** `fd22fbf92b000346162dc8a19a39b32bac6d2d9c`.
+
+- The owner directed that Package 1/2 work not completed in this session be transferred into Package 3. The authoritative transfer inventory is recorded in `NEXT.md` as P3-C1…P3-C16, preserving the original P1/T0/T1/T2/GROUND identifiers and evidence requirements.
+- Exact-SHA push workflows on the inspection SHA passed: Aether CI `48594961915`, Capabilities `48594961902`, Structure `48594962115`, Supply chain `48594961966`. These results are not owner-triggered Aether Sleep `workflow_dispatch` or full Capabilities `os: all` matrix acceptance.
+- Controlled evolution remains exhausted at 21/21; the final five attempts generated patch content but none produced an applicable candidate. No new attempt is authorized by this audit.
+- This audit closes the **documentation/status reconciliation only**. It does not close Packages 1 or 2 and does not claim missing signed GROUND/TRACE evidence as passed.
+
+**Security disposition:** `evolution_enabled=false`; G5 remains shadow; candidate publication to `main` and autonomy promotion remain disabled.
+
+**Status:** closed in 3.1.56, documentation/status reconciliation; technical evidence carryovers remain open in Package 3.
+
+---
+
+## Audit 93 — 2026-12-10 — Owner Console private-chat routing and webhook boundary
+
+**Version:** 3.1.29. **Inspection SHA:** `cdf4a1de4a687918b86d8751312ce7f86738e380`.
+
+- The Worker placed the static asset and `/config.js` routes after the owner-session guard. Anonymous requests to the Worker origin therefore received 401 instead of the PWA/configuration; the frontend saw an empty `AETHER_API_URL` and silently selected the public GitHub Issues fallback.
+- The frontend fallback could publish owner messages in the public repository. Removed Issue discovery, Issue links and clipboard-to-Issue sending. A missing API now fails closed and disables sending.
+- Moved public static assets and runtime configuration ahead of the session gate while retaining owner authentication for `/api/*`.
+- Hardened the workflow callback: missing webhook secrets fail closed, comparisons are constant-time, payload size is bounded, duplicate replies are idempotent, and cookie mutations require an explicit same-origin Origin header. A follow-up review found that requiring Origin on read-only GET requests can reject normal browser fetches; GET now permits a missing Origin while rejecting a foreign one, and POST still requires an explicit matching Origin.
+- The Cloudflare Worker deployment now runs on relevant `main` pushes and fails before deployment if any required Cloudflare/GitHub App/encryption/webhook secret is absent. The PWA service-worker cache was bumped.
+- Cloudflare Worker deployment and smoke run `48506711446` passed on code SHA `695cd922007f2db3fda44f9d9e54c54282f06b5f`: unauthenticated root and `/config.js` served successfully; `/api/messages` denied access with `401 authentication_required`. Pages redirect deployment `48505858379` also passed. Remaining verification: exact-final-SHA CI, owner OAuth login, private message/reply round trip and proof that no Issue comment is created. Do not claim the live Worker is fixed until deployment and the end-to-end check succeed.
+
+**Security disposition:** public Issues are not an acceptable chat transport. Private chat stays in encrypted KV and encrypted dispatch payloads; G5/evolution authority is unchanged.
+
+---
+
+## Audit 92 — 2026-12-10 — Package 1 G4 rerun, iteration trust and documentation integrity
+
+**Version:** 3.1.28. **Inspection SHA:** `8c9e38e81bb2f649039cf00f8d817cfcefbef112`.
+
+- The latest accelerated G3/G4 run `48490179256` on SHA `585d24ae2a1a122ae373b102f65c2dd23bbbc093` passed G3 7/7 with zero invariant violations, but G4 failed: M-04, M-05 and M-06 were noisy and the same-code no-change gate failed. Earlier run `48489069225` passed G4 controls; the later failure is retained and thresholds are not relaxed.
+- Aether Sleep `48490837769` completed on SHA `585d24ae2a1a122ae373b102f65c2dd23bbbc093`, including two same-SHA reproducibility windows and G5 finalization. This does not close the nine G7 scenarios, eight G5 scenarios or seven G3 scenarios.
+- The previous `docs/EXECUTION_STATE.md` still named the obsolete `iteration-readiness-migration` branch and base SHA `293de2df503349c1208175796e6cb76ae4bf9513`; it has been replaced with a checkpoint tied to current `main`.
+- Found a trust-boundary defect in `evaluate_iteration_manifest`: it trusted caller-supplied `integrity.verified`, `signature_ref` and Critic metadata without cryptographically verifying the signature. Added Ed25519 signing/verification against the pinned `AETHER_ITERATION_TRUSTED_PUBLIC_KEY`, signature binding over scenario/run/SHA/evidence/Critic fields, duplicate scenario/evidence rejection, and positive/negative tests. Missing keys fail closed.
+- Added a G7 corrupt-database regression proving the telemetry snapshot reports partial/unavailable state and does not mutate the corrupted database.
+- Corrected stale SECURITY and GROUND D-01 claims: Reverse already has Ed25519/Merkle library APIs, but the CLI export/verify and external trust-anchor/key lifecycle remain open.
+- Required owner configuration for signed iteration evidence: Actions secret `AETHER_ITERATION_SIGNING_PRIVATE_KEY` and matching Actions variable `AETHER_ITERATION_TRUSTED_PUBLIC_KEY`. No private key is committed or exposed in logs.
+
+**Package 1 remains in progress:** exact-SHA CI for 3.1.28 is pending; G4 long-term baselines and registered iterations remain; G3 7, G5 8 and G7 9 scenario iterations remain; G6 installed-PWA owner acceptance is PASS; automated coverage/trust scenarios remain open; full Capabilities `os: all` and Aether Sleep dispatch must be rerun on the final SHA. Evolution remains disabled and G5 shadow.
+
+---
+
+## Audit 91 — 2026-12-10 — Package 1 exact-SHA verification and G5 telemetry routing fix
+
+**Accepted code SHA:** `53d00bc2390b3817f4ae461289bbc090ce0c7f8d`.
+
+- Aether CI `48489069242`: success; 373 Python tests passed; repository preflight and readiness dashboard browser-contract harness passed.
+- Capabilities `48489069177`: success; full Linux/macOS/Windows × Node 22/24 matrix `48489263340`: success.
+- Structure `48489069220`, Supply chain `48489069144`, Aether measurement `48489069305`: success.
+- Accelerated G3/G4 `48489069225`: success. G3 7/7 independent processes passed with zero invariant violations. G4 calibrated all eight metrics, same-code no-change gate passed, seeded M-03 positive control detected regression. G4 is `PROVISIONALLY_ACCEPTED`; full acceptance still requires registered iteration evidence and long-term baselines. No noise threshold was relaxed.
+- Exact-SHA Aether Sleep workflow_dispatch `48489687358`: success. Both G5 finalizers passed with exactly one telemetry report bound to the workflow run and matching `GITHUB_SHA`. The root cause was the missing G5/G6/G7 iteration outcomes in `TELEMETRY_OUTCOMES`; those outcomes are now persisted in `telemetry_reports`.
+- Push Sleep `48489069178` was cancelled by concurrency; it is not counted as acceptance evidence.
+- No autonomy promotion: `evolution_enabled=false`, G5 shadow and candidate-execution authorization remain unchanged.
+
+**Package 1 remains in progress:** G3 signed scenario evidence, G4 long-term baselines, G5 8 scenario iterations, G6 automated coverage/trust scenarios (owner acceptance is PASS), G7 9 scenario iterations and remaining P0/P1 recovery/acceptance tasks are not complete. The accelerated checks do not waive those requirements.
+
+---
+
+## Audit 90 — 2026-12-10 — Four-package delivery contract and Package 1 verification hardening
+
+**Version:** 3.1.27.
+
+- Established root `NEXT.md` as the authoritative append-only four-package queue. Updated `AGENTS.md`, README, ROADMAP, PRODUCT_AND_ITERATION_PLAN, ITERATION_READINESS, CAPABILITIES and GROUND/TRACE roadmaps to require package-based parallel implementation, maximum feasible independent verification iterations, direct-to-main delivery, and green exact-SHA CI before package closure.
+- Added structure and Python regression checks for exactly four packages, mandatory assistant rules, package-document parity, public readiness UI privacy/accessibility, and launch-readiness counts/diagnostic-only authority.
+- Added G5 finalizer hardening: exactly one iteration report must match the current workflow run ID, and the report's `repo_sha` must equal `GITHUB_SHA`. The producer stamps that SHA. The exact dispatch exposed that G5/G6/G7 iteration outcomes were routed to `reflections` rather than `telemetry_reports`; added those outcomes to the telemetry allowlist and regression tests. Missing, duplicate or mismatched reports fail closed.
+- Added G7 read-only snapshot non-mutation, abrupt-process-exit WAL recovery and SQLite backup/restore integrity regressions.
+- Added a deterministic G6 readiness-dashboard browser-contract harness, wired into preflight and Aether CI, covering mocked public GitHub data, hostile text rendering, refresh and private-state isolation.
+- Preserved `evolution_enabled=false`, G5 shadow mode, protected paths, Critic thresholds, rollback policy and owner authorization requirements.
+
+**Baseline measurement evidence:** accelerated run 48483579856 passed G3 7/7 with zero invariant violations. G4 remained not passed: M-04 CV 0.167779 and M-06 CV 0.137678 at 21 samples each, above the unchanged 0.10 maximum; same-code control was not accepted. The seeded M-03 positive control correctly detected the injected regression. No threshold was relaxed.
+
+**Verification status:** Structure run 48486254059 passed on pre-final SHA `aa6359a602171cce0862310fddf4cfdd849a755b`; Supply chain 48486254134 and Aether measurement 48486254142 passed on that same pre-final SHA. Aether CI 48486254056 and accelerated G3/G4 48486254095 were still running at the time of this audit. These results do not close the final SHA `c89e309dbadb48b74ccededfe7c2a6221f43c91a`; exact-SHA checks must be observed after the final package commit.
+
+**G5 exact-dispatch finding:** workflow dispatch `48488674839` on SHA `cf01750cc5c7277be6e169ea0ddcddb85ea1b583` correctly failed closed because no G5 report was visible in `telemetry_reports`; root cause was the missing telemetry outcome allowlist entry. Fix and regression tests are committed after this audit entry; exact-SHA dispatch must be rerun.
+
+**External acceptance remains open:** T0-07 controlled candidate-cycle trial requires separate owner action; G6 installed-PWA owner acceptance was explicitly confirmed PASS. No such acceptance or authorization is inferred.
+
+---
+
+## Audit 89 — 2026-12-09 — Patch Q Environment Registry and unified L0–L3 preservation foundation
+
+**Version:** 3.1.23.
+
+- Added a read-only registry snapshot for installed execution adapters across Windows, Linux, Mac and Android families. Binary paths and operator image references are SHA-256 digested; raw paths are not returned. Collection never executes target programs.
+- Added a cross-family preservation aggregator that evaluates the four supported families and reports the weakest L0–L3 level. Missing family evidence or an unavailable oracle caps the unified level at L0.
+- Added `environment-registry` and `unified-preservation --input FILE` CLI commands, public exports and tests for privacy, determinism, no-execution behavior, missing-family caps and weakest-family aggregation.
+
+**Exact-SHA verification:** PR head `2ea6598cbfce8d934ad1345a69ff807514831b69` passed Aether CI `48393743317`, Capabilities Linux/Node 22 `48393743309`, Structure `48393743279` and Supply chain `48393743263`. The 205-test suite, TypeScript formatting/size/lint/duplication gates, CLI/MCP capability exercise, Python/YAML validation, credential-free Docker build, benchmark sandbox, isolated candidate sandbox, repository preflight, T0-05 seeded-history measurement and state-integrity check all passed. The package OS matrix, exact-SHA remote dispatch, rollback acceptance and scheduled sleep acceptance were skipped on the PR event and remain separate launch tasks. Squash-merge SHA `0f288261a5630e8958896f2db8f369d8413fcb50` has the identical Git tree. `evolution_enabled=false` remains unchanged.
+
+Patch Q remains partial: persistent environment lifecycle, image-content provenance, broad KB coverage, real family-specific oracle trials, live-agent evaluation and signature export remain open.
+
+---
+
+## Audit 88 — 2026-12-09 — Preparatory TRACE T4 Git-history `/why` adapter
+
+**Version:** 3.1.22.
+
+- Added a bounded, read-only Git-history inventory for one repository-relative target (maximum 64 commits), returned in chronological order.
+- Connected `/why <path>` in owner chat and `--mode retrodict --target <path>` in the Aether CLI to the Bayesian bisect evaluator.
+- Change-size weights and probe costs are explicitly labelled proxies. With zero registered good/bad benchmark observations, the report remains `undetermined`; no attribution, benchmark execution, worktree mutation or evolution authority is claimed.
+- Added temporary-repository tests for chronology, path traversal, limits and owner-command routing.
+
+**Exact-SHA verification:** PR head `5a595371526c57e2f486a0ee9abaf86d01088059` passed Aether CI `48390944500`, Capabilities Linux/Node 22 `48390945241`, Structure `48390944528` and Supply chain `48390944526`. The capability matrix was skipped on the PR event (manual full matrix remains separate). The squash-merge commit `fe53cd062808d4fc32257cea2463f07f8c48dbf7` has the identical Git tree. On the merge SHA, Structure `48391353555` and Aether sleep `48391353437` succeeded; push-triggered scheduled-only G3/G5/G7 acceptance steps were skipped and do not count as scenario-iteration evidence. `evolution_enabled=false` remains unchanged.
+
+---
+
+## Audit 87 — 2026-12-09 — Package 1 stabilization and integration review
+
+**Reviewed main HEAD:** `b5c0993d1ae29b74eefb6931453047a1b2ac756a`.
+
+### Exact-SHA verification
+
+- The code-verification SHA `092e37706768454603fedd1609ba0d404baabcc4` is 10 commits behind this HEAD. The intervening diff contains only documentation/changelog and persisted Aether memory/state snapshots; no source, test, configuration or workflow files changed.
+- On that code SHA: Aether CI 48375770642, Capabilities 48375770422, Structure 48375770487 and Supply chain 48375770559 passed. Remote-dispatch acceptance 48376122475 passed; the full Linux/Windows/macOS × Node 22/24 matrix 48376603230 passed.
+- On current HEAD, push workflows Capabilities 48379185461, Structure 48379185340 and Supply chain 48379185375 completed successfully. The Capabilities matrix was skipped on this docs/state-only push; the full matrix evidence above remains the latest full-matrix run for unchanged code.
+
+### PR disposition: #47–#53
+
+| PR | GitHub disposition | Main-branch disposition |
+|---|---|---|
+| #47 | Closed, not merged | Superseded by the consolidated GROUND schema-v7 migration in `aether/storage/db.py`; safety-ledger tables, immutable predictions and L0 default are present and covered by schema tests. |
+| #48 | Closed, not merged | Superseded by `aether/core/trace_preregistration.py` and the T2-03 Critic gate; chain verification, preregistration lookup and Git-ancestor checks are present with regression tests. |
+| #49 | Closed, not merged | Superseded by session-scoped pytest isolation in `tests/aether/conftest.py` and tracked-state integrity checks. |
+| #50 | Closed, not merged | Superseded by structural indexer v3, which maps compiled tests and actual MCP/CLI registrations and has contract tests. |
+| #51 | Merged | Push-triggered sleep writes are disabled and telemetry is separated/compacted. |
+| #52 | Closed, not merged | Superseded by the main documentation/digest privacy remediation; private `reverse-evolution-test` repository access is intentionally excluded from the digest. |
+| #53 | Closed, not merged | Cycle readiness is present in `evaluate_trace_cycle_gate` with duplicate/conflict, provenance, nominal-drift and malformed-input tests; it remains shadow-only. |
+
+Closed-but-unmerged PRs are not counted as merged. Their applicable replacement behavior was checked on main; no stale PR branch was merged.
+
+### Storage and knowledge graph review
+
+- SQLite schema version 11 applies idempotent migrations and preserves legacy rows. Tests cover v4/v5/v6/v8/v10 upgrade paths, evidence-origin and parent immutability, schema-v7 safety ledgers, prediction immutability, foreign keys and L0 initialization.
+- Measurement retention aggregates observations older than 90 days, preserves evidence-linked observations and their metric samples, removes only unlinked compacted rows, and reports the 8 MiB database-size limit. Repeated compaction is tested for idempotency.
+- Telemetry is stored separately from durable reflections; old telemetry is summarized by day/outcome while retaining the newest bounded reports per outcome. Tests cover migration, deduplication and retention.
+- The current knowledge graph validates against the schema-v2 node/edge field constraints: 240 nodes and 788 hyperedges, no invalid nodes/edges, no duplicate node or edge IDs, and no unresolved edge endpoints. The JSON payload is about 393 kB, below the 2 MiB graph limit. Loading is bounded; saving validates, writes atomically and fails closed on malformed/unsupported graphs.
+
+### Remaining blocker — T0-07
+
+The 280-second / 4.67-runner-minute figure remains a preliminary Linux remote-gate lower bound, not the complete candidate-verification cycle. An isolated candidate-application pipeline exists in `aether/core/evolution.py` behind `evolution_enabled=false`; it performs detached-worktree baseline/candidate build and test runs in the networkless sandbox and dispatches exact-SHA remote checks. It has not been exercised with `evolution_enabled=true` or a real model-generated candidate. The T2-03 preregistered Critic gate is not yet wired into that application path, and registered production-metric evaluation plus the full candidate-to-remote-rollback sequence have not been demonstrated and timed as one cycle. Therefore the complete cycle cost cannot yet be measured truthfully. T0-07 remains open, and the conservative cap of 2 candidate-verification runs/week remains unchanged.
+
+**Safety:** `evolution_enabled=false`; no autonomy level, allowlist, protected path, Critic threshold or execution authority was changed. No candidate was applied.
+
+---
+
+## Audit 86 — 2026-12-09 — Full exact-SHA matrix, rollback guard and sleep acceptance
+
+**Code SHA:** `092e37706768454603fedd1609ba0d404baabcc4`.
+
+- Aether CI 48375770642, Capabilities 48375770422, Structure 48375770487 and Supply chain 48375770559 passed.
+- Exact-SHA remote dispatch acceptance 48376122475 passed; the full Linux/Windows/macOS Node 22/24 matrix 48376603230 passed.
+- Safe rollback guard acceptance 48378044058 passed. Its negative child workflow 48378073766 exited by refusing to roll back the supplied non-evolution commit; this was the expected fail-closed result and no rollback was applied.
+- Exact-SHA sleep acceptance 48378128170 passed. It published G3 shadow graph/invariant summary, finalized G5 read-only per-iteration evidence, and captured two G7 same-SHA reproducibility windows across five read-only profiles.
+- The sleep workflow persisted only Aether state/memory commits `e13f410f229f80415fc4f09251b674faf23e7d3a` and `b6041635ce1f5c7a35475bf727ff336320304a6f`.
+- G5 activation remained skipped: `owner_authorization_ref=null`; eight G5 scenario iterations including runtime-safety evidence are not met. G3 manual sleep telemetry does not substitute for the seven registered graph-verification scenarios; G7's G7 retention and recovery scenario iterations remain open. `mode=shadow` and `evolution_enabled=false` remain unchanged.
+
+---
+
+## Audit 85 — 2026-12-09 — Structured compatibility contradiction analysis
+
+- Added `analyzeKnowledgeContradictions` for explicit exclusive claims sharing normalized `claimKey` and `scopeKey` but asserting different `claimValue`s.
+- Reports conflicting values, fact IDs and families in deterministic order as advisory findings only; no winner selection, confidence changes or natural-language inference.
+- Added regression tests for conflicting values, same-value duplicates, scope isolation, unstructured facts, duplicate IDs and invalid confidence.
+- Corrected a stale CAPABILITIES statement that said patches A–Q were all closed; the authoritative state is A–P complete and Q partial.
+
+This is a foundation only: four initial in-tree facts now carry explicit claim/scope/value keys and produce no current conflicts; the corpus remains a small bounded summary set, so complete multi-family KB consistency, env registry, L0–L3 report and stability policy remain open. Exact-SHA Aether CI 48375770642, Capabilities 48375770422, Structure 48375770487 and Supply chain 48375770559 passed on code SHA `092e37706768454603fedd1609ba0d404baabcc4`. `evolution_enabled=false`.
+
+---
+
+## Audit 84 — 2026-12-09 — Preparatory TRACE T4-03 Bayesian bisect evaluator
+
+**Scope:** Read-only, shadow-only probability evaluator. It does not run measurements, execute Git, build candidates or authorize evolution.
+
+- Added culprit-commit hypotheses plus `h0` (no regression), with uniform, change-size and graph-depth prior families.
+- Added Bayesian updates from good/bad measurements, total-variation PSI across prior families, and non-monotonic outcome detection that conservatively increases `h0` weight and flags interaction/noise.
+- Added EIG/cost ranking for a next unmeasured probe, with bounded inputs, positive costs, deterministic tie-breaking and explicit measurement budget.
+- Added tests for attribution, `h0` noise boost, PSI, EIG/cost selection, budget exhaustion and malformed inputs.
+
+This is an evaluator foundation only. It is not integrated into `/why`, the production retrodiction ledger or any candidate-application path; T4 remains not started until its phase gates are met. `evolution_enabled=false`.
+
+**Exact-SHA verification:** Aether CI 48373259249 passed on `aa16df2f006c4f745a5d0359aee94ed988e53f08`, including repository preflight, full Ruff `F`/Pyflakes checks, Python tests and Docker sandbox checks. T4 remains a preparatory workstream; no phase activation is claimed.
+
+---
+
+## Audit 83 — 2026-12-09 — TRACE T0-07 preliminary remote-gate cost measurement
+
+On exact SHA `2e8a576e593ebb83ae3935eaf9c7b52e0965ac15`, summed raw GitHub job durations for Aether CI, Capabilities (including artifact job), Structure (including artifact job), Supply chain (including artifact job) and the workflow-dispatch probe. Total: 280 runner-seconds / 4.67 runner-minutes. Run IDs: 48371910949, 48371911163, 48371911051, 48371910987 and 48372303434.
+
+This is a lower-bound Linux remote-gate baseline, not billed Actions minutes and not the complete candidate verification cycle. It excludes the OS/Node matrix, candidate generation, isolated baseline/candidate comparison, production metrics and rollback drill. T0-07 remains open; the conservative 2 candidate-verification runs/week cap is unchanged.
+
+---
+
+## Audit 82 — 2026-12-09 — Preparatory TRACE T4-01 toy-world engine
+
+**Scope:** Isolated SIMULATED research fixture only; TRACE T4 phase remains not started.
+
+- Added deterministic toy-history generation for 1–12 binary-effect commits with a signed 64-bit seed and explicit `SIMULATED` provenance.
+- Added exact enumeration of all `2^n` candidate histories, stable log-likelihood normalization, posterior entropy, MAP reconstruction error and the true-state posterior.
+- Exposed normalized entropy reduction as a clearly labelled, uncalibrated DI proxy; no claim of T-K2/T-K3 calibration is made.
+- Added tests for deterministic seeds, 4,096-state bounds, normalization, malformed schema/provenance and invalid input rejection.
+
+The helper does not read/write production evidence, memory, SQLite or repository state. T4-02 seeded Git-history benchmarks, T4-03 Bayesian bisect, `/why`, calibration and all launch gates remain open. `evolution_enabled=false`.
+
+**Exact-SHA verification:** SHA `2e8a576e593ebb83ae3935eaf9c7b52e0965ac15`; Aether CI 48371910949, Capabilities 48371911163, Structure 48371911051 and Supply chain 48371910987 all passed. The Aether workflow-dispatch probe 48372303434 also passed. The push-triggered Aether sleep workflow succeeded with scheduled-only consolidation/measurement steps skipped; it does not count as a accepted scenario iteration. `evolution_enabled=false`.
+
+---
+
+## Audit 81 — 2026-12-09 — Preflight Pyflakes coverage and CI trigger parity
+
+- Expanded preflight Ruff from the two selected rules F401/F841 to the full `F` rule family (Pyflakes-equivalent checks) across Aether and its Python tests.
+- Added the preflight script and Reverse evidence-engine/signature source and regression test paths to Aether CI push/PR filters, so the full Python + Node operational workflow runs for these changes.
+- Ruff remains pinned in `aether/requirements-dev.txt`; no new dependency was added.
+
+---
+
+## Audit 80 — 2026-12-09 — Evidence signature terminal binding
+
+**Scope:** Reverse evidence-integrity hardening; HMAC remains optional and public-key export is still a separate R-14 residual.
+
+- Verification now recomputes the actual session-chain terminal hash and requires any declared signed terminal hash to match it.
+- Only `hmac-sha256` is accepted; signatures must be canonical 32-byte hexadecimal values and are compared in constant time.
+- Signing refuses an invalid session chain rather than producing a misleading signature.
+- Added regression tests for valid signatures, forged terminal metadata, unsupported algorithms and invalid-chain signing.
+
+No default key, public-key export, Merkle bundle or autonomous execution authority was introduced. `evolution_enabled=false` remains mandatory.
+
+---
+
+## Audit 79 — 2026-12-09 — TRACE T0-05 status reconciliation and documentation version sync
+
+**Scope:** Documentation-only maintenance; no product patch or runtime behavior changed.
+
+- Reconciled the T0-05 decision record with the measured runner-cost evidence already recorded in the 3.1.19 changelog and the authoritative roadmap.
+- Kept T0-07 verification-cycle cost, T0-08/09 and full TRACE T0 acceptance explicitly open.
+- Updated the assistant-instructions reviewed version and clarified the README product status: A–P done, Q partial.
+
+T0-05 remains a bounded synthetic-workload measurement, not a production retrodiction or full verification-cycle cost claim. evolution_enabled=false; no launch gate or autonomy setting changed.
+
+---
+
+## Audit 78 — 2026-12-09 — Repeated GROUND G3/G4 accelerated acceptance
+
+**SHA:** `380b5fd2a4171af92b66a6d57c405ca09bb30dc5` (3.1.21).
+**Workflow:** Aether accelerated G3/G4 acceptance `48363706820`; artifact `aether-accelerated-g3-g4-48363706820`.
+
+- G3: 7/7 independent real-graph shadow evaluations; zero invariant violations.
+- G4: 28 controlled-suite repetitions; M-01…M-08 all calibrated.
+- Seeded positive control detected regression; same-code no-change control passed.
+- Acceptance errors: none.
+- State: `PROVISIONALLY_ACCEPTED`; full acceptance remains pending scenario-iteration evidence and long-term baselines.
+- iteration evidence was not waived; evolution authorization was false.
+
+This is a second independent accelerated run after 48361501728. It strengthens repeatability evidence but does not replace G3 scenario-iteration acceptance or long-term G4 baseline monitoring. G5 remains shadow; `evolution_enabled=false`.
+
+---
+
+## Audit 77 — 2026-12-09 — TRACE T2-03 candidate gate foundation
+
+**Version:** 3.1.21. **Status:** foundation implemented; T2-03 remains open pending integration with the actual candidate-application pipeline and end-to-end verification.
+
+The increment adds:
+- a read-only loader for immutable T2-02 prediction records;
+- fail-closed verification of the prediction hash chain;
+- live registry checks for registered performance metrics, correctness metrics and metric direction;
+- Git ancestry verification that the preregistration commit precedes the candidate commit;
+- S3 trace evaluation using the existing PSI limit (0.10), confidence and leave-one-evidence-out robustness checks;
+- negative and positive contract tests for the gate.
+
+The helper never applies a candidate and always returns `candidate_execution_authorized=false` and `evolution_authority=false`. No runtime behavior was switched to active. Exact-SHA acceptance passed on SHA `380b5fd2a4171af92b66a6d57c405ca09bb30dc5`: Aether CI 48363706666 (343 Python tests passed, including the new T2-03 tests), Capabilities 48363707165, Structure 48363706664, Supply chain 48363706757 and Aether measurement 48363706770 all succeeded.
+
+---
+
+## Audit 76 — 2026-12-09 — GROUND accelerated G3/G4 exact-SHA acceptance
+
+**SHA:** `919cca3cc1dea905410edc7e74a5dc4785559e6a` (3.1.20).
+**Workflow:** Aether accelerated G3/G4 acceptance `48361501728`; artifact `aether-accelerated-g3-g4-48361501728` (ID `16313241303`).
+
+- G3: seven independent real-graph shadow evaluations; 7/7 passed; zero invariant violations.
+- G4: accelerated controlled acceptance passed; 28 controlled-suite repetitions.
+- Samples: M-01 29, M-02 20, M-03 29, M-04 27, M-05 27, M-06 27, M-07 29, M-08 26.
+- All M-01…M-08 baselines reported calibrated.
+- Seeded positive control detected a regression.
+- Same-code no-change control passed.
+- Acceptance errors: none.
+- Acceptance state: `PROVISIONALLY_ACCEPTED`; full acceptance remains `PENDING_ITERATION_EVIDENCE_AND_LONG_TERM_BASELINES`.
+- iteration-based soak was not waived; evolution authorization was false.
+
+G3 scenario-iteration acceptance remains 0/7 in the recorded status; no shadow→active transition is claimed. G4's accelerated evidence does not replace long-term baseline monitoring. `evolution_enabled=false` remains unchanged.
+
+---
+
+## Audit 75 — 2026-12-09 — GROUND G2-06 acceptance
+
+**SHA:** `919cca3cc1dea905410edc7e74a5dc4785559e6a` (3.1.20).
+
+G2-06 is accepted. The CLI regression verifies that the owner `/graph` command dispatches a bounded query and limit and returns confidence, origin, evidence references and shadow uncertainty metadata. The existing `--mode index [--full]` behavior remains unchanged.
+
+| Workflow | Run ID | Result |
+|---|---:|---|
+| Aether CI | 48361501860 | success |
+| Capabilities | 48361501532 | success |
+| Structure | 48361501626 | success |
+| Supply chain | 48361501508 | success |
+
+GROUND G2 is complete. G3/G4 remain in progress; the accelerated G3/G4 acceptance run 48361501728 has passed its seven independent real-graph G3 shadow evaluations and is still executing the G4 repetitions/control sample. No G3 active transition is claimed; its seven registered graph-verification scenario iterations remain a separate gate.
+
+Package 1 macOS full-matrix acceptance remains pending because the previous run cancelled both queued macOS jobs. T0-05 runner-cost measurement is recorded; T0-07 remains open. G5 remains shadow; `evolution_enabled=false`.
+
+---
+
+## Audit 74 — 2026-12-09 — Package 1 stabilization and Package 2 G2-06 kickoff
+
+**Code SHA:** `65ed56e1b1213ed16400522259a3a3aa52bf4b59` (3.1.19).
+**Package 1:** implementation and exact-SHA remote checks delivered; full cross-platform matrix acceptance remains pending because GitHub cancelled both queued macOS jobs before runner assignment.
+
+### Exact-SHA verification
+
+| Check | Run ID | Result |
+|---|---:|---|
+| Aether CI exact-SHA dispatch | 48351461993 | success |
+| Aether CI immutable-ref run | 48351528007 | success |
+| Capabilities immutable-ref (Ubuntu) | 48351533718 | success |
+| Structure immutable-ref | 48351538462 | success |
+| Supply chain immutable-ref | 48351543444 | success |
+| Capabilities matrix | 48352047732 | partial: Ubuntu Node 22/24, Windows Node 22/24 and package jobs passed; both macOS jobs cancelled |
+| Capabilities push | 48351150048 | success |
+| Structure push | 48351150088 | success |
+| Supply chain push | 48351150314 | success |
+| Aether sleep push | 48351150195 | success |
+| Aether measurement push | 48351150036 | success |
+
+Aether CI preflight, Ruff, Python tests, Docker sandbox, state-integrity check and T0-05 probe passed on the code SHA. The overall workflow ended red solely at the full-matrix wait. Do not claim macOS acceptance.
+
+### T0-05 measurement
+
+Artifact `trace-t0-runner-cost-48351150085` (ID `16307612641`): 200 deterministic SIMULATED histories; 12 binary variables; Linux x86_64, Python 3.12.16, 4 logical CPUs; 1.536868 s total; median 7.6532 ms/history; p95 8.0365 ms/history. Linear projection for 1,000 histories: 7.6843 s; with 25% reserve: 9.6054 s / 0.1601 runner-minutes. Seed-result SHA-256: `d5466bda997159c9a1e2f9f2360c91215d0e05e84947efb64fa05ffdeae0a979`. Synthetic exact-enumeration microbenchmark only; not production retrodiction or billed Actions minutes. T0-07 remains open.
+
+### Package 2 — first bounded increment
+
+G2-06 already had the `--mode index [--full]` and `/graph` implementations. The CLI dispatch regression is accepted in 3.1.20 on SHA `919cca3cc1dea905410edc7e74a5dc4785559e6a`: Aether CI 48361501860, Capabilities 48361501532, Structure 48361501626 and Supply chain 48361501508 all passed.
+
+G5 activation journal remains `mode=shadow`, `owner_authorization_ref=null`. Autonomous evolution remains disabled.
+
+---
+
+## Audit 73 — 2026-12-09 — Aether state, ledger, coverage and delivery hardening
+
+**Source:** `AETHER_STATE_ASSESSMENT_2026-12-09_v2.md`. **Status:** implementation delivered; exact-SHA verification pending.
+
+1. **N1 — G5 state boundary.** The runtime mode and owner authorization reference now live in `aether/state/g5_codelet_activation.json`; protected `settings.yaml` is read-only and provides only the default. A valid GitHub owner-comment permalink is required; an unreferenced legacy boolean cannot authorize activation. The workflow commits only the state journal. Current mode remains `shadow`.
+2. **N2 — bounded ledger.** Schema v10 stores reflection SHA-256 hashes and indexes the hash, not full content. Telemetry retains the newest ten reports per outcome and aggregates older payloads into daily counts. Indexer E1 rows from superseded versions are pruned only when the current graph no longer references them. Existing measurement compaction remains evidence-preserving.
+3. **N3 — transitive coverage.** The indexer emits `exercised_by` edges through import dependencies. `/coverage` reports direct, transitive and uncovered allowlist modules, with transitive coverage weighted at 0.5. Mutation score remains explicitly `not_measured`; A3 is not declared ready.
+4. **N4 — graph/ranking variance.** STI is deterministically derived from graph degree and evidence depth. Planner weights for constant candidate features are zeroed and the remaining weights renormalized. E1-only edge confidence is not artificially raised.
+5. **N5 — preflight.** `scripts/preflight.sh` is wired into Aether CI and runs format, structure, compile, Ruff, pytest and size checks. `AGENTS.md` requires preflight and a focused rollback-to-last-green procedure after a failed correction.
+6. **N6 — quality defects.** Git ancestry verification now checks `fetch` and `FETCH_HEAD` return codes. Runtime and development Python requirements are separated; direct dependencies and test/lint tools are pinned.
+7. **N7 — documentation.** The roadmap status dashboard is condensed and the previous status evidence archived. Duplicate assessment copy is removed; the investigation skill is marked non-normative under `docs/research/`.
+8. **N8 — verification.** T0-05 now has a 200-history exact-enumeration runner-cost measurement on Actions run `48350232739` (2.633295 s; p95 13.5712 ms/history; 0.2743 runner-minutes projected for 1,000 histories with 25% reserve). This is a synthetic lower-level estimate, not production retrodiction or billed Actions minutes. Exact-SHA acceptance run IDs remain pending; T0-07 verification-cycle cost remains separate. No iteration gate is waived.
+
+No protected-path policy, evolution allowlist, Critic threshold or autonomy level was relaxed. `evolution_enabled=false` remains mandatory.
+
+## Audit 72 — 2026-12-09 — Aether state integrity, graph coverage, ledger growth and documentation boundaries
+
+**Finding ID:** `AETHER-01` — **Status:** closed in 3.1.12.
+
+The state assessment identified six areas requiring remediation. The working branch for product 3.1.12 implements the following fix-forward:
+
+1. **Test state integrity:** pytest now redirects SQLite, graph, CoreMemory and drive state to a temporary directory before product imports; a teardown digest asserts that checked-in `aether/memory` and `aether/state` are unchanged. Aether CI independently checks `git diff --exit-code` for both directories.
+2. **Structural graph coverage:** indexer v3 maps compiled `dist/*.js` test imports back to `src/*.ts`, discovers real MCP tool declarations in `src/mcp-tools-*.ts` (not the MCP server name), and attaches evidence-derived timestamps. A repository-level test compares the count with `docs/MCP.md` (78) and requires non-zero `tested_by` edges.
+3. **Ledger growth:** the scheduled compaction path and v8 telemetry separation already exist in the current baseline; this fix-forward adds schema v9 to deduplicate historical identical reflections and a unique index to prevent duplicate outcome/content rows under concurrent writes. Push-triggered sleep/measurement jobs are guarded as non-persistent and regression-tested.
+4. **TRACE T0:** `AETHER_TRACE_DECISIONS.md` records origin mapping, prior family, PSI classes/thresholds, DI/EIG proxies and the integration definition. T0-05 runner-cost measurement remains open; no owner decision or safety threshold is silently changed.
+5. **Documentation drift:** README now points to ROADMAP as the sole status source; EXECUTION_STATE is reduced to a roadmap pointer; stale consciousness/audit notes move to `docs/research/` with a non-normative banner; obsolete `aether/aether_test.md` is removed; GROUND/TRACE phase headers are reconciled.
+6. **Private digest access:** the six-hour digest reads only `ecooorg/reverse`; it no longer requests the private `reverse-evolution-test` repository with this repository's token.
+
+No protected-path policy, evolution allowlist, Critic threshold, autonomy level or workflow write permission was relaxed. `evolution_enabled` remains false.
+
+**Verification:** all checks passed on exact PR head `024021bebfc29df436f4d31cde7b56eec800337b`; PR #55 merged to `main` as `655891acff672f6cf74dd319c33fbc29c47dfecb`: Aether CI 48245804697 (299 passed), Capabilities 48245804855, Structure 48245804675, Supply chain 48245804762, digest PR validation 48245804752. Aether CI reports 299 passing tests, including the checked-in state integrity guard; the digest's pull-request validation ran successfully and skipped issue publication as intended.
+
+## Audit 71 — 2026-12-09 — M-01 calibration fixture alignment
+
+Aether CI `48192922072` on product 3.1.9 reported 205 passed / 1 failed. The failure was `test_baseline_calibration_uses_latest_predeclared_window`: the fixture still had 14 rows and asserted a 7-observation calibration window, while M-01 now correctly requires 21. This was an outdated test fixture, not a production-code defect. Product 3.1.10 changes the fixture to 28 ordered observations (7 noisy + 21 stable) and expects the latest 21. Runtime code, `max_cv=0.10`, and acceptance policy are unchanged.
+
+**Verification:** exact-SHA Aether CI, Capabilities, Structure, Supply chain and accelerated G3/G4 rerun pending.
+
+## Audit 70 — 2026-12-09 — M-01 build-time noise and control-window depth
+
+Accelerated G3/G4 run `48161753794` completed all seven independent G3 checks, but G4 correctly rejected the run: M-01 calibration used only 7 of 21 available observations and returned `CV=0.12028` against the unchanged `max_cv=0.10`; the 10+10 no-change control's candidate arm had `CV=0.11021`. The other seven metric baselines calibrated and the seeded positive control detected the regression. This is genuine measurement noise, not a CI dispatch or test harness failure.
+
+Fix-forward 3.1.9 raises M-01 calibration `min_runs` to 21 and the M-01 same-code control arm floor to 14, retaining `max_cv=0.10`. The accelerated runner derives the required controlled-suite repetitions from the registry and takes the trailing configured 14+14 observations for M-01. This increases evidence depth only; it does not relax thresholds or bypass the quality gate. Tests cover configured window sizing and the unchanged CV threshold.
+
+**Verification:** pending exact-SHA Aether CI, Capabilities, Structure, Supply chain and accelerated G3/G4 run.
+
+## Audit 69 — 2026-12-08 — G5-01 budgeted measurement planner
+
+Added deterministic planning for active structural source modules. Priority uses the specified weights for staleness, confidence gap, STI, graph centrality and cost efficiency; ties resolve by node ID. The planner respects run/time budgets, skips queued/running nodes, persists `planned_json` and measurement queue entries, and executes only the read-only `source_inventory` profile. CLI supports `--mode measure --plan` and preview-only `--dry-run`. No candidate generation, source mutation or evolution enablement is included.
+
+**Verification:** exact-SHA CI pending.
+
+## Audit 68 — 2026-12-08 — Separate same-code control sample floor
+
+The 2.0.108 G4 rerun `48137050522` calibrated M-04/M-06 successfully with 21-sample baselines, but the 10+10 same-code negative control returned `insufficient_data` because the general `min_runs=21` also governed each control arm. Added `control_min_runs=10` to M-04/M-06 in `metrics@3`; only the same-code negative-control analysis uses this floor. Baseline calibration and live candidate comparisons remain at 21 samples per arm. Added validation and tests to ensure the lower control floor cannot weaken live candidate evaluation. `max_cv=0.10` and all noise/regression thresholds remain unchanged.
+
+**Verification:** Aether CI `48138960868` — 164 tests passed; Capabilities `48138960711`, Structure `48138960740`, Supply chain `48138960628` all passed; accelerated G4 `48138960773` passed with all 8 baselines, 10+10 no-change control and seeded 20+20 regression detection.
+
+## Audit 67 — 2026-12-08 — M-04/M-06 calibration window increase
+
+The 20-sample G4 no-change run `48134790322` exposed M-04 and M-06 as noisy under the default 7-sample calibration window (CV 0.1769; `max_cv=0.10`). No threshold was relaxed. Increased only these two registry `min_runs` values to 21 and bumped the registry to `metrics@2`; the existing accelerated harness already collects 27 real observations for these profiles, so the latest 21 form the calibration window. Added a regression test proving the latest-window behavior and unchanged CV threshold. G4 rerun is pending; evolution remains disabled.
+
+**Verification:** pending on the 2.0.108 exact SHA.
+
+## Audit 66 — 2026-12-08 — Minimum iteration gates and 20-run G4 negative control
+
+Implemented the accepted acceleration design. G3 limited shadow→active readiness is measured by seven independent graph-verification scenario iterations; push/manual runs are explicitly excluded. The iteration-based long-term monitor continues in the background but no longer blocks this limited transition. G5 shadow acceptance requires eight registered scenario iterations, runtime safety guard, zero determinism/owner-priority violations and separate owner authorization. G4 same-code no-change controls now require 20 real observations split into disjoint 10+10 arms; the seeded positive control remains 20+20. No noise/CV threshold is relaxed. G7 acceptance is defined by nine registered retention/recovery scenario iterations; TRACE T3 and ELG-6 require their own scenario inventories and evidence manifests. Fixed calendar-duration gates are superseded by the iteration-readiness policy. G3 readiness is read-only and does not switch modes automatically.
+
+**Verification:** exact-SHA checks pending for the 2.0.107 implementation.
+
+## Audit 65 — 2026-12-08 — Critic v2 shadow implementation (2.0.106)
+
+Added a metrics-linked hypothesis contract and a shadow-only Critic v2. The evaluator requires a registered metric, a fresh (≤scenario-iteration), non-noisy baseline for the current source fingerprint and runner class, a structural graph node, and structured matching of prior failures. It scores path safety, baseline availability, graph risk and prior outcomes separately, records components and evidence references in the existing evolution log, and fails closed if logging is unavailable. The experiment planner reports Critic v2 alongside the legacy critic; the shipped default is `grounding.critic_mode: shadow`, so the legacy critic remains authoritative. `evolution_enabled` remains false and no candidate was generated, applied or published.
+
+**Verification:** exact-SHA Aether CI, Capabilities, Structure and Supply chain pending.
+
+## Audit 64 — 2026-12-08 — TRACE T0 navigation and path-policy checkpoint
+
+Exact-SHA Structure, Capabilities and Supply chain checks passed for the TRACE navigation update. T0-01 is complete. T0-06 is recorded as delivered early with G1-12/T2-07; the shared path-policy corpus and Critic/shell parity checks are backed by the exact-SHA CI runs and isolated remote rollback drill. T0 remains in progress; no launch gate or scenario-iteration evidence was waived, and evolution remains disabled.
+
+**Verification:** commit `06b473aaae187c2b9a6bd5be231ef7956bff2fb0`; Structure **48129577918**, Capabilities **48129577973**, Supply chain **48129577905** — all success.
+
+## Audit 63 — 2026-12-08 — TRACE navigation and T0 initiation
+
+Connected the TRACE concept, specification and phase roadmap from the architecture and project roadmap. Started T0-01; the link/structure acceptance remains pending until the exact-SHA GitHub Actions checks complete. No runtime behavior, test duration, acceptance threshold or evolution permission changed.
+
+**Verification:** pending on the documentation commit SHA.
+
+## Audit 62 — 2026-12-08 — Autonomous execution continuity and durable checkpoint (2.0.66)
+
+Added a mandatory repository-wide execution protocol for authorized multi-step work: no unnecessary stops, a repeatable implement/check/diagnose/fix/recheck loop, exact-SHA CI observation, evidence-based blocker handling, concise non-terminal progress reports and durable session handoff through `docs/EXECUTION_STATE.md`. The protocol preserves the existing direct-to-main fast-forward delivery model, roadmap as the single source of project status, security/owner-approval boundaries and the disabled-by-default Aether grounding/evolution posture.
+
+Reconciled current GROUND status statements in README and ROADMAP with the phase roadmap and the delivered G1-01 through G1-03 scope. This is documentation/process maintenance only; no product runtime behavior or capability is claimed.
+
+**Verification:** Required Actions checks for the resulting exact commit SHA are pending until the documentation commit is pushed.
+
 ## Audit 61 — 2026-12-07 — Encrypted KV conversation storage (2.0.38)
 
 Private conversation messages and assistant replies are now AES-GCM encrypted before being written to Cloudflare KV and decrypted only inside the authenticated Worker. The same server-side SESSION_ENCRYPTION_KEY protects the OAuth session cookie, private workflow dispatch payload and KV records. Added static security-contract coverage for encrypted KV reads/writes.
@@ -54,7 +546,11 @@ The Worker now requests the narrower `public_repo` OAuth scope for this public r
 **Verification:** JavaScript syntax checks passed locally through the repository connector; Aether CI/Structure/Capabilities/Supply chain must pass on the final commit. Worker deployment and OAuth round-trip are not yet end-to-end verified.
 
 
-## Audit 54 — 2026-12-07 — Jina Reader SSRF guard (2.0.31)\n\nJina Reader URL fetches now reject non-HTTP(S), localhost, `.localhost`, `.local`, and non-global IP literals before issuing outbound requests. Added regression coverage for loopback and localhost. This narrows the retrieval surface; DNS rebinding and remote-site prompt injection still require operational controls.\n\n## Audit 53 — 2026-12-07 — Memory and hypergraph grounding (2.0.30)
+## Audit 54 — 2026-12-07 — Jina Reader SSRF guard (2.0.31)
+
+Jina Reader URL fetches now reject non-HTTP(S), localhost, `.localhost`, `.local`, and non-global IP literals before issuing outbound requests. Added regression coverage for loopback and localhost. This narrows the retrieval surface; DNS rebinding and remote-site prompt injection still require operational controls.
+
+## Audit 53 — 2026-12-07 — Memory and hypergraph grounding (2.0.30)
 
 Owner turns now retrieve up to five relevant archival-memory records and run bounded spreading activation when message terms match known graph nodes. Both contexts are included in the Gemini reasoning prompt alongside CoreMemory, Global Workspace, Reverse diagnostics and optional Jina research. Added an integration test proving archival and graph context reach the prompt. This closes the earlier gap where archival memory existed but was not consulted by the owner-facing reasoning path.
 
@@ -68,7 +564,13 @@ Owner turns now retrieve up to five relevant archival-memory records and run bou
 - Added tests for model cascade selection, fallback, sanitized failures and web retrieval intent.
 - Evolution remains disabled. The PWA still uses the public GitHub Issues handoff; a secure one-click chat needs a separately deployed authenticated backend and credentials not present in this repository connection.
 
-## Audit 51 — 2026-12-07 — Full chat interface rebuild (2.0.26)\n\nThe owner screenshot after 2.0.25 still showed the old dashboard and raw JSON occupying the viewport. Inspection confirmed the old HTML retained a dashboard header and metrics, the composer was hidden until channel discovery, and the message layout relied on nested scrolling. Replaced the PWA chat screen, CSS layout and rendering logic: viewport-height flex layout, permanently visible composer, compact header, separate Activity screen, and short summaries for structured Aether reports. Bumped the service-worker cache to force replacement of the previous app shell.\n\n**Transport remains explicit:** a static GitHub Pages app cannot safely post comments without an authenticated backend. The PWA opens GitHub and copies the draft; the owner still presses Comment.\n\n## Audit 50 — 2026-12-07 — Chat readability (2.0.24)
+## Audit 51 — 2026-12-07 — Full chat interface rebuild (2.0.26)
+
+The owner screenshot after 2.0.25 still showed the old dashboard and raw JSON occupying the viewport. Inspection confirmed the old HTML retained a dashboard header and metrics, the composer was hidden until channel discovery, and the message layout relied on nested scrolling. Replaced the PWA chat screen, CSS layout and rendering logic: viewport-height flex layout, permanently visible composer, compact header, separate Activity screen, and short summaries for structured Aether reports. Bumped the service-worker cache to force replacement of the previous app shell.
+
+**Transport remains explicit:** a static GitHub Pages app cannot safely post comments without an authenticated backend. The PWA opens GitHub and copies the draft; the owner still presses Comment.
+
+## Audit 50 — 2026-12-07 — Chat readability (2.0.24)
 
 Owner Console now labels messages as “Вы” and “Aether” rather than exposing raw GitHub usernames, and removes the redundant Markdown heading from reply bubbles. Service-worker cache and all package version surfaces are aligned at 2.0.24.
 
@@ -421,7 +923,8 @@ Aether CI exposed a test-only NameError: the direct-main evolution test called `
 
 **Findings.**
 
-- **F-82 — Persistent PowerShell helper used escaped text instead of line boundaries.** The helper assembled its multiline script with the two-character sequence `\\n` and searched stdout for that same sequence; PowerShell received a malformed `Select-Object` expression and exited before returning process data. The source now joins script lines with LF, frames stdout on LF (stripping an optional CR), and starts PowerShell with UTF-16LE `-EncodedCommand` so multiline source is not subject to `-Command` quoting. A platform-independent test decodes the command and checks the real newline contract. Windows execution remains pending a Windows CI run.
+- **F-82 — Persistent PowerShell helper used escaped text instead of line boundaries.** The helper assembled its multiline script with the two-character sequence `\
+` and searched stdout for that same sequence; PowerShell received a malformed `Select-Object` expression and exited before returning process data. The source now joins script lines with LF, frames stdout on LF (stripping an optional CR), and starts PowerShell with UTF-16LE `-EncodedCommand` so multiline source is not subject to `-Command` quoting. A platform-independent test decodes the command and checks the real newline contract. Windows execution remains pending a Windows CI run.
 - **F-84 — Idle Windows helper kept the host process alive.** Run 43105112195: the Windows capability file reported every check as passed but did not exit and was cancelled by the 240 s timeout. The persistent PowerShell child and its three pipes held the event loop, and the `exit` handler that kills the child never ran. Fix: `unref` the child and its streams; pending requests stay alive through their own timers.
 - **F-83 — Linux Node 22 capability-suite timeout/cancellation.** The 1.3.9 source snapshot records that the Linux Node 22 capability job exited with a timeout/cancellation classification in run 43084133732. The available failure brief lists selected successful checks but does not identify the timed-out check or provide the complete test-runner tail. Root cause is therefore unconfirmed; keep open and inspect the full job log on the next run rather than increasing timeouts or weakening checks speculatively.
 

@@ -52,6 +52,10 @@ export interface CaptureRecord {
     capturedAt: string;
     observation: NormalizedObservation;
     environmentDetail: string;
+    /** SHA-256 binding the capture to the exact scenario definition. */
+    scenarioSha256: string;
+    /** Integrity digest over every other capture-record field; not a signature. */
+    recordSha256: string;
 }
 export interface ReplayComparison {
     scenarioId: string;
@@ -62,6 +66,43 @@ export interface ReplayComparison {
     limitations: string[];
     expected: NormalizedObservation;
     actual: NormalizedObservation;
+}
+function canonicalJson(value: unknown): string {
+    if (value === null || typeof value === 'string' || typeof value === 'boolean')
+        return JSON.stringify(value);
+    if (typeof value === 'number') {
+        if (!Number.isFinite(value))
+            throw new TypeError('capture_value_not_json');
+        return JSON.stringify(value);
+    }
+    if (Array.isArray(value))
+        return '[' + value.map(item => canonicalJson(item)).join(',') + ']';
+    if (value && typeof value === 'object') {
+        const entries = Object.entries(value as Record<string, unknown>)
+            .filter(([, item]) => item !== undefined)
+            .sort(([left], [right]) => left.localeCompare(right));
+        return '{' + entries.map(([key, item]) => JSON.stringify(key) + ':' + canonicalJson(item)).join(',') + '}';
+    }
+    throw new TypeError('capture_value_not_json');
+}
+function digestJson(value: unknown): string {
+    return createHash('sha256').update(canonicalJson(value), 'utf8').digest('hex');
+}
+function capturePayload(record: CaptureRecord): Omit<CaptureRecord, 'recordSha256'> {
+    const { recordSha256: _digest, ...payload } = record;
+    return payload;
+}
+function assertCaptureRecord(record: CaptureRecord): void {
+    if (!record || typeof record !== 'object' || !record.scenarioId || !record.observation)
+        throw new Error('capture_record_invalid');
+    assertAuthorizationPresent(record.authorization, 'verify_capture_record');
+    if (!/^[a-f0-9]{64}$/.test(record.scenarioSha256 ?? '')
+        || !/^[a-f0-9]{64}$/.test(record.recordSha256 ?? ''))
+        throw new Error('capture_record_provenance_missing');
+    if (digestJson(capturePayload(record)) !== record.recordSha256)
+        throw new Error('capture_record_digest_mismatch');
+    if (!record.capturedAt || Number.isNaN(Date.parse(record.capturedAt)))
+        throw new Error('capture_record_timestamp_invalid');
 }
 function requireControlled(confirm: boolean): void {
     if (operatingMode() !== 'CONTROLLED_EXECUTION' || !confirm) {
@@ -206,12 +247,17 @@ export async function captureScenario(scenario: BehaviorScenario, opts: {
         keepScratch: true,
         authorization
     });
-    const record: CaptureRecord = {
+    const payload: Omit<CaptureRecord, 'recordSha256'> = {
         scenarioId: scenario.id,
         authorization,
         capturedAt: new Date().toISOString(),
         observation,
-        environmentDetail: opts.environmentDetail ?? `platform=${process.platform}`
+        environmentDetail: opts.environmentDetail ?? `platform=${process.platform}`,
+        scenarioSha256: digestJson(scenario),
+    };
+    const record: CaptureRecord = {
+        ...payload,
+        recordSha256: digestJson(payload),
     };
     if (opts.outPath) {
         await mkdir(resolve(opts.outPath, '..'), { recursive: true }).catch(() => undefined);
@@ -220,6 +266,8 @@ export async function captureScenario(scenario: BehaviorScenario, opts: {
     return record;
 }
 export function compareObservations(e: Obs, a: Obs, id: string, captureAuth: Auth, replayAuth: Auth): Replay {
+    assertAuthorizationPresent(captureAuth, 'compare_capture_observations');
+    assertAuthorizationPresent(replayAuth, 'compare_replay_observations');
     const differences: string[] = [];
     if (e.exitCode !== a.exitCode)
         differences.push(`exitCode: expected ${e.exitCode}, got ${a.exitCode}`);
@@ -262,7 +310,9 @@ export async function replayScenario(scenario: BehaviorScenario, prior: CaptureR
     sessionId?: string;
 }): Promise<ReplayComparison> {
     requireControlled(opts.confirm);
-    assertAuthorizationPresent(prior.authorization, 'replay_prior_capture');
+    assertCaptureRecord(prior);
+    if (prior.scenarioId !== scenario.id || prior.scenarioSha256 !== digestJson(scenario))
+        throw new Error('capture_scenario_provenance_mismatch');
     const authorization = await requireLegacyGate({
         authorization: opts.authorization,
         sessionId: opts.sessionId,
@@ -277,8 +327,11 @@ export async function replayScenario(scenario: BehaviorScenario, prior: CaptureR
 }
 export async function loadCaptureRecord(path: string): Promise<CaptureRecord> {
     const raw = JSON.parse(await readFile(path, 'utf8')) as CaptureRecord;
-    if (!raw?.scenarioId || !raw.observation)
-        throw new Error(`invalid capture record: ${path}`);
-    assertAuthorizationPresent(raw.authorization, 'load_capture_record');
+    try {
+        assertCaptureRecord(raw);
+    }
+    catch (error) {
+        throw new Error(`invalid capture record: ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     return raw;
 }

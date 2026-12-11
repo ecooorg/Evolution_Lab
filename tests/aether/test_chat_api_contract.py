@@ -4,6 +4,7 @@ ROOT=Path(__file__).resolve().parents[2]
 WORKER=(ROOT/"aether-api/worker.js").read_text(encoding="utf-8")
 PULSE=(ROOT/".github/workflows/aether_pulse.yml").read_text(encoding="utf-8")
 DEPLOY=(ROOT/".github/workflows/aether_api_deploy.yml").read_text(encoding="utf-8")
+PAGES=(ROOT/".github/workflows/aether_pages.yml").read_text(encoding="utf-8")
 APP=(ROOT/"aether-ui/app.js").read_text(encoding="utf-8")
 
 
@@ -56,3 +57,103 @@ def test_restricted_app_secret_names_and_api_url_fallback():
     assert 'GITHUB_APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}' in DEPLOY
     assert 'GITHUB_APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}' in DEPLOY
     assert 'vars.AETHER_API_URL || vars.AETHER_CHAT_URL' in PULSE
+
+
+def test_worker_serves_public_pwa_assets_before_session_authentication():
+    config_route=WORKER.index('if(url.pathname==="/config.js"')
+    asset_route=WORKER.index('if(env.ASSETS&&["GET","HEAD"].includes(request.method)')
+    auth_gate=WORKER.index('if(!current||current.login.toLowerCase()!==OWNER)')
+    assert config_route < auth_gate
+    assert asset_route < auth_gate
+    assert 'window.AETHER_API_URL = location.origin;' in WORKER
+
+
+def test_chat_never_falls_back_to_public_github_issues():
+    assert 'issues?state=open' not in APP
+    assert 'channel.html_url' not in APP
+    assert 'github-send-link' not in APP
+    assert 'Создать канал' not in (ROOT/'aether-ui/index.html').read_text(encoding='utf-8')
+    assert 'Публичная отправка через GitHub Issues отключена' in APP
+
+
+def test_worker_webhook_fails_closed_and_is_idempotent():
+    assert '!env.AETHER_WORKFLOW_SECRET||!constantTimeEqual' in WORKER
+    assert 'constantTimeEqual' in WORKER
+    assert 'message_not_pending' in WORKER
+    assert 'duplicate:true' in WORKER
+    assert 'boundedJson(request,20000)' in WORKER
+
+
+def test_cookie_mutations_require_an_explicit_same_origin_header():
+    assert 'return !origin||origin===allowed' in WORKER
+    assert 'function sameOriginMutation(request,env)' in WORKER
+    assert 'request.method==="POST"&&!sameOriginMutation(request,env)' in WORKER
+
+
+def test_runtime_config_is_valid_javascript_and_worker_webhook_requires_configured_secret():
+    assert r'window.AETHER_API_URL = location.origin;\n' in WORKER
+    assert '!env.AETHER_WORKFLOW_SECRET||!constantTimeEqual' in WORKER
+
+
+def test_pages_console_redirects_to_the_private_worker_by_default():
+    assert 'process.env.AETHER_CHAT_URL || "https://aether-chat-api.ecooorg.workers.dev"' in PAGES
+    assert 'location.replace(CHAT_URL)' in APP
+
+
+def test_worker_deployment_smoke_checks_public_assets_and_protected_api():
+    assert 'html=$(curl --fail --silent --show-error "$url/")' in DEPLOY
+    assert 'config=$(curl --fail --silent --show-error "$url/config.js")' in DEPLOY
+    assert 'test "$api_status" = "401"' in DEPLOY
+    assert "grep -F 'authentication_required'" in DEPLOY
+
+
+def test_private_chat_workflow_uses_the_deployed_worker_when_no_url_variable_is_set():
+    assert "vars.AETHER_API_URL || vars.AETHER_CHAT_URL || 'https://aether-chat-api.ecooorg.workers.dev'" in PULSE
+
+
+def test_deploy_worker_url_parser_uses_a_single_regex_escape():
+    assert "workers\\\\.dev" not in DEPLOY
+    assert "workers\\.dev" in DEPLOY
+
+
+def test_worker_smoke_probes_private_messages_endpoint_not_public_session_status():
+    assert '"$url/api/messages"' in DEPLOY
+    assert 'test "$api_status" = "401"' in DEPLOY
+
+
+def test_private_chat_package_queue_entry_uses_real_markdown_newlines():
+    queue=(ROOT/"NEXT.md").read_text(encoding="utf-8")
+    assert r"\n\n### GROUND verification iterations" not in queue
+    assert "P1.7 — Private Aether chat transport" in queue
+
+
+def test_chat_updates_incrementally_without_rebuilding_or_forcing_scroll_on_every_poll():
+    assert "host.replaceChildren()" not in APP.split("async function loadRuns()")[0]
+    assert "messageSignatures" in APP
+    assert "syncMessages(data.messages||[],options)" in APP
+    assert 'setInterval(' not in APP
+    assert 'schedulePoll(10000)' in APP
+    assert 'new-messages' in (ROOT/'aether-ui/index.html').read_text(encoding='utf-8')
+    assert 'aether-chat-v15' in (ROOT/'aether-ui/sw.js').read_text(encoding='utf-8')
+    assert 'const host=$("messages"),wasAtBottom=nearBottom(host),oldTop=host.scrollTop;' in APP
+    assert 'if(previous===signature)continue;' in APP
+    assert 'else if(!wasAtBottom&&changed){if(added)showNewMessages(newMessageCount+added);host.scrollTop=oldTop}' in APP
+    assert 'if(polling||!authenticated||document.hidden)return;' in APP
+    assert 'schedulePoll(document.hidden?15000:10000);' in APP
+    assert 'document.addEventListener("visibilitychange"' in APP
+
+
+def test_package_one_records_deployment_and_owner_confirmed_acceptance_gates():
+    queue=(ROOT/"NEXT.md").read_text(encoding="utf-8")
+    assert "dedicated owner-only signing workflow" in queue
+    assert "48511531099" in queue
+    assert "Owner has now confirmed installed-PWA OAuth, private send/reply" in queue
+    assert "Owner manually verified the installed PWA" in queue
+    assert "explicit result received: PASS" in queue
+    assert "G5 shadow" in queue
+    assert "48518198484" in queue
+    assert "ubuntu-24.04" in queue
+    assert "same-code no-change acceptance `48518198484` passed on `ubuntu-24.04`" in queue
+    assert "full matrix" in queue
+    assert "workflow_dispatch acceptance" in queue
+    assert "the full matrix and workflow_dispatch acceptance on exact SHA" in queue

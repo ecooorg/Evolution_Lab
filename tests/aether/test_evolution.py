@@ -1,8 +1,8 @@
 import pytest
 import subprocess
 from aether.config_loader import load_settings
-from aether.core.evolution import _normalize_unified_diff_headers,_patch_paths,_run,run_evolution
-from aether.core.git_sync import EvolutionPublishedError,commit_evolution,dispatch_required_checks,rollback_evolution,validate_changed_paths
+from aether.core.evolution import _patch_paths,_run,_verify_preregistration_base,run_evolution
+from aether.core.git_sync import (EvolutionPublishedError,commit_evolution,delete_test_candidate_branch,dispatch_required_checks,publish_test_candidate,rollback_evolution,validate_changed_paths)
 from aether.storage.schemas import ConsciousHypothesis
 
 
@@ -27,8 +27,6 @@ def test_candidate_commands_run_in_networkless_credential_free_docker(monkeypatc
         assert flag in command
     assert "--mount" in command and any(x==f"type=bind,src={tmp_path.resolve()},dst=/input,readonly" for x in command)
     assert "--tmpfs" in command and any(x.startswith("/workspace:rw,nosuid,nodev,size=1g,uid=") and "mode=1777" in x for x in command)
-    assert "--env" in command and "TMPDIR=/workspace/tmp" in command
-    assert "mkdir -p /workspace/tmp" in command[-1]
     assert captured["kwargs"]["timeout"]==47
     assert "must-not-enter-container" not in str(command)
     assert "github-token-must-not-enter-container" not in str(command)
@@ -48,53 +46,47 @@ def test_candidate_validation_fails_closed_when_docker_is_unavailable(monkeypatc
     assert result["sandbox"]=="docker-network-none"
 
 
-def _fake_gh(tmp_path,commit_sha,capabilities_result="success",candidate_subject="evo(reverse): test"):
-    executable=tmp_path/"gh"
-    script="""#!/bin/sh
-if [ "$1" = "api" ]; then
-  case "$*" in
-    *"commits/__SHA__"*)
-      cat <<'JSON'
-{"sha":"__SHA__","commit":{"message":"__SUBJECT__"}}
-JSON
-      ;;
-    *"commits?sha=main"*)
-      cat <<'JSON'
-[{"sha":"rollback-sha","commit":{"message":"Revert test\\n\\nThis reverts commit __SHA__."}}]
-JSON
-      ;;
-    *) exit 0 ;;
-  esac
-  exit 0
-fi
-if [ "$1" = "run" ]; then
-  workflow=""
-  while [ "$#" -gt 0 ]; do
-    if [ "$1" = "--workflow" ]; then workflow="$2"; shift 2; else shift; fi
-  done
-  created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  case "$workflow" in
-    capabilities.yml) conclusion="__CAPS__"; id=2 ;;
-    aether_rollback.yml) conclusion=success; id=99 ;;
-    *) conclusion=success; id=1 ;;
-  esac
-  printf '[{"databaseId":%s,"headSha":"__SHA__","status":"completed","conclusion":"%s","createdAt":"%s"}]' "$id" "$conclusion" "$created"
-  exit 0
-fi
-exit 2
-"""
-    executable.write_text(script.replace("__SHA__",commit_sha).replace("__CAPS__",capabilities_result).replace("__SUBJECT__",candidate_subject),encoding="utf-8")
-    executable.chmod(0o755)
-    return str(tmp_path)
+def _mock_gh(monkeypatch, commit_sha, capabilities_result="success", candidate_subject="evo(reverse): test"):
+    import json
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    import aether.core.git_sync as git_sync
 
+    calls = []
 
+    def fake_gh(args, token, timeout=30):
+        calls.append(list(args))
+        if args[:1] == ["api"] and "--method" in args and any("dispatches" in str(item) for item in args):
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        if args[:1] == ["api"] and len(args) == 2 and args[1].endswith("/commits/" + commit_sha):
+            payload = {"sha": commit_sha, "commit": {"message": candidate_subject}}
+            return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
+        if args[:2] == ["run", "list"]:
+            workflow = args[args.index("--workflow") + 1]
+            conclusion = capabilities_result if workflow == "capabilities.yml" else "success"
+            payload = [{
+                "databaseId": 99 if workflow == "aether_rollback.yml" else 1,
+                "headSha": commit_sha,
+                "status": "completed",
+                "conclusion": conclusion,
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+            }]
+            return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
+        if args[:1] == ["api"] and len(args) == 2 and "commits?sha=main" in args[1]:
+            payload = [{
+                "sha": "rollback-sha",
+                "commit": {"message": f"Revert test\\n\\nThis reverts commit {commit_sha}."},
+            }]
+            return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
+        raise AssertionError("Unexpected gh invocation: " + repr(args))
+
+    monkeypatch.setattr(git_sync, "_gh", fake_gh)
+    return calls
 
 
 def test_remote_check_dispatch_requires_all_four_workflows(monkeypatch,tmp_path):
-    import os
     sha="a"*40
-    fake=_fake_gh(tmp_path,sha)
-    monkeypatch.setenv("PATH",fake+os.pathsep+os.environ.get("PATH",""))
+    _mock_gh(monkeypatch, sha)
     monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
     result=dispatch_required_checks(sha,{"security":{"remote_checks_timeout_seconds":3}})
@@ -103,28 +95,26 @@ def test_remote_check_dispatch_requires_all_four_workflows(monkeypatch,tmp_path)
 
 
 def test_remote_rollback_refuses_non_evolution_sha_before_dispatch(monkeypatch,tmp_path):
-    import os
     import aether.core.git_sync as git_sync
     sha="c"*40
-    fake=_fake_gh(tmp_path,sha,candidate_subject="ordinary maintenance")
-    monkeypatch.setenv("PATH",fake+os.pathsep+os.environ.get("PATH",""))
+    calls=_mock_gh(monkeypatch, sha, candidate_subject="ordinary maintenance")
     monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
     result=git_sync._dispatch_rollback(sha,"ecooorg/reverse","test-token")
     assert result["verified"] is False
     assert "not an Aether evolution commit" in result["reason"]
+    assert not any("--method" in args for args in calls)
 
 
 def test_failed_remote_check_dispatches_and_verifies_rollback(monkeypatch,tmp_path):
-    import os
     sha="b"*40
-    fake=_fake_gh(tmp_path,sha,capabilities_result="failure")
-    monkeypatch.setenv("PATH",fake+os.pathsep+os.environ.get("PATH",""))
+    calls=_mock_gh(monkeypatch, sha, capabilities_result="failure")
     monkeypatch.setenv("GITHUB_REPOSITORY","ecooorg/reverse")
     monkeypatch.setenv("GH_TOKEN","test-token")
     result=dispatch_required_checks(sha,{"security":{"remote_checks_timeout_seconds":3}})
     assert result["ok"] is False
     assert result["rollback"]["verified"] is True
+    assert any("aether_rollback.yml/dispatches" in " ".join(args) for args in calls)
 
 
 def test_evolution_is_disabled_by_default():
@@ -133,6 +123,7 @@ def test_evolution_is_disabled_by_default():
     result=run_evolution(hypothesis,{"approved":True})
     assert result["status"]=="disabled_by_default"
     assert load_settings()["security"]["evolution_enabled"] is False
+    assert load_settings()["security"]["test_evolution_enabled"] is True
 
 
 def test_evolution_rechecks_critic_score_at_commit_boundary(monkeypatch):
@@ -174,30 +165,6 @@ def test_patch_parser_rejects_cross_file_and_path_traversal():
         _patch_paths("--- a/src/analysis-a.ts\n+++ b/../aether/core/loop.py\n")
 
 
-def test_unprefixed_diff_headers_are_normalized_for_git_apply():
-    patch = (
-        "--- src/analysis-demo.ts\n"
-        "+++ src/analysis-demo.ts\n"
-        "@@ -1 +1 @@\n"
-        "-old\n"
-        "+new\n"
-    )
-    normalized = _normalize_unified_diff_headers(patch, "src/analysis-demo.ts")
-    assert normalized.startswith("--- a/src/analysis-demo.ts\n+++ b/src/analysis-demo.ts\n")
-
-
-def test_patch_parser_accepts_unprefixed_unified_diff_headers():
-    patch = (
-        "--- src/analysis-demo.ts\n"
-        "+++ src/analysis-demo.ts\n"
-        "@@ -1 +1 @@\n"
-        "-export const value = 1;\n"
-        "+/** Source inventory helper. */\n"
-        "+export const value = 1;\n"
-    )
-    assert _patch_paths(patch) == ["src/analysis-demo.ts"]
-
-
 def test_patch_parser_rejects_oversized_candidate():
     with pytest.raises(ValueError,match="100 KB"):
         _patch_paths("x" * 100_001)
@@ -236,17 +203,30 @@ def _git(args,cwd=None):
     return subprocess.run(["git",*args],cwd=cwd,capture_output=True,text=True,check=True).stdout.strip()
 
 
-def _seed_repo(tmp_path):
+def _seed_repo(tmp_path, source_relative="src/analysis-demo.ts"):
     bare=tmp_path/"origin.git"
     repo=tmp_path/"repo"
     _git(["init","--bare",str(bare)])
     _git(["init","-b","main",str(repo)])
     _git(["config","user.name","test"],cwd=repo)
     _git(["config","user.email","test@example.invalid"],cwd=repo)
-    source=repo/"src"/"analysis-demo.ts"
+    source=repo/source_relative
     source.parent.mkdir(parents=True)
     source.write_text("export const value = 1;\\n",encoding="utf-8")
-    _git(["add","src/analysis-demo.ts"],cwd=repo)
+    settings=repo/"aether"/"config"/"settings.yaml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(
+        """security:
+  allowed_evolution_paths:
+    - src/**/analysis-*.ts
+    - src/**/benchmark-*.ts
+    - src/**/providers-*.ts
+  max_changed_files: 1
+""",
+        encoding="utf-8",
+    )
+    relative=source.relative_to(repo).as_posix()
+    _git(["add",relative,"aether/config/settings.yaml"],cwd=repo)
     _git(["commit","-m","seed"],cwd=repo)
     _git(["remote","add","origin",str(bare)],cwd=repo)
     _git(["push","-u","origin","main"],cwd=repo)
@@ -279,13 +259,10 @@ def test_remote_rollback_script_reverts_failed_evolution_on_bare_remote(tmp_path
     _git(["commit","-m","evo(reverse): test rollback"],cwd=repo)
     evolution_sha=_git(["rev-parse","HEAD"],cwd=repo)
     _git(["push","origin","main"],cwd=repo)
-    _git(["config","--unset","user.name"],cwd=repo)
-    _git(["config","--unset","user.email"],cwd=repo)
     script=Path(__file__).resolve().parents[2]/"scripts"/"aether-rollback-evolution.sh"
     result=subprocess.run(["bash",str(script)],cwd=repo,capture_output=True,text=True,
                           env={**os.environ,"EVOLUTION_SHA":evolution_sha},timeout=30)
     assert result.returncode==0,result.stderr
-    assert "Remote rollback verified on origin/main." in result.stdout
     remote_sha=_git(["--git-dir",str(bare),"rev-parse","refs/heads/main"])
     remote_tree=_git(["--git-dir",str(bare),"rev-parse",f"{remote_sha}^{{tree}}"])
     baseline_tree=_git(["--git-dir",str(bare),"rev-parse",f"{baseline_sha}^{{tree}}"])
@@ -369,3 +346,542 @@ def test_evolution_refuses_a_moved_remote_main(tmp_path):
     with pytest.raises(RuntimeError,match="origin/main moved"):
         commit_evolution(worktree,["src/analysis-demo.ts"],"evo(reverse): stale",head,settings)
     _git(["worktree","remove","--force",str(worktree)],cwd=repo)
+
+
+
+def test_sandbox_forwards_only_explicit_controlled_execution_environment(monkeypatch,tmp_path):
+    import subprocess
+    from types import SimpleNamespace
+    captured={}
+    def fake_run(command,**kwargs):
+        captured["command"]=command
+        captured["kwargs"]=kwargs
+        return SimpleNamespace(returncode=0,stdout="ok",stderr="")
+    monkeypatch.setattr(subprocess,"run",fake_run)
+    sandbox_env={
+        "REVERSE_MODE":"CONTROLLED_EXECUTION",
+        "REVERSE_COMMAND_ALLOWLIST":"node",
+        "REVERSE_CWD_ROOT":"/workspace/tests/reverse/grounding-corpus",
+        "REVERSE_HOME":"/tmp/reverse-grounding",
+    }
+    result=_run(["node","--version"],tmp_path,sandbox_env=sandbox_env)
+    assert result["ok"] is True
+    for key,value in sandbox_env.items():
+        assert f"{key}={value}" in captured["command"]
+    assert set(captured["kwargs"]["env"]) == {"PATH","LANG"}
+
+
+def test_sandbox_rejects_unapproved_environment_keys(tmp_path):
+    with pytest.raises(ValueError,match="not allowlisted"):
+        _run(["node","--version"],tmp_path,sandbox_env={"GEMINI_API_KEY":"must-not-enter"})
+
+
+
+def test_rollback_path_policy_matches_critic_for_shared_corpus():
+    from pathlib import Path
+    from aether.core.critic import path_decision
+
+    root = Path(__file__).resolve().parents[2]
+    helper = root / "scripts" / "aether-evolution-path-policy.sh"
+    settings_file = root / "aether" / "config" / "settings.yaml"
+    settings = load_settings()
+    paths = [
+        "src/analysis-main.ts",
+        "src/nested/analysis-nested.ts",
+        "src/nested/deep/benchmark-run.ts",
+        "src/providers-core.ts",
+        "src/nested/deep/providers-core.ts",
+        "src/other.ts",
+        "src/nested/analysis-main.js",
+        "src/../analysis-main.ts",
+        "/src/analysis-main.ts",
+        "aether/core/analysis-main.ts",
+        "src//analysis-main.ts",
+        "src/nested/./analysis-main.ts",
+        r"src\nested\analysis-main.ts",
+    ]
+    for path in paths:
+        expected = path_decision(path, settings)[0]
+        result = subprocess.run(
+            [
+                "bash", "-c",
+                'source "$1"; aether_evolution_path_allowed "$2" "$3"',
+                "bash", str(helper), path, str(settings_file),
+            ],
+            capture_output=True, text=True, check=False,
+        )
+        assert (result.returncode == 0) is expected, path
+
+    maximum = subprocess.run(
+        [
+            "bash", "-c",
+            'source "$1"; aether_evolution_max_changed_files "$2"',
+            "bash", str(helper), str(settings_file),
+        ],
+        capture_output=True, text=True, check=True,
+    )
+    assert int(maximum.stdout.strip()) == settings["security"]["max_changed_files"]
+
+
+def test_remote_rollback_script_accepts_nested_allowlisted_path(tmp_path):
+    import os
+    from pathlib import Path
+
+    bare, repo, source, baseline_sha = _seed_repo(
+        tmp_path, "src/nested/deep/analysis-demo.ts"
+    )
+    source.write_text("export const value = 2;\\n", encoding="utf-8")
+    relative = source.relative_to(repo).as_posix()
+    _git(["add", relative], cwd=repo)
+    _git(["commit", "-m", "evo(reverse): nested rollback test"], cwd=repo)
+    evolution_sha = _git(["rev-parse", "HEAD"], cwd=repo)
+    _git(["push", "origin", "main"], cwd=repo)
+    _git(["config", "--unset", "user.name"], cwd=repo)
+    _git(["config", "--unset", "user.email"], cwd=repo)
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / "aether-rollback-evolution.sh"
+    result = subprocess.run(
+        ["bash", str(script)], cwd=repo, capture_output=True, text=True,
+        env={**os.environ, "EVOLUTION_SHA": evolution_sha}, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Remote rollback verified on origin/main." in result.stdout
+    remote_sha = _git(["--git-dir", str(bare), "rev-parse", "refs/heads/main"])
+    remote_tree = _git(["--git-dir", str(bare), "rev-parse", f"{remote_sha}^{{tree}}"])
+    baseline_tree = _git(["--git-dir", str(bare), "rev-parse", f"{baseline_sha}^{{tree}}"])
+    assert remote_tree == baseline_tree
+
+
+def test_remote_rollback_refuses_unallowlisted_nested_path(tmp_path):
+    import os
+    from pathlib import Path
+
+    bare, repo, source, baseline_sha = _seed_repo(
+        tmp_path, "src/nested/deep/unapproved.ts"
+    )
+    source.write_text("export const value = 2;\\n", encoding="utf-8")
+    relative = source.relative_to(repo).as_posix()
+    _git(["add", relative], cwd=repo)
+    _git(["commit", "-m", "evo(reverse): disallowed nested rollback test"], cwd=repo)
+    evolution_sha = _git(["rev-parse", "HEAD"], cwd=repo)
+    _git(["push", "origin", "main"], cwd=repo)
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / "aether-rollback-evolution.sh"
+    result = subprocess.run(
+        ["bash", str(script)], cwd=repo, capture_output=True, text=True,
+        env={**os.environ, "EVOLUTION_SHA": evolution_sha}, timeout=30,
+    )
+    assert result.returncode == 6
+    remote_sha = _git(["--git-dir", str(bare), "rev-parse", "refs/heads/main"])
+    assert remote_sha == evolution_sha
+
+
+
+def test_commit_evolution_refuses_stale_fetch_head_when_fetch_fails(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from aether.core import git_sync
+
+    expected = "a" * 40
+    candidate = "b" * 40
+    remote = "c" * 40
+    remote_reads = 0
+
+    def fake_run(args, cwd=None, timeout=30):
+        nonlocal remote_reads
+        if args[0] == "ls-remote":
+            remote_reads += 1
+            sha = expected if remote_reads == 1 else remote
+            return SimpleNamespace(returncode=0, stdout=sha + " refs/heads/main", stderr="")
+        if args[0] in {"config", "add", "commit"}:
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        if args[:2] == ["rev-parse", "HEAD"]:
+            return SimpleNamespace(returncode=0, stdout=candidate, stderr="")
+        if args[:2] == ["rev-parse", "HEAD^"]:
+            return SimpleNamespace(returncode=0, stdout=expected, stderr="")
+        if args[0] == "push":
+            return SimpleNamespace(returncode=1, stdout="", stderr="rejected")
+        if args[0] == "fetch":
+            return SimpleNamespace(returncode=128, stdout="", stderr="network unavailable")
+        if args[:2] == ["rev-parse", "FETCH_HEAD"]:
+            raise AssertionError("stale FETCH_HEAD must never be inspected")
+        raise AssertionError("unexpected git command")
+
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+    monkeypatch.setattr(git_sync, "validate_changed_paths", lambda *_: {"approved": True, "rejected": []})
+    with pytest.raises(git_sync.EvolutionPublishedError, match="Cannot fetch origin/main"):
+        git_sync.commit_evolution(
+            tmp_path, ["src/analysis-demo.ts"], "test candidate", expected,
+            {"security": {"evolution_enabled": True, "max_changed_files": 1}},
+        )
+
+
+def test_evolution_refuses_missing_t2_preregistration_before_model_generation(monkeypatch):
+    import aether.core.evolution as evolution
+
+    hypothesis = ConsciousHypothesis(
+        target_component="src/analysis-binary.ts",
+        intervention="reduce repeated work",
+        expected_effect="lower latency",
+        metric_id="M-03",
+        risk_factors=[],
+    )
+    monkeypatch.setattr(evolution, "load_settings", lambda: {
+        "security": {"evolution_enabled": True, "critic_min_score": 0.70, "protected_paths": ["aether/core/", "aether/storage/", ".github/workflows/"], "allowed_evolution_paths": ["src/**/analysis-*.ts"], "max_changed_files": 1}
+    })
+    monkeypatch.setattr(evolution, "_only_mutable_state_is_dirty", lambda: [])
+    called = {"generate": False}
+    monkeypatch.setattr(evolution, "generate", lambda *args, **kwargs: called.update(generate=True))
+    result = evolution.run_evolution(
+        hypothesis, {"approved": True, "approval_score": 0.95, "evidence_refs": ["ev-a"]}
+    )
+    assert result["status"] == "rejected_t2_03"
+    assert result["reason"] == "preregistration_binding_required"
+    assert called["generate"] is False
+
+
+def test_commit_evolution_pushes_the_exact_t2_prepared_candidate_sha(monkeypatch, tmp_path):
+    import subprocess
+    from types import SimpleNamespace
+    import aether.core.git_sync as git_sync
+
+    repo = tmp_path / "prepared-candidate"
+    repo.mkdir()
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    git("init")
+    git("config", "user.name", "test")
+    git("config", "user.email", "test@example.invalid")
+    target = repo / "src" / "analysis-demo.ts"
+    target.parent.mkdir()
+    target.write_text("export const value = 1;\n", encoding="utf-8")
+    git("add", "src/analysis-demo.ts")
+    git("commit", "-m", "base")
+    base_sha = git("rev-parse", "HEAD")
+    target.write_text("export const value = 2;\n", encoding="utf-8")
+    git("add", "src/analysis-demo.ts")
+    tree_sha = git("write-tree")
+    prepared_sha = git(
+        "commit-tree", tree_sha, "-p", base_sha, "-m", "evo(reverse): prepared candidate"
+    )
+
+    remote = {"sha": base_sha}
+    real_run = git_sync._run
+    def fake_run(args, cwd, timeout=30):
+        if args[:1] == ["ls-remote"]:
+            return SimpleNamespace(
+                returncode=0, stdout=remote["sha"] + "\trefs/heads/main\n", stderr=""
+            )
+        if args[:1] == ["push"]:
+            remote["sha"] = args[2].split(":", 1)[0]
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return real_run(args, cwd=cwd, timeout=timeout)
+
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+    settings = {
+        "security": {
+            "evolution_enabled": True,
+            "max_changed_files": 1,
+            "protected_paths": ["aether/core/", "aether/storage/"],
+            "allowed_evolution_paths": ["src/**/analysis-*.ts"],
+        }
+    }
+    result = git_sync.commit_evolution(
+        repo,
+        ["src/analysis-demo.ts"],
+        "prepared candidate",
+        base_sha,
+        settings,
+        expected_tree_sha=tree_sha,
+        prepared_commit_sha=prepared_sha,
+    )
+    assert result == prepared_sha
+    assert remote["sha"] == prepared_sha
+    assert git("rev-parse", "HEAD") == base_sha
+
+
+def test_test_evolution_publishes_only_to_a_disposable_ref(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    import aether.core.git_sync as git_sync
+    sha = "a" * 40
+    candidate = "b" * 40
+    branch = "aether-test-evolution/" + "c" * 32
+    calls = []
+    responses = [
+        SimpleNamespace(returncode=0, stdout=sha + "\trefs/heads/main\n", stderr=""),
+        SimpleNamespace(returncode=0, stdout=sha + "\n", stderr=""),
+        SimpleNamespace(returncode=0, stdout="evo(reverse): isolated test\n", stderr=""),
+        SimpleNamespace(returncode=0, stdout="", stderr=""),
+        SimpleNamespace(returncode=0, stdout=candidate + "\trefs/heads/" + branch + "\n", stderr=""),
+    ]
+    def fake_run(args, cwd=None, timeout=30):
+        calls.append(args)
+        return responses.pop(0)
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+    result = publish_test_candidate(tmp_path, candidate, sha, branch)
+    assert result["verified"] is True
+    assert calls[-2] == ["push", "origin", f"{candidate}:refs/heads/{branch}"]
+    assert calls[0] == ["ls-remote", "origin", "refs/heads/main"]
+
+
+def test_test_evolution_branch_cleanup_is_verified_without_touching_main(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    import aether.core.git_sync as git_sync
+    branch = "aether-test-evolution/" + "d" * 32
+    calls = []
+    responses = [
+        SimpleNamespace(returncode=0, stdout="", stderr=""),
+        SimpleNamespace(returncode=0, stdout="", stderr=""),
+    ]
+    def fake_run(args, cwd=None, timeout=30):
+        calls.append(args)
+        return responses.pop(0)
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+    result = delete_test_candidate_branch(tmp_path, branch)
+    assert result["verified"] is True
+    assert calls[0] == ["push", "origin", "--delete", branch]
+    assert calls[1] == ["ls-remote", "origin", f"refs/heads/{branch}"]
+
+
+def test_remote_checks_reject_non_test_non_main_refs(monkeypatch):
+    import aether.core.git_sync as git_sync
+    monkeypatch.setenv("GITHUB_REPOSITORY", "ecooorg/reverse")
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    result = git_sync.dispatch_required_checks("a" * 40, ref="feature/untrusted")
+    assert result["ok"] is False
+    assert "disposable test-evolution refs" in result["reason"]
+
+
+def test_test_evolution_requires_global_evolution_to_remain_disabled(monkeypatch):
+    import aether.core.evolution as evolution
+    hypothesis = ConsciousHypothesis(target_component="src/analysis-x.ts", intervention="reduce work", expected_effect="latency", risk_factors=[])
+    monkeypatch.setattr(evolution, "load_settings", lambda: {"security": {
+        "evolution_enabled": True, "test_evolution_enabled": True, "critic_min_score": 0.70
+    }})
+    result = evolution.run_evolution(hypothesis, {"approved": True, "approval_score": 0.99}, test_mode=True)
+    assert result["status"] == "test_evolution_disabled"
+
+
+def test_test_evolution_mode_is_available_without_enabling_global_evolution(monkeypatch):
+    import aether.core.evolution as evolution
+    hypothesis = ConsciousHypothesis(target_component="src/analysis-x.ts", intervention="reduce work", expected_effect="latency", risk_factors=[])
+    monkeypatch.setattr(evolution, "load_settings", lambda: {"security": {
+        "evolution_enabled": False, "test_evolution_enabled": True, "critic_min_score": 0.70
+    }})
+    result = evolution.run_evolution(hypothesis, {"approved": True, "approval_score": 0.69}, test_mode=True)
+    assert result["status"] == "rejected_critic_score"
+
+
+def test_preregistration_at_current_head_is_valid_base(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "test"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repo, check=True)
+    (repo / "seed.txt").write_text("seed", encoding="utf-8")
+    subprocess.run(["git", "add", "seed.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-qm", "seed"], cwd=repo, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+    result = _verify_preregistration_base(head, head, repo_root=repo)
+    assert result["is_ancestor"] is True
+    assert result["reason"] == "prediction_is_current_base"
+
+
+def test_patch_parser_requires_one_complete_unified_diff_file_header():
+    with pytest.raises(ValueError, match="Headerless candidate"):
+        _patch_paths("@@ -1 +1 @@\n+replacement\n")
+    with pytest.raises(ValueError, match="exactly one complete unified-diff"):
+        _patch_paths("--- a/src/analysis-a.ts\n")
+    hunk_only = "\n".join(["@@ -1 +1 @@", "-old", "+new"]) + "\n"
+    assert _patch_paths(hunk_only, expected_target="src/analysis-a.ts") == [
+        "src/analysis-a.ts"
+    ]
+    complete = "\n".join([
+        "diff --git a/src/analysis-a.ts b/src/analysis-a.ts",
+        "--- a/src/analysis-a.ts",
+        "+++ b/src/analysis-a.ts",
+        "@@ -1 +1 @@",
+        "-old",
+        "+new",
+    ]) + "\n"
+    assert _patch_paths(complete) == ["src/analysis-a.ts"]
+
+
+def test_evolution_rejects_altered_intent_before_candidate_generation(monkeypatch):
+    from types import SimpleNamespace
+    import aether.core.evolution as evolution
+    from aether.core import evidence, trace_preregistration
+
+    target = "src/analysis-binary.ts"
+    hypothesis = ConsciousHypothesis(
+        target_component=target,
+        intervention="remove repeated parsing",
+        expected_effect="reduce latency",
+        metric_id="M-03",
+        risk_factors=["parser compatibility"],
+    )
+    monkeypatch.setattr(evolution, "load_settings", lambda: {
+        "security": {
+            "evolution_enabled": False,
+            "test_evolution_enabled": True,
+            "critic_min_score": 0.70,
+            "protected_paths": ["aether/core/", "aether/storage/", ".github/workflows/"],
+            "allowed_evolution_paths": ["src/**/analysis-*.ts"],
+            "max_changed_files": 1,
+        }
+    })
+    monkeypatch.setattr(evolution, "path_decision", lambda *_args: (True, "allowlisted"))
+    monkeypatch.setattr(evolution, "_only_mutable_state_is_dirty", lambda: [])
+    monkeypatch.setattr(
+        evolution.subprocess, "run",
+        lambda *_args, **_kwargs: SimpleNamespace(stdout="a" * 40, returncode=0),
+    )
+    monkeypatch.setattr(
+        trace_preregistration, "verify_prediction_chain",
+        lambda: {"verified": True, "status": "verified"},
+    )
+    monkeypatch.setattr(
+        trace_preregistration, "load_prediction_record",
+        lambda _prediction_id: {
+            "target_path": target,
+            "candidate_hash": "sha256:" + "b" * 64,
+        },
+    )
+    monkeypatch.setattr(
+        trace_preregistration, "candidate_intent_hash",
+        lambda _hypothesis: "sha256:" + "a" * 64,
+    )
+    monkeypatch.setattr(evidence, "evidence_for_edge", lambda _ids: [{"id": "ev-1"}])
+    generated = {"called": False}
+    monkeypatch.setattr(
+        evolution, "generate",
+        lambda *_args, **_kwargs: generated.update(called=True),
+    )
+
+    result = evolution.run_evolution(
+        hypothesis,
+        {
+            "approved": True,
+            "approval_score": 0.95,
+            "trace_preregistration": {
+                "prediction_id": "pred-1",
+                "evidence_ids": ["ev-1"],
+            },
+        },
+        test_mode=True,
+    )
+    assert result["status"] == "rejected_t2_03"
+    assert result["reason"] == "prediction_intent_hash_mismatch"
+    assert generated["called"] is False
+
+
+def test_evolution_worktree_check_ignores_only_python_bytecode_artifacts(monkeypatch):
+    from types import SimpleNamespace
+    import aether.core.evolution as evolution
+
+    monkeypatch.setattr(
+        evolution.subprocess, "run",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            stdout="?? aether/__pycache__/module.cpython-312.pyc" + chr(10) + "?? src/analysis-new.ts" + chr(10)
+        ),
+    )
+    assert evolution._only_mutable_state_is_dirty() == ["src/analysis-new.ts"]
+
+
+def test_sandbox_build_and_both_test_suites_share_one_container(tmp_path, monkeypatch):
+    import json
+    import aether.core.evolution as evolution
+
+    steps = {
+        "build": {"ok": True, "seconds": 1.0},
+        "node_tests": {"ok": True, "seconds": 2.0},
+        "python_tests": {"ok": True, "seconds": 3.0},
+    }
+    def fake_run(args, workspace, timeout):
+        assert args[:2] == ["python", "-c"]
+        assert "npm" in args[2] and "pytest" in args[2]
+        assert timeout == 300
+        return {
+            "ok": True,
+            "seconds": 6.0,
+            "stdout": "AETHER_VALIDATION_RESULT=" + json.dumps(steps),
+            "stderr": "",
+        }
+
+    monkeypatch.setattr(evolution, "_run", fake_run)
+    result = evolution._validate_sandbox_tree(tmp_path)
+    assert result["ok"] is True
+    assert set(result["steps"]) == {"build", "node_tests", "python_tests"}
+    assert result["seconds"] == 6.0
+
+
+def test_sandbox_validation_preserves_concise_node_failure_names():
+    import aether.core.evolution as evolution
+
+    source = open(evolution.__file__, encoding="utf-8").read()
+    assert 'line.lstrip().startswith("not ok ")' in source
+    assert '"failure_summary": failure_summary' in source
+    assert 'completed.stdout[-500:]' in source
+
+
+
+def test_candidate_patch_application_is_atomic_and_scoped(tmp_path):
+    from aether.core.evolution import _apply_candidate_patch
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(["init", "-q", "-b", "main"], cwd=repo)
+    _git(["config", "user.name", "test"], cwd=repo)
+    _git(["config", "user.email", "test@example.invalid"], cwd=repo)
+    target = repo / "src" / "analysis-demo.ts"
+    target.parent.mkdir()
+    target.write_text("export const value = 1;\n", encoding="utf-8")
+    _git(["add", "src/analysis-demo.ts"], cwd=repo)
+    _git(["commit", "-qm", "baseline"], cwd=repo)
+
+    candidate = tmp_path / "candidate"
+    _git(["worktree", "add", "--detach", str(candidate), "HEAD"], cwd=repo)
+    candidate_target = candidate / "src" / "analysis-demo.ts"
+    good = "--- a/src/analysis-demo.ts\n+++ b/src/analysis-demo.ts\n@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;\n"
+    _apply_candidate_patch(candidate, good, "src/analysis-demo.ts")
+    assert candidate_target.read_text(encoding="utf-8") == "export const value = 2;\n"
+    assert target.read_text(encoding="utf-8") == "export const value = 1;\n"
+    assert _git(["diff", "--name-only"], cwd=candidate) == "src/analysis-demo.ts"
+    assert not (candidate / ".aether-candidate.patch").exists()
+
+    _git(["restore", "--worktree", "--", "src/analysis-demo.ts"], cwd=candidate)
+    drifted = good.replace("value = 1", "value = 9")
+    before = candidate_target.read_text(encoding="utf-8")
+    with pytest.raises(RuntimeError, match="does not apply cleanly"):
+        _apply_candidate_patch(candidate, drifted, "src/analysis-demo.ts")
+    assert candidate_target.read_text(encoding="utf-8") == before
+    assert target.read_text(encoding="utf-8") == "export const value = 1;\n"
+    assert _git(["diff", "--name-only"], cwd=candidate) == ""
+    assert not (candidate / ".aether-candidate.patch").exists()
+    _git(["worktree", "remove", "--force", str(candidate)], cwd=repo)
+
+def test_disposable_ref_cleanup_failure_is_not_reported_as_verified(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    import aether.core.git_sync as git_sync
+
+    branch = "aether-test-evolution/" + "e" * 32
+    calls = []
+
+    def fake_run(args, cwd=None, timeout=30):
+        calls.append(args)
+        if args[:3] == ["push", "origin", "--delete"]:
+            return SimpleNamespace(returncode=1, stdout="", stderr="remote rejected")
+        return SimpleNamespace(
+            returncode=0,
+            stdout="f" * 40 + "\trefs/heads/" + branch + "\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+    result = git_sync.delete_test_candidate_branch(tmp_path, branch)
+    assert result["verified"] is False
+    assert result["branch"] == branch
+    assert calls[0] == ["push", "origin", "--delete", branch]
+    assert calls[1] == ["ls-remote", "origin", f"refs/heads/{branch}"]

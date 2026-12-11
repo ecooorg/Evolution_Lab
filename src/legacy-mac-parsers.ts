@@ -467,11 +467,12 @@ export function detectArchiveContainers(b: Buffer): string[] {
     return [...new Set(out)];
 }
 export function parseInfoPlistSummary(text: string): string | null {
-    // Minimal XML plist field grab; not a full parser.
+    // Minimal XML plist field grab; not a full parser. Only a bounded prefix is examined.
+    text = text.slice(0, 65536);
     const grab = (key: string): string | null => {
         const re = new RegExp(`<key>${key}<\\/key>\\s*<string>([^<]+)<\\/string>`, 'i');
         const m = text.match(re);
-        return m ? m[1].trim() : null;
+        return m ? m[1].trim().slice(0, 256) : null;
     };
     const id = grab('CFBundleIdentifier');
     const exe = grab('CFBundleExecutable');

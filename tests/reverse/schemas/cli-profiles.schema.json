@@ -1,0 +1,583 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "health": {
+      "type": "object",
+      "required": [
+        "operation",
+        "status",
+        "requiredNode",
+        "storeWritable",
+        "providers"
+      ],
+      "properties": {
+        "operation": {
+          "const": "doctor"
+        },
+        "status": {
+          "const": "completed"
+        },
+        "requiredNode": {
+          "type": "string"
+        },
+        "storeWritable": {
+          "type": "boolean"
+        },
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "state",
+              "capabilities"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "analyzers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "capabilities"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "source_inventory": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "source_inventory"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "fileCount",
+              "totalBytes",
+              "approximateLines",
+              "filesByExtension",
+              "externalImportReferences",
+              "packageManifest"
+            ],
+            "properties": {
+              "fileCount": {
+                "type": "integer"
+              },
+              "totalBytes": {
+                "type": "integer"
+              },
+              "approximateLines": {
+                "type": "integer"
+              },
+              "filesByExtension": {
+                "type": "object"
+              },
+              "externalImportReferences": {
+                "type": "array"
+              },
+              "packageManifest": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "version",
+                  "dependencies"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "dependencies": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "dependency_analysis"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "declaredVersion",
+              "resolvedVersion",
+              "source",
+              "direct"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "declaredVersion": {
+                "type": "string"
+              },
+              "resolvedVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "direct": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    },
+    "binary_header": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "binary_analysis"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "format",
+              "bitness",
+              "endian",
+              "architecture",
+              "fileSize",
+              "entryPoint"
+            ],
+            "properties": {
+              "format": {
+                "type": "string"
+              },
+              "bitness": {
+                "type": "integer"
+              },
+              "endian": {
+                "type": "string"
+              },
+              "architecture": {
+                "type": "string"
+              },
+              "fileSize": {
+                "type": "integer"
+              },
+              "entryPoint": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    },
+    "bench_cli": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "benchmark"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "repetitionsRequested",
+              "repetitionsCompleted",
+              "successfulRuns",
+              "meanDurationMs",
+              "medianDurationMs",
+              "resourceMetrics",
+              "runs"
+            ],
+            "properties": {
+              "repetitionsRequested": {
+                "type": "integer"
+              },
+              "repetitionsCompleted": {
+                "type": "integer"
+              },
+              "successfulRuns": {
+                "type": "integer"
+              },
+              "meanDurationMs": {
+                "type": "number"
+              },
+              "medianDurationMs": {
+                "type": "number"
+              },
+              "resourceMetrics": {
+                "type": "object",
+                "required": [
+                  "method",
+                  "runsWithData",
+                  "runsMeasured",
+                  "available"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string"
+                  },
+                  "runsWithData": {
+                    "type": "integer"
+                  },
+                  "runsMeasured": {
+                    "type": "integer"
+                  },
+                  "available": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "runs": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    },
+    "validate_golden": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "behavior_validation"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "passed",
+              "checks",
+              "benchmarkId",
+              "equivalenceProven"
+            ],
+            "properties": {
+              "passed": {
+                "type": "boolean"
+              },
+              "checks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "passed"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "passed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "benchmarkId": {
+                "type": "string"
+              },
+              "equivalenceProven": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    },
+    "compare_runs": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "operation",
+        "status",
+        "findings",
+        "evidence",
+        "limitations",
+        "errors",
+        "coverage"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "operation": {
+          "const": "benchmark_comparison"
+        },
+        "status": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "beforeMeanMs",
+              "afterMeanMs",
+              "deltaMs",
+              "changePercent",
+              "improved",
+              "verdict",
+              "reason",
+              "environmentComparable"
+            ],
+            "properties": {
+              "beforeMeanMs": {
+                "type": "number"
+              },
+              "afterMeanMs": {
+                "type": "number"
+              },
+              "deltaMs": {
+                "type": "number"
+              },
+              "changePercent": {
+                "type": "number"
+              },
+              "improved": {
+                "type": "boolean"
+              },
+              "verdict": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "environmentComparable": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

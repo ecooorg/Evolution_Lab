@@ -2,13 +2,13 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/mcp-server.ts",
-    "tests/*.ts",
-    "tests/*.mjs"
+    "tests/**/*.ts",
+    "tests/**/*.mjs"
   ],
   "project": [
-    "src/*.ts",
-    "tests/*.ts",
-    "tests/*.mjs"
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.mjs"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
