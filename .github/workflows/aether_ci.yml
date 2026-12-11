@@ -51,6 +51,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from tempfile import TemporaryDirectory
+          import os
           import textwrap
           from aether.core.evolution import _run
 
@@ -73,6 +74,7 @@ jobs:
           assert s.connect_ex(('1.1.1.1',53)) != 0
           """
           with TemporaryDirectory(prefix="aether-sandbox-smoke-") as directory:
+              os.chmod(directory, 0o755)
               result = _run(["python", "-c", textwrap.dedent(probe)], Path(directory), timeout=20)
               if not result["ok"]:
                   raise SystemExit("Sandbox smoke test failed: " + str(result))
