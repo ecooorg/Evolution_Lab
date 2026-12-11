@@ -1,5 +1,10 @@
 # Reverse
 
+## Aether Evolution Lab
+
+A minimal, isolated Aether research agent now lives in [`aether_lab/`](aether_lab/README.md). It proposes a change to one deterministic algorithm, checks exact outputs, measures performance, records a Critic decision and retains evidence without modifying the production Reverse or committing candidates. See the lab README for setup and the manual GitHub Actions workflow.
+
+
 Reverse is a compact, local-first analysis core for software investigation and optimization experiments. It provides a CLI and a standalone Model Context Protocol (MCP) stdio server. It focuses on deterministic observations, repeatable interleaved benchmarks, behavior checks, and typed, hash-chained research evidence rather than embedding an AI planner or reimplementing specialist reverse-engineering tools.
 
 > **Project status:** the authoritative version, roadmap and verification state are in [Roadmap → Status at a glance](docs/ROADMAP.md#status-at-a-glance). Read [CAPABILITIES.md](docs/CAPABILITIES.md) before relying on any result.
