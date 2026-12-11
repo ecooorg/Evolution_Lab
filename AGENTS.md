@@ -1,5 +1,7 @@
 # AGENTS.md — rules for AI assistants working on Reverse
 
+**Repository role:** this is `ecooorg/Evolution_Lab`, an isolated research/test repository. Production code and runtime workflows belong to `ecooorg/Aether_Reverse`. Do not treat lab changes or candidate artifacts as production releases or enable production evolution from this repository.
+
 Reverse is a compact, local-first analysis core (CLI plus MCP stdio server) that gives an AI research agent verifiable facts about programs and processes. Everything below applies to every assistant that changes this repository.
 
 ## 1. Start here: read `docs/ROADMAP.md` first
