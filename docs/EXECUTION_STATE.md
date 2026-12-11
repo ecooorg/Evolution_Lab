@@ -4,12 +4,12 @@ Checkpoint for the current multi-step execution (AGENTS.md 14.8). Status lives i
 
 **Status:** IN_PROGRESS
 **Objective:** autonomous Aether evolution: candidates that pass every gate in the isolated test lane and carry E4 evidence; `evolution_enabled=false` stays until the owner decides.
-**Version:** 4.36.0 (production `ecooorg/Aether_Reverse` and lab `ecooorg/Evolution_Lab`).
+**Version:** 4.38.0 (production `ecooorg/Aether_Reverse` and lab `ecooorg/Evolution_Lab`).
 
-## Delivered in 4.23–4.36 (details and run ids: NEXT.md, "Evolution lane 4.23–4.27" and later lines)
+## Delivered in 4.23–4.38 (details and run ids: NEXT.md, "Evolution lane 4.23–4.27" and later lines)
 
 - EV-02 admission prefilter, EV-03 E4-measurable pairs, EV-04 measurement context, EV-05 in-process timing, EV-06 baseline CPU profile, CG-13 type-check repair, B1 E4 measurement, B3 candidate pre-screen, G4-FLAKE fix, EV-07 exact operation-count E4, B4 fitness and B5 outcome predictor (shadow). Course change agreed 2026-12-11: NEXT.md Wave G ; EV-08 attribution steering, EV-09 mutation operators and EV-11 predictor calibration delivered in 4.36.
-- First `test_validated` cycle at attempt 71; seven by attempt 79 (71, 73, 75–79). No candidate has yet produced E4 evidence (all measured effects within the noise floor, 0.04–0.08 on GitHub runners).
+- First `test_validated` cycle at attempt 71; ten by attempt 86 (71, 73, 75–79, 81, 83, 85, 86). No candidate has yet produced E4 evidence (all measured effects within the noise floor, 0.04–0.08 on GitHub runners).
 
 ## Known limits
 
