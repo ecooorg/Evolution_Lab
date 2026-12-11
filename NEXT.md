@@ -329,3 +329,6 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - [x] CG-13 (4.25) — host `tsc --noEmit` of the edited target before the sandbox; diagnostics return as untrusted data within `MAX_REPAIRS`. A sandbox compile failure after 4.25 is a CG-13 defect.
 - [x] EV-03 (4.26) — when possible, only E4-measurable pairs (`E4_METRIC_SCOPE`) are offered.
 - [x] EV-04 (4.27) — planner and edit prompts state what the metric times and what E4 needs. Evidence contract: record the first attempt with `e4_shadow.status=e4_produced`.
+- Attempt 76 (`48801520758`, base `2fefb30`, 4.27.0, EV-04 context): `test_validated` (4th); (M-03, `src/benchmark-engine.ts`); remote `48802089628`, `48802095068`, `48802099268`, `48802104381`; E4 noise floor 0.067, effect 0.001 → no E4. The CLI wall time is dominated by node start-up, so a source edit barely moves it.
+- [x] EV-05 (4.28) — M-04…M-06 are timed in-process (warm-up call, then 3/3/10 calls of `analyzeBinary`/`analyzeSource`/`analyzeDependencies` from the arm's `dist/`), findings digest unchanged as correctness. Local emulation, seeded 25 ms per call: M-06 faster → E4 (effect 0.95, floor 0.076); M-04/M-05 direction correct but inside this VM's I/O noise floor. M-03 keeps the CLI measurement.
+

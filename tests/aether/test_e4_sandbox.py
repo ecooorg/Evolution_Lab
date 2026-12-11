@@ -44,7 +44,7 @@ def test_faster_candidate_produces_e4_in_shadow(tmp_path):
     assert result["status"] == "e4_produced" and result["mode"] == "shadow"
     assert result["evolution_authority"] is False and result["observation_count"] == 21
     assert {item["class"] for item in result["evidence"]} == {"E4"}
-    assert seen["metric_id"] == "M-04" and result["metric"] == "cli_binary_header_wall_ms"
+    assert seen["metric_id"] == "M-04" and result["metric"] == "analyze_binary_call_ms"
     assert seen["a"] == ["src"] and seen["b"] == "candidate"  # .git and node_modules are not copied
     assert not (tmp_path / "work" / "e4-measure").exists()
 
@@ -113,3 +113,15 @@ def test_behaviour_change_and_unmeasurable_metrics_yield_no_e4(tmp_path):
         result = e4_sandbox.measure_candidate_e4(baseline, candidate, tmp_path / "w", _fake_run(times),
                                                  metric_id=metric_id, min_effect=0.05)
         assert result["status"] == "unavailable" and result["reason"] == "metric_not_sandbox_measurable"
+
+
+def test_in_process_harness_is_used_for_analysis_metrics():
+    """EV-05: M-04..M-06 time the analysis function in-process; M-03 times the CLI process."""
+    script = e4_sandbox.E4_MEASURE_SCRIPT
+    for module, function in (("analysis-binary.js", "analyzeBinary"), ("analysis-source.js", "analyzeSource"),
+                             ("analysis-dependencies.js", "analyzeDependencies")):
+        assert f'("{module}", "{function}"' in script
+    assert "--input-type=module" in script and "last.findings" in script
+    assert '"benchmark", "--command", "node"' in script
+    assert "in-process" in e4_sandbox.measurement_context("M-04")
+    assert "process (CLI start" in e4_sandbox.measurement_context("M-03")

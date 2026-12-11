@@ -22,17 +22,20 @@ from aether.core.publication_gate import MIN_INTERLEAVED_RUNS
 
 METRIC_NAMES = {
     "M-03": "cli_bench_wall_ms",
-    "M-04": "cli_binary_header_wall_ms",
-    "M-05": "cli_source_inventory_wall_ms",
-    "M-06": "cli_dependencies_wall_ms",
+    "M-04": "analyze_binary_call_ms",
+    "M-05": "analyze_source_call_ms",
+    "M-06": "analyze_dependencies_call_ms",
 }
 # EV-04: what each metric's sandbox measurement actually times, for the planner and edit prompts.
 METRIC_MEASUREMENT = {
     "M-03": "wall time of one `reverse benchmark --command node --arg stable-output.mjs --repeat 1 --json` "
             "process (CLI start, module loading, benchmark engine and result serialisation)",
-    "M-04": "wall time of one `reverse binary <node executable> --json` process (ELF header and section parsing)",
-    "M-05": "wall time of one `reverse source <repository src directory> --json` process (source inventory)",
-    "M-06": "wall time of one `reverse dependencies <repository root> --json` process (dependency resolution)",
+    "M-04": "in-process mean time of `analyzeBinary(<node executable>)` from dist/analysis-binary.js over 3 calls "
+            "after one warm-up call (ELF header and section parsing)",
+    "M-05": "in-process mean time of `analyzeSource(<repository src directory>)` from dist/analysis-source.js over "
+            "3 calls after one warm-up call (source inventory)",
+    "M-06": "in-process mean time of `analyzeDependencies(<repository root>)` from dist/analysis-dependencies.js "
+            "over 10 calls after one warm-up call (dependency resolution)",
 }
 
 
@@ -64,16 +67,26 @@ work = os.getcwd()  # /workspace inside the sandbox
 trees = {"baseline": work + "/a", "candidate": work + "/b", "control": work + "/a"}
 corpus = work + "/a/tests/reverse/grounding-corpus"
 node = os.path.realpath(shutil.which("node") or "node")
+metric_id = spec["metric_id"]
 # Every arm analyses the SAME input (the baseline tree, the node executable or the fixed corpus); only the
-# Reverse code under test differs. The correctness fingerprint is the digest of the findings.
-commands = {
-    "M-03": ["benchmark", "--command", "node", "--arg", "stable-output.mjs", "--cwd", corpus,
-             "--timeout", "5000", "--repeat", "1"],
-    "M-04": ["binary", node],
-    "M-05": ["source", work + "/a/src"],
-    "M-06": ["dependencies", work + "/a"],
+# Reverse code under test differs. M-04..M-06 time the analysis function in-process (EV-05), so node start-up
+# does not drown the effect; M-03 times the whole benchmark CLI process.
+calls = {
+    "M-04": ("analysis-binary.js", "analyzeBinary", node, 3),
+    "M-05": ("analysis-source.js", "analyzeSource", work + "/a/src", 3),
+    "M-06": ("analysis-dependencies.js", "analyzeDependencies", work + "/a", 10),
 }
-args = commands[spec["metric_id"]]
+HARNESS = (
+    "import { createHash } from 'node:crypto';"
+    "const [mod, fn, arg, k] = process.argv.slice(1);"
+    "const f = (await import(process.cwd() + '/dist/' + mod))[fn];"
+    "let last = await f(arg);"
+    "const t = performance.now();"
+    "for (let i = 0; i < Number(k); i += 1) { last = await f(arg); }"
+    "const ms = (performance.now() - t) / Number(k);"
+    "const digest = createHash('sha256').update(JSON.stringify(last.findings ?? null)).digest('hex').slice(0, 16);"
+    "process.stdout.write(JSON.stringify({ ms, status: last.status, digest }));"
+)
 env = dict(os.environ, REVERSE_MODE="CONTROLLED_EXECUTION", REVERSE_COMMAND_ALLOWLIST="node",
            REVERSE_CWD_ROOT=corpus, REVERSE_HOME="/tmp/aether-e4-reverse-home")
 tsc = work + "/node_modules/typescript/bin/tsc"
@@ -88,19 +101,26 @@ observations = []
 if all(built):
     for step in spec["schedule"]:
         root = trees[step["arm"]]
-        started = time.perf_counter()
         try:
-            done = subprocess.run(["node", "dist/cli-main.js", *args, "--json"], cwd=root, env=env,
-                                  capture_output=True, text=True, timeout=60)
+            if metric_id in calls:
+                mod, fn, arg, k = calls[metric_id]
+                argv = ["node", "--input-type=module", "-e", HARNESS, mod, fn, arg, str(k)]
+            else:
+                argv = ["node", "dist/cli-main.js", "benchmark", "--command", "node", "--arg", "stable-output.mjs",
+                        "--cwd", corpus, "--timeout", "5000", "--repeat", "1", "--json"]
+            started = time.perf_counter()
+            done = subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True, timeout=120)
             elapsed = (time.perf_counter() - started) * 1000.0
             try:
                 result = json.loads(done.stdout)
                 status = result.get("status")
-                findings = None if spec["metric_id"] == "M-03" else result.get("findings")
-                digest = hashlib.sha256(json.dumps(findings, sort_keys=True).encode()).hexdigest()[:16]
-            except (ValueError, AttributeError):
+                if metric_id in calls:
+                    elapsed, digest = float(result["ms"]), result.get("digest")
+                else:
+                    digest = None
+            except (ValueError, AttributeError, KeyError, TypeError):
                 status, digest = None, None
-            observations.append([step["arm"], step["pair"], round(elapsed, 2), done.returncode, status, digest])
+            observations.append([step["arm"], step["pair"], round(elapsed, 3), done.returncode, status, digest])
         except (OSError, subprocess.SubprocessError):
             observations.append([step["arm"], step["pair"], None, None, None, None])
 print("AETHER_E4_RESULT=" + json.dumps({"built": built, "obs": observations}, separators=(",", ":")))
