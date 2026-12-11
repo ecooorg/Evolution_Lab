@@ -21,6 +21,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          echo "Seeding from production repository ecooorg/Aether_Reverse."
           git clone --depth 1 --branch main https://github.com/ecooorg/Aether_Reverse.git source
           git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" testrepo
           SOURCE_SHA="$(git -C source rev-parse HEAD)"
