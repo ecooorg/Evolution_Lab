@@ -33,7 +33,7 @@ class EvolutionAgentTests(unittest.TestCase):
             self.assertFalse(result["candidate_promoted"])
 
     def test_candidate_cannot_import_or_access_runtime(self):
-        unsafe = "import os\\ndef unique_sorted(values):\\n    return sorted(set(values))\\n"
+        unsafe = "import os\ndef unique_sorted(values):\n    return sorted(set(values))\n"
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
                 run_cycle(lambda _source, _task: unsafe, Path(directory))
