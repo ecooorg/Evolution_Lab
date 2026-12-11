@@ -25,12 +25,18 @@ class EvolutionAgentTests(unittest.TestCase):
             self.assertTrue((Path(directory) / "evolution-report.json").is_file())
 
     def test_incorrect_candidate_is_rejected(self):
-        broken = "def unique_sorted(values):\\n    return list(values)\\n"
+        broken = "def unique_sorted(values):\n    return list(values)\n"
         with tempfile.TemporaryDirectory() as directory:
             result = run_cycle(lambda _source, _task: broken, Path(directory))
             self.assertEqual(result["status"], "rejected")
             self.assertEqual(result["correctness"], "fail")
             self.assertFalse(result["candidate_promoted"])
+
+    def test_candidate_cannot_import_or_access_runtime(self):
+        unsafe = "import os\\ndef unique_sorted(values):\\n    return sorted(set(values))\\n"
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                run_cycle(lambda _source, _task: unsafe, Path(directory))
 
 
 if __name__ == "__main__":
