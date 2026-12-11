@@ -16,6 +16,7 @@ from aether.core.git_sync import (EvolutionPublishedError,commit_evolution,delet
 from aether.config_loader import load_settings
 from aether.llm.gemini_client import generate
 from aether.core.candidate_generation import generate_candidate_patch
+from aether.core.publication_gate import evaluate_publication_gate
 from aether.storage.db import connect,reflect
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -528,6 +529,11 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
             test_publication=publish_test_candidate(worktree,preview_commit_sha,head,test_branch)
             commit_sha=preview_commit_sha
         else:
+            # Publication to main needs post-execution E4 evidence (T2-03-D1). No producer exists yet
+            # (NEXT.md CG-09), so this fails closed; the isolated test lane above is not affected.
+            publication_gate=evaluate_publication_gate(None,None)
+            if publication_gate.get("publication_gate_passed") is not True:
+                raise RuntimeError("Publication gate rejected candidate: "+str(publication_gate.get("reason")))
             try:
                 commit_sha=commit_evolution(
                     worktree,changed,commit_message,head,settings,
@@ -633,7 +639,8 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
             except Exception as bookkeeping_exc:
                 details["bookkeeping_error"]=str(bookkeeping_exc)[:1000]
                 return {"status":"applied_unlogged","commit":published_commit,"details":details}
-        details={"reason":str(exc)[:1500],"rollback":"isolated worktree discarded; main was not modified"}
+        details={"reason":str(exc)[:1500],"rollback":"isolated worktree discarded; main was not modified",
+                 "phase_timings":dict(phase_timings),"last_completed_phase":(list(phase_timings)[-1] if phase_timings else None)}
         try:
             _update_safety_ledger(ledger_id,"rejected",details,close=True)
         except Exception:

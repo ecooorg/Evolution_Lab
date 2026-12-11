@@ -1,3 +1,11 @@
+## 4.6 — Two-stage T2-03 gate, phase timings and rewritten NEXT.md
+
+- Owner instruction (quoted): "Гейт по таблице: допуск PSI 0,30, публикация PSI 0,15 с E4"; "полностью переделай файл NEXT.md"; "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции."
+- T2-03 now has an admission stage before execution (PSI ≤ 0.30, robustness ≥ 0.90, confidence > 0.5, preregistered metric; also used by the independent Critic) and a new post-execution publication gate (`aether/core/publication_gate.py`: E4 evidence, PSI ≤ 0.15, robustness ≥ 0.95, green tests, unchanged correctness metrics, ≥ 7 interleaved runs, effect above minimum and noise, passing control). Production publication fails closed until an E4 producer exists (CG-09). The S0–S4 table, evidence weights, Critic threshold, allowlist, protected paths, remote checks, rollback and `evolution_enabled=false` are unchanged.
+- Controlled-trial state now records `phase_timings` and `last_completed_phase`; its authorization basis names the 2026-12-11 standing authorization.
+- `NEXT.md` rewritten: ordered execution waves, Package 4 reconciled, Package 5 mapped to Package 6, stale 21/21 wording replaced.
+- Test change: `test_trace_critic.py` expects the new admission reason name for the same still-rejected weak-evidence fixture. New tests: `test_candidate_gates.py`. Not CI-verified at the time of writing.
+
 ## 4.5 — Record the T2-03 gate finding (documentation only)
 
 - Controlled attempts 50–52 on 4.2.0–4.4.0 passed generation, early application, baseline and preview-commit preparation and were rejected by the T2-03 gate (`stake_or_leave_one_out_gate`). Details and the owner decision are in the NEXT.md section "T2-03 gate reachability". No gate, threshold or safeguard was changed.

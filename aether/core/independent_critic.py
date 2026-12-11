@@ -15,7 +15,7 @@ from aether.core.trace_preregistration import (
     verify_prediction_ancestor,
     verify_prediction_chain,
 )
-from aether.core.trace_uncertainty import actionable, evaluate_claim_uncertainty
+from aether.core.trace_uncertainty import admission_decision, evaluate_claim_uncertainty
 
 _SHA40 = re.compile(r"^[0-9a-f]{40}$")
 _SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -115,7 +115,7 @@ def evaluate_independent_candidate_gate(
             ),
             "metric_preregistered": True,
         }
-        passed = actionable(claim, "S3")
+        passed = admission_decision(claim)
         return {
             "status": "validation_eligible" if passed else "rejected",
             "validation_eligible": passed,

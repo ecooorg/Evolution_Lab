@@ -147,7 +147,7 @@ def test_t2_03_candidate_gate_rejects_non_ancestor_and_psi_failure(monkeypatch):
     assert report["candidate_gate_passed"] is False
     assert report["trace_gate"]["actionable"] is False
     assert report["reason"] in {
-        "prior_sensitivity_undetermined", "stake_or_leave_one_out_gate",
+        "prior_sensitivity_undetermined", "admission_psi_or_robustness_gate",
     }
     assert report["candidate_execution_authorized"] is False
 

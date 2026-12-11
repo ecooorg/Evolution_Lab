@@ -1,6 +1,6 @@
-## Current release and resource policy (4.0)
+## Current release and resource policy (4.6)
 
-Production repository: `ecooorg/Aether_Reverse`. Isolated evolution experiments: `ecooorg/Evolution_Lab`. The product's next releases use decimal numbering only: 4.0 → 4.1 → 4.2 (SemVer carriers: 4.0.0 → 4.1.0 → 4.2.0; no patch-digit releases). The seven configured Gemini project keys are `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `_9`. Per-pulse limits are 98 requests / 84,000 tokens; the controlled test-evolution attempt ceiling is 147. Production evolution remains disabled and safety limits are unchanged.
+Production repository: `ecooorg/Aether_Reverse`. Isolated evolution experiments: `ecooorg/Evolution_Lab`. Product versions are decimal only (SemVer carriers `4.6.0`, next `4.7.0`; no patch-digit releases). Owner rule of 2026-12-11 (quoted): "в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую." — every documentation or product-code change on `main` of both repositories raises the version by one decimal step in all carriers (AGENTS.md section 4). The seven configured Gemini project keys are `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `_9`. Per-pulse limits are 98 requests / 84,000 tokens. The controlled test-evolution attempt ceiling is 147; 52 attempts were recorded when this file was rewritten. Standing owner authorization (quoted, 2026-12-11): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Attempts run automatically on every push to `main` and every 15 minutes; they stay confined to the isolated test lane. Global `evolution_enabled=false`; production evolution remains disabled and every safeguard is unchanged.
 
 ## 🚨 CRITICAL EXECUTION PROTOCOL: ATOMIC PACKAGE COMPLETION
 
@@ -38,11 +38,61 @@ If `BLOCKED > 0`, immediately follow the tag with a concise list of the owner ac
 
 **Development freeze (owner decision, 2026-12-11):** Reverse is now in maintenance-only mode. Do not start or continue product features, compatibility expansion, provider integrations, broad refactors, or non-essential hardening. Only critical fixes are allowed: security vulnerabilities, data loss/corruption, reproducible regressions that break existing supported behavior, or CI/release blockers. All other Reverse roadmap/debt work is deferred while evolution research moves to `ecooorg/Evolution_Lab`. This freeze does not change runtime safety settings or authorize production evolution.
 
-**Canonical repositories:** production code and runtime workflows: `ecooorg/Aether_Reverse`; isolated experiment harness and model-backed lab: `ecooorg/Evolution_Lab`. **Source of truth:** this file. **Delivery branch:** `main`. **Queue:** five ordered packages (Packages 1–2 contain only verified completed scope; Packages 3–4 contain bounded repository-local work; Package 5 is the final evidence/external-validation gate before any full-scale evolution decision).  
+**Canonical repositories:** production code and runtime workflows: `ecooorg/Aether_Reverse`; isolated experiment harness and model-backed lab: `ecooorg/Evolution_Lab`. **Source of truth:** this file. **Delivery branch:** `main`. **Queue:** six packages kept for traceability (Packages 1–3 are verified history; Package 4 is reconciled and frozen; Package 5 is fully superseded by Package 6; Package 6 holds the open evidence gates). **The order of work is the "Execution order" section below, not package number.**  
 **Execution rule:** work every task in the active package; parallelize independent product changes and verification iterations; do not pull future-package tasks forward; do not close the package until its executable work and maximum feasible verification are complete and exact-SHA CI is green. Product changes go directly to `main`; branches are only for isolated experiments/tests.  
 **Safety baseline:** global `evolution_enabled=false`; G5 shadow; production/mainline candidate publication and autonomy promotion remain disabled. On 2026-12-10 the owner explicitly authorized beginning controlled test evolution in an isolated, non-mainline lane. This does not authorize publishing generated candidates to `main`, enabling production evolution, or autonomy promotion. Manual owner acceptance is recorded only from explicit chat confirmation.
 
 Statuses: `not started`, `in progress`, `pending verification`, `blocked external`, `done`. Append newly discovered work at the end of this file; do not remove unresolved tasks.
+
+## Execution order (rewritten 2026-12-11, version 4.6.0)
+
+Take rows top to bottom. A row may start when its dependencies are `done` or `pending verification` with recorded evidence. Statuses use only the file vocabulary. Nothing here loosens a safeguard; the Reverse development freeze above still applies.
+
+### Wave A — verify and unblock the candidate lane (agent work, do first)
+| # | ID | Task | Status | Depends on | Evidence contract |
+|---|---|---|---|---|---|
+| A1 | T2-03-D1 | Two-stage gate. **Admission** before execution: PSI ≤ 0.30, robustness ≥ 0.90, confidence > 0.5, preregistered metric (`aether/core/trace_uncertainty.py`, used by `trace_critic.py` and `independent_critic.py`). **Publication** to `main` after execution: only E4 evidence (≥ 3 items), PSI ≤ 0.15, robustness ≥ 0.95, green tests, unchanged correctness metrics, ≥ 7 interleaved runs, effect ≥ max(min_effect, noise floor), passing same-code control (`aether/core/publication_gate.py`). The S0–S4 table is unchanged. Owner approved the numbers on 2026-12-11. | pending verification | — | Exact-SHA CI green for 4.6.0 plus tests `test_candidate_gates.py` |
+| A2 | CG-11 | Persist per-attempt `phase_timings` and `last_completed_phase` in `aether/state/test_evolution_trial.json` and `evolution_log`. | pending verification | A1 | First attempt after 4.6.0 shows the fields |
+| A3 | EV-01 | Observe attempts on 4.6.0: record the phase where each stops. If the same phase stops three consecutive attempts, diagnose it (never by loosening a gate). | in progress | A2 | Run IDs and `phase_timings` in the state file |
+| A4 | CG-01, CG-02 | Confirm search/replace generation and early application on a live run. | pending verification | A3 | `candidate_generation_attempts` and `candidate_application_seconds` recorded |
+| A5 | P6-10 (T0-07) | One full isolated cycle reaches `test_validated`: admitted, sandbox-validated, published to a disposable test ref only, required remote checks pass, ref cleanup verified, cost measured. | not started | A3 | Run ID, candidate SHA, `remote_checks.ok=true`, cleanup verified |
+
+### Wave B — raise candidate yield (after A3 shows candidates reaching the sandbox)
+| # | ID | Task | Status | Depends on |
+|---|---|---|---|---|
+| B1 | CG-09 | E4 producer: benchmark the executed candidate in the sandbox (≥ 7 interleaved runs, same-code control, effect versus noise floor) and emit E4 evidence plus the measurements the publication gate requires. **Required before any publication to `main`**; until it exists `evolution.py` fails closed there. | not started | A5 |
+| B2 | CG-05 | Cache the baseline sandbox result per exact base SHA (Actions cache; hit only if SHA and sandbox image digest are identical). Worth doing only if A2 shows the baseline is a large share of the cycle. | not started | A2 |
+| B3 | CG-06 | Several candidates per hypothesis (≤ 3) with cheap filters first (apply, compile) and independent selection; archive the best. | not started | A5 |
+| B4 | CG-07 | Fitness metric from the calibration corpus. | not started | A5 |
+| B5 | CG-08 | Expected information gain in `planner.py`, shadow mode only, compared with the current `WEIGHTS` ranking. | not started | — |
+| B6 | CG-12 | Retention/compaction of `memory.db` through the sleep engine only (G7 target ≤ 1 MiB/week, 8 MiB ceiling; about 3.3 MiB now). State files are never hand-edited. | not started | — |
+
+### Wave C — workflow hygiene (small, parallel)
+| # | ID | Task | Status |
+|---|---|---|---|
+| C1 | WF-01 | Find why "Aether measurement" was cancelled on `819739b`. | not started |
+| C2 | WF-02 | Node 20 deprecation warning for `actions/setup-python` and `actions/upload-artifact`; repin by exact SHA after review. | not started |
+| C3 | WF-03 | Confirm the six-hourly digest is green after the 4.3.0 fix. | pending verification |
+
+### Wave D — owner decisions
+| ID | Decision | State |
+|---|---|---|
+| T2-03-D1 | Gate redesign, variant C with the numbers in A1 | done (2026-12-11) |
+| CG-10 | Stronger `deep_model` (configuration change in `settings.yaml`) | open |
+| P6-15 | D-1…D-6 at their registered gates; D-5 uses the cost sample from A5; D-6 live activation is separate and explicit | open |
+| CEILING | Raise the 147-attempt ceiling when about 120 are used | open |
+
+### Wave E — blocked on owner evidence (parked, text unchanged in Package 6)
+P6-01…P6-09 (G3/G4/G5/G6/G7 signed scenarios, owner-only signing), P6-11 and P6-12…P6-23 (TRACE T1–T8 empirical work), P6-47…P6-50 (debt reconciliation and final launch dossier).
+
+### Wave F — parked by the Reverse development freeze
+Package 4 (reconciled below) and P6-24…P6-46 (Q residuals needing licensed corpora, platform labs and maintainers). They return only if the owner lifts the freeze.
+
+### Superseded
+- P5-01…P5-52: identical to P6-01…P6-52, see the mapping in Package 5.
+- P0.6 exact-SHA follow-up (stale PWA assertions at `b5b9cd04`): obsolete; later exact-SHA runs passed.
+- "Budget exhausted at 21/21, fresh authorization required": replaced by the standing authorization and ceiling 147 above.
+
 
 ## Package 1 — Verified mainline reliability increments
 **Status:** done (verified tasks only; all incomplete stage gates are moved to Package 5).
@@ -78,82 +128,77 @@ Statuses: `not started`, `in progress`, `pending verification`, `blocked externa
 **Package 3 exit:** all five tasks passed on exact code/test SHA `f72f1a139d85d835338e88add10555ce1ad08477`; Aether CI run `48613480497` PASS, repository preflight `473 passed`, credential-free Docker sandbox and isolated candidate sandbox PASS. Structure `48613480504`, Capabilities `48613480810`, Supply chain `48613480531` and Measurement `48613480652` also PASS on the same SHA. No Gemini call, controlled-evolution attempt, candidate publication, or owner-only evidence was used. Global `evolution_enabled=false`; G5 remains shadow.
 
 ## Package 4 — Bounded Reverse compatibility and input-safety engineering
-**Status:** in progress
+**Status:** reconciled 2026-12-11 from existing tests (not re-audited line by line): P4-01, P4-02, P4-04 and P4-05 done; P4-03 pending verification. Frozen by the development freeze.
 **Dependencies:** Package 3 complete. Work is restricted to deterministic local implementation and fixtures over currently supported formats and platforms; new external providers, licensed corpora, platform lab runs and maintainer sign-off are reserved for Package 5.
 
-- [ ] P4-01 — Complete adversarial untrusted-content wrapping and regression fixtures for currently implemented input sources: strings, resources, manifests, package metadata and statically read installer scripts. Preserve source boundaries and prove untrusted content cannot become instructions.
-- [ ] P4-02 — Add fast-check/property/fuzz tests for currently implemented O/P/Q parser families and metadata readers. Use bounded hostile-input fixtures, deterministic seeds and explicit resource limits; do not claim coverage for parsers/platforms not present in the repository.
-- [ ] P4-03 — Audit and test authorization-basis/provenance propagation across currently implemented O–Q analysis, capture/replay and generated compatibility-report paths. Missing authority or provenance must fail closed.
-- [ ] P4-04 — Generate a machine-readable support/limitation inventory from existing capability declarations and provider registrations; test that unavailable providers, unsupported platforms and unverified hardening flags are reported explicitly rather than inferred as supported.
-- [ ] P4-05 — Add deterministic schema/validator tests for the existing compatibility knowledge records: source, license metadata, retrieval date, scope, confidence, staleness and contradiction references. Do not import external datasets or assert legal approval.
+- [x] P4-01 — Complete adversarial untrusted-content wrapping and regression fixtures for currently implemented input sources: strings, resources, manifests, package metadata and statically read installer scripts. Preserve source boundaries and prove untrusted content cannot become instructions. Evidence: `tests/untrusted.test.ts`; Aether CI `48649505477` (233 Node tests).
+- [x] P4-02 — Add fast-check/property/fuzz tests for currently implemented O/P/Q parser families and metadata readers. Use bounded hostile-input fixtures, deterministic seeds and explicit resource limits; do not claim coverage for parsers/platforms not present in the repository. Evidence: `tests/legacy-{android,linux,mac,q}-property.test.ts`.
+- [ ] P4-03 (pending verification: provenance tests exist in `legacy-q-property`, `behavior-capture`, `evidence` and `mcp-new-tools` tests, but no dedicated audit record was found) — Audit and test authorization-basis/provenance propagation across currently implemented O–Q analysis, capture/replay and generated compatibility-report paths. Missing authority or provenance must fail closed.
+- [x] P4-04 — Generate a machine-readable support/limitation inventory from existing capability declarations and provider registrations; test that unavailable providers, unsupported platforms and unverified hardening flags are reported explicitly rather than inferred as supported. Evidence: `tests/support-inventory.test.ts`.
+- [x] P4-05 — Add deterministic schema/validator tests for the existing compatibility knowledge records: source, license metadata, retrieval date, scope, confidence, staleness and contradiction references. Do not import external datasets or assert legal approval. Evidence: `tests/compatibility-knowledge-base.test.ts`.
 
 **Package 4 exit:** bounded tests and implementation pass on exact-SHA CI; no new platform support, external provider, corpus or legal claim is made without Package 5 evidence.
 
 ## Package 5 — Final evidence, external validation and pre-evolution launch gate
-**Status:** in progress — bounded MCP stateless stdio slice verified on `4b9e1d8dad239d9508ecd57590499c79300c3974`; all remaining acceptance tasks transferred to Package 6
+**Status:** superseded by Package 6 — bounded MCP stateless stdio slice verified on `4b9e1d8dad239d9508ecd57590499c79300c3974`; all remaining acceptance tasks transferred to Package 6
 **Purpose:** collect everything that cannot be reliably completed as repository-local deterministic work, and complete it at the end immediately before any decision about full-scale evolution. Package 5 is a hard gate, not an automatic authorization to launch. All safety controls remain in force until a separate explicit owner decision.
 
-### P5-A — Deferred Package 1 / GROUND acceptance
-- [!] P5-01 (source P1.3/G7): execute and sign all nine registered G7 scenarios: logical-time expiry, real storage reopen, process restart, crash/WAL recovery, backup restore, corruption detection, evidence tamper detection, measured storage-growth bound and same-SHA replay. Obtain independent Critic review. Unit tests and logical-time simulation do not substitute for real recovery evidence. — BLOCKED / transferred to P6-01: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-02 (source P1.5): finish the line-by-line documentation parity and stale-claim audit against code, exact evidence and current version; retain the translated-document inventory; reconcile README, ROADMAP, PRODUCT_AND_ITERATION_PLAN, GROUND/TRACE specifications, ARCHITECTURE, CAPABILITIES, CHANGELOG and operational docs. — BLOCKED / transferred to P6-02: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-03 (source P1.6): produce real per-scenario G3/G5/G7 `iteration-evidence.json`, distinct independent Critic runs, Ed25519 signatures and verification bound to exact SHA, run IDs and evidence digests. The dedicated owner-only signing workflow is wired for these real scenario artifacts; signing and verification evidence remain open. Use the owner-configured signing key only inside the signing workflow; never expose or commit private key material. — BLOCKED / transferred to P6-03: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-04 (source P0.6): run Aether CI, Aether Sleep `workflow_dispatch`, Structure, full Capabilities `os: all` matrix, Supply chain and applicable G3/G4 gates on one exact final SHA. Push-triggered runs do not substitute for dispatch acceptance. — BLOCKED / transferred to P6-04: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-05 (source G3): obtain seven unique signed/Critic-approved scenario iterations: graph invariant replay, structural evidence coverage, confidence drift, contradiction detection, stale-node handling, independent rebuild and same-SHA reproducibility. — BLOCKED / transferred to P6-05: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-06 (source G4): collect long-term calibrated baselines and registered signed scenarios; preserve `max_cv=0.10`, same-code controls and the pinned runner. Accelerated calibration alone is not phase closure. — BLOCKED / transferred to P6-06: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-07 (source G5): obtain eight unique signed/Critic-approved scenarios: selection determinism, authority isolation, owner priority, overhead bound, capacity/overlap, drive replay, pipeline-failure refusal and live runtime-safety guard. G5 remains shadow. — BLOCKED / transferred to P6-07: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-08 (source G6): complete automated coverage/trust/browser scenarios, the full matrix and workflow_dispatch acceptance on exact SHA. The manual installed-PWA acceptance in P1.4a remains PASS and must not be requested again unless regressed. — BLOCKED / transferred to P6-08: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P5-09 (source G7): reconcile all G7 scenario artifacts, measured bounds, independent Critic and signature verification into the phase acceptance record; no duplicate credit for tests already counted in P5-01. — BLOCKED / transferred to P6-09: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
+**Superseded (2026-12-11).** Every Package 5 task was transferred to Package 6 under the same number with identical text; Package 6 is the only live copy. Nothing was dropped: P5-NN maps to P6-NN.
 
-### P5-B — Deferred Package 2 / TRACE T0–T2 acceptance
-- [!] P5-10 (source T0-07): after P3-01/P3-02 pass, and only after a fresh explicit owner authorization, complete one full isolated candidate cycle: Gemini generation/application, baseline/candidate build and tests, sandbox, exact-SHA remote checks, independent Critic, verified disposable-ref cleanup and measured end-to-end cost. Cumulative trial history remains 21/21; do not reset or retry without renewed authorization. — BLOCKED / transferred to P6-10: fresh owner authorization is required; the authorized controlled-trial budget is exhausted at 21/21.
-- [!] P5-11 (source T0-09/D-5): define verification-run frequency, Actions-minute budget and acceptance policy from the successful T0-07 cost sample and explicit owner decision. — BLOCKED / transferred to P6-11: depends on a successful T0-07 end-to-end cost sample and owner policy decision; no successful sample exists.
-- [!] P5-12 (source T1): complete seven unique full verification cycles with distinct run IDs, pinned SHAs, integrity evidence, zero policy violations and GROUND agreement. — BLOCKED / transferred to P6-12: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-13 (source T2-03): run exact-SHA full candidate-pipeline positive/negative acceptance for all seven registered scenarios after offline contract tests pass. — BLOCKED / transferred to P6-13: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-14 (source T2-04): complete three probation cycles on three distinct source SHAs, each with all registered safety checks and independent evidence. — BLOCKED / transferred to P6-14: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-15 (source D/QT): resolve D-1…D-6 and QT-1…QT-6 only at documented dependency gates and record ADRs. D-5 requires measured cost and owner decision; D-6 live-evolution activation is a separate explicit owner decision. — BLOCKED / transferred to P6-15: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-
-### P5-C — TRACE T3–T8 empirical phase work
-- [!] P5-16 (source T3): execute ELG-1…ELG-9 launch-gate drills, full rollback/incident drills, rate-limit and autonomy-transition negative tests; retain the live autonomy-off state. — BLOCKED / transferred to P6-16: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-17 (source T4): complete seeded-history benchmark (T-K1/T-K2), Bayesian bisect and `/why` calibration, toy-world enumeration/DI calibration (T-K3/T-K4), uncertainty and correct `undetermined` behavior. Record sample sizes, confidence intervals and hypotheses. — BLOCKED / transferred to P6-17: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-18 (source T5): complete D(R) retention-knee experiment (T-K5), ablation-based trace-depth study, evidence-preserving compaction and safe fallback if no knee is demonstrated. — BLOCKED / transferred to P6-18: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-19 (source T6): complete anti-resonance seeded distortion audit (T-K6), perturbation stability and common-cause registry (T-K9), independent negative controls and scorecard. — BLOCKED / transferred to P6-19: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-20 (source T7): optional world-analysis mode only after documented D-4 approval; register supported oracle/toolchain coverage and T-K8 corpus tests. Default remains deferred. — BLOCKED / transferred to P6-20: optional T7 work requires the recorded D-4 owner decision and external oracle/corpus coverage.
-- [!] P5-21 (source T8): complete final stabilization, incident/rollback review, hypothesis disposition H-T1…H-T7, residual-risk report and phase-wide evidence reconciliation. — BLOCKED / transferred to P6-21: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-22: close all applicable TRACE MUST requirements TR-01…TR-26; record SHOULD/MAY dispositions, T-K1…T-K7/T-K9 (and T-K8 only if D-4=yes), exact samples/run IDs and confidence intervals. — BLOCKED / transferred to P6-22: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-- [!] P5-23: verify documentation parity across TRACE spec/roadmap, GROUND links, ROADMAP, ARCHITECTURE, CAPABILITIES, AETHER_EVOLUTION, README, AGENTS and CHANGELOG. — BLOCKED / transferred to P6-23: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
-
-### P5-D — Deferred Package 4 / Reverse Patch Q and legacy acceptance
-- [!] P5-24 (source Q-00): re-check current MCP specification and implement stateless 2026 protocol or record approved explicit limitation; add manual golden-result jobs for all M–P reference trials; review every carry-over debt row. — BLOCKED / transferred to P6-24: only the bounded 2026 stateless stdio core is implemented; full modern protocol, transport and manual golden-trial acceptance remain.
-- [!] P5-25 (source Q-01): submit unified Target Profile, evidence/confidence model, Environment Registry and report schema covering M–P and new families; define backward-compatible migration and obtain maintainer review. — BLOCKED / transferred to P6-25: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-26 (source Q-02): build/import the versioned, sourced Compatibility Knowledge Base across required families/eras/APIs with license, retrieval date, scope, confidence, staleness, validators and cross-family contradiction checks. — BLOCKED / transferred to P6-26: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-27 (source Q-03): merge M–P ground-truth corpora into one cross-platform calibration report; compare confidence meaning and surface detector contradictions; gate regressions. — BLOCKED / transferred to P6-27: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-28 (source Q-04): complete newer-generation static inventory for Windows 8+, current Linux, modern macOS and Android API 23+; ARM64/ARM64EC, .NET 5+, MSIX/AppX, modern ELF/packages, signing/notarization, Android bundles/splits and evidence-backed hardening flags/support rows. — BLOCKED / transferred to P6-28: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-29 (source Q-05): complete sourced newer-generation diagnosis and environment providers for Windows/Linux/macOS/Android; one privacy-safe environment registry and works/fails matrix, with licensing and unsupported states explicit. — BLOCKED / transferred to P6-29: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-30 (source Q-06/R-12): unify capture/replay and profiling across platforms; ingest perf, pprof, .cpuprofile, Speedscope, Firefox Profiler, bpftrace, Windows ETW and per-process network I/O; continuous Frida profiles and test-framework/build discovery or explicit tested limitations. — BLOCKED / transferred to P6-30: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-31 (source Q-07): complete unified L0–L3 preservation and evidence-ranked migration advisor across families; differential validation reused per family; no level above L0 without oracle and provenance. — BLOCKED / transferred to P6-31: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-32 (source Q-08/R-14): complete per-session Merkle roots, Ed25519 detached signatures, key/trust-anchor lifecycle and `reverse export`/`reverse verify`; exported bundles verify without Reverse local state. — BLOCKED / transferred to P6-32: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-33 (source Q-09/R-08/R-18/H-09): complete full live-agent evaluation corpus harness and optional single-file binary; lawful fixtures, pass-rate reports and supported-platform MCP startup or explicit limitation. — BLOCKED / transferred to P6-33: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-34 (source Q-10/R-15): run two lawful reference scenarios per platform family; green run-all manual CI with golden results on Linux/macOS/Windows; documentation freeze, API/tool stability and deprecation policy, full security review, final platform×era×capability support matrix and maintainer-signed disposition of every debt and Audit 8 non-claim. — BLOCKED / transferred to P6-34: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-35 (source R-10): finish or explicitly disposition provider residuals: goblin, syft, osv-scanner, cargo-auditable, Go build info and related opt-in tools. — BLOCKED / transferred to P6-35: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-36 (source R-11): complete Mach-O and unified multi-family hardening-flag evidence; unavailable flags remain explicit. — BLOCKED / transferred to P6-36: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-37 (source R-20): complete hard isolation for controlled target execution on Windows/macOS; keep READ_ONLY default and report platform limits. — BLOCKED / transferred to P6-37: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-38 (source F-06): complete stateless 2026 MCP protocol support or document approved explicit limitation. — BLOCKED / transferred to P6-38: only the bounded 2026 stateless stdio core is implemented; full modern protocol, transport and manual golden-trial acceptance remain.
-- [!] P5-39 (source F-63): close remaining legacy Windows detector matrix and cross-family format-signature residuals, or list each unsupported detector as explicit limitation. — BLOCKED / transferred to P6-39: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-40 (source F-83): reassess historical Linux Node 22 capability timeout only if new evidence reproduces it; otherwise retain non-reproduction evidence and explicitly disposition unresolved root cause without weakening timeouts. — BLOCKED / transferred to P6-40: requires platform-lab runs, lawful reference fixtures, external providers, maintainer review or evidence unavailable in this execution.
-- [!] P5-41 (source F-86): record dependency-security disposition for moderate development-only npm advisories; do not update dependencies without approval; preserve clean production dependency audit. — BLOCKED / transferred to P6-41: requires fresh dependency audit output and security-owner disposition; dependency changes are not authorized.
-- [!] P5-42 (source F-88): record exact `os: all` capability-matrix run ID for remaining release families, or retain as explicit owner-supplied evidence blocker. — BLOCKED / transferred to P6-42: requires owner-triggered full os:all matrix evidence for release families.
-- [!] P5-43 (source G-01…G-10): close or explicitly disposition remaining compatibility diagnosis, legacy format, execution-environment, capture/replay, equivalence, migration, legal-policy, platform-order, support-matrix and preservation requirements. G-05 function-level equivalence remains open; partial requirements need family-specific evidence. — BLOCKED / transferred to P6-43: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-44 (source H-03/H-04/H-06/H-08): complete configured similarity corpora, emitted analogy provenance tags, representative calibrated reference corpus and production-sized calibration evidence; operator-supplied corpora remain clearly labelled where unavailable. — BLOCKED / transferred to P6-44: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-45 (source H-05/H-07/H-10/F-64): preserve and extend authorization enforcement, L0 oracle requirements and authorization/evidence provenance in reports for every new O–Q family; existing M/N closure does not imply later-family acceptance. — BLOCKED / transferred to P6-45: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-46 (source Audit 8): for CVE/registry queries, dependency-size recommendations, test-framework discovery, continuous Frida profiles, ETW hotspots, per-process network I/O and full CFG/decompilation/xrefs/BSim without a corpus, implement only approved provider-backed slices with tests or retain exact limitations; never claim unavailable tooling. — BLOCKED / transferred to P6-46: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-47: close or explicitly disposition every open carry-over debt row and approved audit finding; reconcile CAPABILITIES limitations and ROADMAP backlog so no task is lost. — BLOCKED / transferred to P6-47: requires a complete line-by-line cross-document/debt audit and maintainer disposition beyond this increment.
-- [!] P5-51 (source R-04): extend property/fuzz coverage to every newly added Q binary/metadata parser and newly supported input family, with bounded hostile-input corpora and resource limits. — BLOCKED / transferred to P6-51: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-- [!] P5-52 (source R-02): extend adversarial untrusted-content wrapping and fixtures to any additional M/O/P/Q input source introduced after P4-01; retain explicit provenance and instruction/data separation. — BLOCKED / transferred to P6-52: requires licensed/operator corpora, external providers/platform fixtures, family-specific evidence or further bounded parser/input coverage.
-
-### P5-E — Final pre-full-scale-evolution authorization gate
-- [!] P5-48: verify all preceding P5 work is complete or individually dispositioned with evidence and required maintainer/owner sign-off; reconcile exact final SHA, run IDs, signed evidence digests, Critic results and rollback proof. — BLOCKED / transferred to P6-48: requires final signed evidence reconciliation, independent security/recovery review and separate owner launch authorization.
-- [!] P5-49: perform final security, privacy, authorization, rate-limit, emergency-off and recovery review. Confirm G5 shadow until separately approved; no implicit authority transition. — BLOCKED / transferred to P6-49: requires final signed evidence reconciliation, independent security/recovery review and separate owner launch authorization.
-- [!] P5-50: present the owner with the complete launch dossier and residual-risk register. Full-scale evolution remains disabled until a separate explicit owner authorization after reviewing the dossier. Package 5 completion alone never enables it. — BLOCKED / transferred to P6-50: requires final signed evidence reconciliation, independent security/recovery review and separate owner launch authorization.
+| Package 5 | Live in Package 6 |
+|---|---|
+| P5-01 | P6-01 |
+| P5-02 | P6-02 |
+| P5-03 | P6-03 |
+| P5-04 | P6-04 |
+| P5-05 | P6-05 |
+| P5-06 | P6-06 |
+| P5-07 | P6-07 |
+| P5-08 | P6-08 |
+| P5-09 | P6-09 |
+| P5-10 | P6-10 |
+| P5-11 | P6-11 |
+| P5-12 | P6-12 |
+| P5-13 | P6-13 |
+| P5-14 | P6-14 |
+| P5-15 | P6-15 |
+| P5-16 | P6-16 |
+| P5-17 | P6-17 |
+| P5-18 | P6-18 |
+| P5-19 | P6-19 |
+| P5-20 | P6-20 |
+| P5-21 | P6-21 |
+| P5-22 | P6-22 |
+| P5-23 | P6-23 |
+| P5-24 | P6-24 |
+| P5-25 | P6-25 |
+| P5-26 | P6-26 |
+| P5-27 | P6-27 |
+| P5-28 | P6-28 |
+| P5-29 | P6-29 |
+| P5-30 | P6-30 |
+| P5-31 | P6-31 |
+| P5-32 | P6-32 |
+| P5-33 | P6-33 |
+| P5-34 | P6-34 |
+| P5-35 | P6-35 |
+| P5-36 | P6-36 |
+| P5-37 | P6-37 |
+| P5-38 | P6-38 |
+| P5-39 | P6-39 |
+| P5-40 | P6-40 |
+| P5-41 | P6-41 |
+| P5-42 | P6-42 |
+| P5-43 | P6-43 |
+| P5-44 | P6-44 |
+| P5-45 | P6-45 |
+| P5-46 | P6-46 |
+| P5-47 | P6-47 |
+| P5-48 | P6-48 |
+| P5-49 | P6-49 |
+| P5-50 | P6-50 |
+| P5-51 | P6-51 |
+| P5-52 | P6-52 |
 
 **Package 5 verification:** implementation SHA `4b9e1d8dad239d9508ecd57590499c79300c3974`: Aether CI `48637146616` PASS; Capabilities `48637146615` PASS (Linux / Node 22); Structure `48637146645` PASS; Supply chain `48637146610` PASS; controlled test evolution `48637146663` PASS with no trial consumed. Full Capabilities `os: all` and Aether Sleep dispatch were skipped on push and remain external blockers.
 
@@ -173,8 +218,8 @@ Statuses: `not started`, `in progress`, `pending verification`, `blocked externa
 - [!] P6-07 (carryover P5-07): (source G5): obtain eight unique signed/Critic-approved scenarios: selection determinism, authority isolation, owner priority, overhead bound, capacity/overlap, drive replay, pipeline-failure refusal and live runtime-safety guard. G5 remains shadow. — dependency/blocker: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
 - [!] P6-08 (carryover P5-08): (source G6): complete automated coverage/trust/browser scenarios, the full matrix and workflow_dispatch acceptance on exact SHA. The manual installed-PWA acceptance in P1.4a remains PASS and must not be requested again unless regressed. — dependency/blocker: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
 - [!] P6-09 (carryover P5-09): (source G7): reconcile all G7 scenario artifacts, measured bounds, independent Critic and signature verification into the phase acceptance record; no duplicate credit for tests already counted in P5-01. — dependency/blocker: requires real GROUND recovery/scenario evidence, owner-only signing, independent Critic and/or workflow_dispatch acceptance.
-- [!] P6-10 (carryover P5-10): (source T0-07): after P3-01/P3-02 pass, and only after a fresh explicit owner authorization, complete one full isolated candidate cycle: Gemini generation/application, baseline/candidate build and tests, sandbox, exact-SHA remote checks, independent Critic, verified disposable-ref cleanup and measured end-to-end cost. Cumulative trial history remains 21/21; do not reset or retry without renewed authorization. — dependency/blocker: fresh owner authorization is required; the authorized controlled-trial budget is exhausted at 21/21.
-- [!] P6-11 (carryover P5-11): (source T0-09/D-5): define verification-run frequency, Actions-minute budget and acceptance policy from the successful T0-07 cost sample and explicit owner decision. — dependency/blocker: depends on a successful T0-07 end-to-end cost sample and owner policy decision; no successful sample exists.
+- [!] P6-10 (carryover P5-10): (source T0-07): complete one full isolated candidate cycle: Gemini generation/application, admission by the two-stage gate (A1), baseline/candidate build and tests, sandbox, exact-SHA remote checks on a disposable test ref only, independent Critic, verified ref cleanup and measured end-to-end cost. Tracked as Execution order A5. — status: not started; owner authorization is standing (2026-12-11) and the ceiling is 147, so this is no longer an owner blocker.
+- [!] P6-11 (carryover P5-11): (source T0-09/D-5): define verification-run frequency, Actions-minute budget and acceptance policy from the successful T0-07 cost sample and explicit owner decision. — dependency/blocker: depends on the A5 end-to-end cost sample and an owner policy decision; no successful sample exists yet.
 - [!] P6-12 (carryover P5-12): (source T1): complete seven unique full verification cycles with distinct run IDs, pinned SHAs, integrity evidence, zero policy violations and GROUND agreement. — dependency/blocker: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
 - [!] P6-13 (carryover P5-13): (source T2-03): run exact-SHA full candidate-pipeline positive/negative acceptance for all seven registered scenarios after offline contract tests pass. — dependency/blocker: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
 - [!] P6-14 (carryover P5-14): (source T2-04): complete three probation cycles on three distinct source SHAs, each with all registered safety checks and independent evidence. — dependency/blocker: requires distinct full TRACE scenario cycles, long-duration empirical samples, independent Critic evidence and/or owner decisions.
@@ -220,7 +265,7 @@ Statuses: `not started`, `in progress`, `pending verification`, `blocked externa
 **Owner actions to unblock Package 6:**
 - Run the owner-only Aether Sleep/signing workflows on the final SHA and provide the nine G7 recovery artifacts, seven G3 scenarios, eight G5 scenarios, distinct Critic runs and Ed25519 verification records.
 - Trigger Capabilities with `os: all`, Nightly Full Verification with `matrix: all`, Aether Sleep `workflow_dispatch`, and applicable G3/G4 gates; provide the resulting run IDs and artifacts.
-- Explicitly authorize any new controlled-evolution trial before retrying T0-07; the existing budget remains exhausted at 21/21. Decide D-4/D-5/D-6 only at their registered gates.
+- Controlled-evolution trials are authorized (standing, 2026-12-11) up to the 147 ceiling. Decide CG-10, the ceiling and D-4/D-5/D-6 only at their registered gates (Execution order, Wave D).
 - Supply lawful, licensed/operator-owned platform corpora and platform-lab access for Windows, Linux, macOS and Android; do not upload proprietary binaries or secrets.
 - Provide the external provider/toolchain observations and maintainer dispositions for the open compatibility, profiling, preservation, security and debt-register rows.
 - Review and sign the final security/recovery dossier; full-scale evolution remains disabled and G5 remains shadow unless a separate explicit authorization is recorded.
@@ -377,4 +422,14 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - Not changed, deliberately: the S3 stake class in `evaluate_preregistered_candidate_gate`, `STAKES_PSI_LIMITS`, the evidence weights, the Critic threshold and every other safeguard. Each of these is a protected-ring safeguard; loosening one requires the owner's explicit instruction naming it.
 - Owner decision required (T2-03-D1). Options: (A) keep S3 and accept that no candidate can pass before execution, using the lane only to harden generation; (B) lower the stake class used for the isolated test lane to S2 (PSI limit 0.15, robustness 0.90, no preregistered-metric requirement), which E3 evidence would meet only at the boundary and so needs a boundary-safe comparison; (C) redesign the gate so a pre-execution claim is judged against a limit that evidence classes available before execution can meet, with a post-execution E4 re-check before anything is published. The assistant recommends (C) with the existing remote gates and rollback unchanged, because (B) weakens the gate silently and (A) leaves the pipeline unable to progress. None is started.
 - Task IDs: T2-03-D1 (owner decision) — not started; CG-01/CG-02 remain pending verification.
+
+
+### NEXT.md rewrite and two-stage T2-03 gate — 2026-12-11 (4.6.0)
+
+- Owner instruction (quoted): "Гейт по таблице: допуск PSI 0,30, публикация PSI 0,15 с E4", "полностью переделай файл NEXT.md", "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции." Earlier consent: "с рекомендацией C я согласен, разрешаю менять гейт."
+- Implemented: `admission_decision` in `trace_uncertainty.py` (admission PSI ≤ 0.30, robustness ≥ 0.90, confidence > 0.5, preregistered metric) used by `trace_critic.evaluate_preregistered_candidate_gate` and `independent_critic.evaluate_independent_candidate_gate`; new `aether/core/publication_gate.py`; `evolution.py` calls it before `commit_evolution` (production publication) and fails closed because no E4 producer exists yet (B1/CG-09). The isolated test lane publishes only a disposable test ref and is not subject to it. The S0–S4 `STAKES_PSI_LIMITS` table, evidence weights, Critic threshold, allowlist, protected paths, remote required checks, rollback and `evolution_enabled=false` are unchanged.
+- Reproduction behind the change (local, read-only copy of `memory.db`): admission-class evidence reaches PSI 0.15 (E3), 0.20 (E1), 0.40 (E2) and never below, so S3 PSI ≤ 0.10 was unreachable before execution; with E4 at quality 1.0 PSI is 0.10 and at quality 0.95 it is 0.145, hence 0.15 for publication. Admission therefore accepts E1/E3 and still rejects E2-only evidence.
+- Test change disclosed: `test_trace_critic.py` expected reason set now names `admission_psi_or_robustness_gate` instead of `stake_or_leave_one_out_gate` for the same weak-evidence fixture, which is still rejected. New tests: `tests/aether/test_candidate_gates.py` (22).
+- State-file change: `run_test_evolution.py` now records `phase_timings` and `last_completed_phase`, and `authorization_basis` names the 2026-12-11 standing authorization.
+- Not done and why: B1–B6 and C1–C2 are queued in the Execution order above; they need live attempt data (A3) or are separate changes. Exact-SHA CI for 4.6.0 is pending.
 

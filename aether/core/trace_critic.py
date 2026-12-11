@@ -6,10 +6,10 @@ from aether.core.trace_preregistration import (
     verify_prediction_chain,
 )
 from aether.core.evidence import evidence_for_edge
-from aether.core.trace_uncertainty import actionable, evaluate_claim_uncertainty
+from aether.core.trace_uncertainty import actionable, admission_decision, evaluate_claim_uncertainty
 
 
-def evaluate_critic_trace_gate(evidence_ids, stakes="S2", metric_preregistered=False):
+def evaluate_critic_trace_gate(evidence_ids, stakes="S2", metric_preregistered=False, gate="stake"):
     """Report PSI and leave-one-source-out robustness without changing Critic decisions."""
     ids = sorted({item for item in evidence_ids if isinstance(item, str)})
     try:
@@ -35,17 +35,18 @@ def evaluate_critic_trace_gate(evidence_ids, stakes="S2", metric_preregistered=F
             "robustness": robustness,
             "metric_preregistered": metric_preregistered is True,
         }
-        allowed = actionable(claim, stakes)
+        allowed = admission_decision(claim) if gate == "admission" else actionable(claim, stakes)
         if not evidence:
             reason = "no_evidence"
         elif uncertainty["undetermined"]:
             reason = "prior_sensitivity_undetermined"
         elif not allowed:
-            reason = "stake_or_leave_one_out_gate"
+            reason = "admission_psi_or_robustness_gate" if gate == "admission" else "stake_or_leave_one_out_gate"
         else:
             reason = "shadow_gate_passed"
         return {
             "status": "shadow",
+            "gate": gate,
             "stakes": stakes,
             "actionable": allowed,
             "reason": reason,
@@ -120,7 +121,7 @@ def evaluate_preregistered_candidate_gate(
         if len(registered_evidence) != len(evidence_ids):
             return {**rejected, "reason": "candidate_evidence_not_registered"}
         trace = evaluate_critic_trace_gate(
-            evidence_ids, stakes="S3", metric_preregistered=True
+            evidence_ids, stakes="S3", metric_preregistered=True, gate="admission"
         )
         passed = trace.get("actionable") is True
         return {

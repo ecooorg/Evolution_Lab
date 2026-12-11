@@ -122,6 +122,40 @@ def system_di(claims):
     }
 
 
+# T2-03-D1 (owner-approved 2026-12-11): a candidate is first ADMITTED to execution in a disposable,
+# non-publishing sandbox under these limits, and may be PUBLISHED only after the separate
+# post-execution gate in aether/core/publication_gate.py. The S0-S4 table above is unchanged.
+ADMISSION_PSI_LIMIT = 0.30
+ADMISSION_ROBUSTNESS_MIN = 0.90
+ADMISSION_CONFIDENCE_MIN = 0.50
+_TOLERANCE = 1e-9
+
+
+def _unit_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if math.isfinite(value) and 0.0 <= value <= 1.0 else None
+
+
+def admission_decision(claim):
+    """Fail-closed pre-execution admission: PSI <= 0.30, robustness >= 0.90, confidence > 0.5."""
+    if not isinstance(claim, dict) or claim.get("undetermined") is not False:
+        return False
+    psi = _unit_number(claim.get("psi"))
+    confidence = _unit_number(claim.get("confidence"))
+    robustness = _unit_number(claim.get("robustness"))
+    if psi is None or confidence is None or robustness is None:
+        return False
+    if claim.get("metric_preregistered") is not True:
+        return False
+    return (
+        psi <= ADMISSION_PSI_LIMIT + _TOLERANCE
+        and robustness >= ADMISSION_ROBUSTNESS_MIN - _TOLERANCE
+        and confidence > ADMISSION_CONFIDENCE_MIN
+    )
+
+
 def actionable(claim, stakes):
     """Evaluate a claim against TRACE stake limits; S4 is never automated."""
     if stakes not in STAKES_PSI_LIMITS:
