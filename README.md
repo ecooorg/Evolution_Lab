@@ -2,6 +2,8 @@
 
 ## Aether Evolution Lab
 
+This repository is the isolated research environment; production Reverse/Aether lives in [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). Lab commits never deploy to production.
+
 A minimal, isolated Aether research agent now lives in [`aether_lab/`](aether_lab/README.md). It proposes a change to one deterministic algorithm, checks exact outputs, measures performance, records a Critic decision and retains evidence without modifying the production Reverse or committing candidates. See the lab README for setup and the manual GitHub Actions workflow.
 
 
@@ -22,8 +24,8 @@ No Ghidra, Frida, Rizin, GDB, perf, eBPF, ETW, Instruments, or native compiler i
 For contributors with a full Node toolchain:
 
 ```bash
-git clone https://github.com/ecooorg/reverse.git
-cd reverse
+git clone https://github.com/ecooorg/Evolution_Lab.git
+cd Evolution_Lab
 npm ci
 npm run build
 npm test
