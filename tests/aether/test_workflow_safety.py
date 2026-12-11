@@ -374,3 +374,23 @@ def test_workflows_do_not_pin_reviewed_node20_action_releases():
             if "uses: actions/setup-python@" in line or "uses: actions/upload-artifact@" in line:
                 reference = line.split("@", 1)[1].split()[0]
                 assert len(reference) == 40 and all(char in "0123456789abcdef" for char in reference), line
+
+
+def test_deep_model_is_stronger_than_the_light_fallback_and_candidate_lane_uses_it():
+    """CG-10: candidate generation (deep=True) must not fall back to the weakest model."""
+    settings = yaml.safe_load((ROOT / "aether/config/settings.yaml").read_text(encoding="utf-8"))
+    runtime = settings["runtime"]
+    assert runtime["deep_model"] != runtime["fast_model"]
+    assert settings["security"]["evolution_enabled"] is False
+    assert settings["security"]["critic_min_score"] == 0.70
+    assert "aether/core/" in settings["security"]["protected_paths"]
+
+
+@production_workflow_only
+def test_test_evolution_strong_cascade_leads_with_models_already_used_by_the_light_lane():
+    workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+    light = next(line for line in workflow.splitlines() if "MODEL_CASCADE_LIGHT:" in line)
+    strong = next(line for line in workflow.splitlines() if "MODEL_CASCADE_STRONG:" in line)
+    light_models = light.split(":", 1)[1].strip().split(",")
+    assert all(model in strong for model in light_models)
+    assert strong.index(light_models[0]) < strong.index("gemini-3.5-flash-lite")

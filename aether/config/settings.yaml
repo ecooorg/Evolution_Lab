@@ -1,7 +1,7 @@
 runtime:
   python: "3.12"
   fast_model: gemini-3.5-flash-lite
-  deep_model: gemini-3.5-flash-lite
+  deep_model: gemini-3.8-flash
   max_api_calls_per_pulse: 98
   max_tokens_per_pulse: 84000
   workspace_token_limit: 1500

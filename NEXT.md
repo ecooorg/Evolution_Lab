@@ -78,7 +78,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | ID | Decision | State |
 |---|---|---|
 | T2-03-D1 | Gate redesign, variant C with the numbers in A1 | done (2026-12-11) |
-| CG-10 | Stronger `deep_model` (configuration change in `settings.yaml`) | open |
+| CG-10 | Stronger `deep_model` (configuration change in `settings.yaml`) | done in 4.17.0 (owner approved); effect pending observation |
 | P6-15 | D-1…D-6 at their registered gates; D-5 uses the cost sample from A5; D-6 live activation is separate and explicit | open |
 | CEILING | Raise the 147-attempt ceiling when about 120 are used | open |
 
@@ -498,4 +498,4 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - Attempt 63 (`48772436834`, workflow_run): admission forecast (shadow) predicted `admitted` for target `src/analysis-source.ts` (22 evidence items, PSI 0.150, robustness ≈ 1.0) and the real T2-03 gate and independent Critic both passed (forecast agreement 1/1 observed). Baseline 47.1 s; the candidate failed the new sandbox `capability_check` (AUDIT F-09 file-cap check) and was discarded locally (`rolled_back` at `candidate_validation`, 46.3 s) without spending remote checks. This confirms the 4.12.0 step on a live candidate.
 - Attempts used: 63 of 147 (84 remaining). Outcomes 55–63: 55 rolled_back (pre-fix), 56/57/60/61 pipeline defects fixed in 4.9.0, 4.10.0, 4.13.0 and 4.14.0, 58/62 legitimate T2-03 admission rejections, 59 remote Capabilities failure (legitimate), 63 sandbox capability failure (legitimate). No `test_validated` cycle yet: A5/P6-10 stays `not started` until a cycle with `remote_checks.ok=true` is observed.
 - Open: A5 (needs a candidate that passes all gates), B1 sandbox wiring of the E4 producer, B2–B6, EV-02 activation (needs more forecast/gate agreement observations), C3/WF-03 (no scheduled digest run since the 4.3.0 fix; latest run `48752016430` predates it; GitHub schedules fire only a few times a day here and manual dispatch was not available to the assistant).
-
+- 4.17.0: CG-10 decided by the owner ("да") and applied: `deep_model: gemini-3.8-flash`; candidate lane strong cascade `gemini-3.8-flash,gemini-4-argon,gemini-3.5-flash-lite`. Effect on candidate quality not yet observed; model names not called from this session.

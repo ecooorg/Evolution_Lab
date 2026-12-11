@@ -1,3 +1,11 @@
+## 4.17 — Stronger `deep_model` for candidate generation (CG-10)
+
+- Owner decision (quoted, answer to the registered CG-10 question): "Включаем более сильную deep_model для генерации кандидатов (CG-10) — да".
+- Evidence: candidate generation calls `generate(..., deep=True)`, which reads `MODEL_CASCADE_STRONG`; the controlled-evolution workflow defaulted it to `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, the weakest tier, while the Critic lane there already runs `gemini-3.8-flash,gemini-4-argon` successfully (attempts 58-64 reached and passed the Critic). Attempts 59 and 63 produced candidates that regressed the capability suite, i.e. a candidate-quality problem rather than a pipeline defect.
+- Change: `aether/config/settings.yaml` `deep_model` is now `gemini-3.8-flash`; in production the controlled-evolution workflow default for `MODEL_CASCADE_STRONG` is `gemini-3.8-flash,gemini-4-argon,gemini-3.5-flash-lite` (the previous model stays as last fallback). A repository variable `MODEL_CASCADE_STRONG`, if the owner has set one, still takes precedence; it could not be read from this session (Actions variables API is not reachable through the proxy).
+- Not changed: Critic threshold, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, `max_changed_files`, the 147 ceiling. Pulse and Sleep cascades are untouched.
+- Not verified: the Gemini model names were not called from this session (no API key available); the order `gemini-3.8-flash` before `gemini-4-argon` mirrors the owner's own light-lane list and is not a measured ranking. The next controlled attempt shows whether generation works; if a name is rejected the cascade falls through to the next one. New tests `test_deep_model_is_stronger_than_the_light_fallback_and_candidate_lane_uses_it` and `test_test_evolution_strong_cascade_leads_with_models_already_used_by_the_light_lane`; no expectation changed or removed.
+
 ## 4.16 — Record attempt 63 and the execution-ledger status (documentation only)
 
 - Owner rule (quoted): "в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую".
