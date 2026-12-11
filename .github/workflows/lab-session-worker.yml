@@ -65,8 +65,8 @@ jobs:
               state["stop_reason"] = state.get("stop_reason") or "duration_elapsed_or_manually_stopped"
               json.dump(state, open(path, "w", encoding="utf-8"), separators=(",", ":"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"active={'true' if active else 'false'}\\n")
-              stream.write(f"persist={'true' if same_session and not active else 'false'}\\n")
+              stream.write(f"active={'true' if active else 'false'}\n")
+              stream.write(f"persist={'true' if same_session and not active else 'false'}\n")
           print(f"Session active: {active}; state belongs to this run: {same_session}")
           PY
           if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
@@ -189,8 +189,8 @@ jobs:
           print(json.dumps(state, separators=(",", ":")))
           print(f"Session active={active}; next cycle={state['cycle_number']}; stop reason={reason}", file=sys.stderr)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"continue={'true' if active else 'false'}\\n")
-              stream.write(f"persist={'true' if same_session else 'false'}\\n")
+              stream.write(f"continue={'true' if active else 'false'}\n")
+              stream.write(f"persist={'true' if same_session else 'false'}\n")
           PY
           if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
             gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/next-session-state.json")" >/dev/null
