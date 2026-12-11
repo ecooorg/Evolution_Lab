@@ -101,3 +101,21 @@ def test_attempt_82_candidate_that_changes_behaviour_is_never_preferred(tmp_path
                                   _base(tmp_path), "src/x.ts", tmp_path / "w", None, metric_id="M-04", min_effect=0.05)
     assert report["chosen"] == 1
     assert [row["correctness_unchanged"] for row in report["candidates"]] == [False, True, True]
+
+
+def test_attempt_88_candidate_with_an_overlong_line_is_never_preferred(tmp_path, monkeypatch):
+    long_fast = "x" * 141
+
+    def fake_measure(baseline, tree, work, run, *, metric_id, min_effect):
+        text = (tree / "src" / "x.ts").read_text(encoding="utf-8")
+        fast = text == long_fast
+        return {"status": "e4_produced" if fast else "rejected",
+                "measurements": {"effect": 0.9 if fast else 0.0, "noise_floor": 0.05}}
+
+    monkeypatch.setattr(candidate_prescreen, "measure_candidate_e4", fake_measure)
+    report = prescreen_candidates([{"updated": "same"}, {"updated": long_fast}], _base(tmp_path), "src/x.ts",
+                                  tmp_path / "w", None, metric_id="M-03", min_effect=0.05)
+    assert report["chosen"] == 0 and [row["style_ok"] for row in report["candidates"]] == [True, False]
+    ok_line = prescreen_candidates([{"updated": "same"}, {"updated": "y" * 140}], _base(tmp_path), "src/x.ts",
+                                   tmp_path / "w", None, metric_id="M-03", min_effect=0.05)
+    assert ok_line["candidates"][1]["style_ok"] is True

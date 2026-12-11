@@ -3,7 +3,8 @@
 After the first candidate is generated and type-checked, the test lane may ask for up to ``count - 1`` alternative
 edits for the same preregistered hypothesis. Every alternative that has a full updated text is written into a
 copy of the baseline tree and measured with ``e4_sandbox.measure_candidate_e4`` against the unchanged baseline.
-A candidate whose correctness fingerprint changed ranks last. Among the rest, exact operation-count E4 evidence
+A candidate with a source line over 140 characters (the size gate would reject it) or a changed correctness
+fingerprint ranks last. Among the rest, exact operation-count E4 evidence
 (EV-07) wins first, then wall-time E4 evidence and the largest effect; otherwise the largest effect; ties and the case
 where nothing could be measured keep the first candidate (index 0). The chosen candidate then goes through every
 unchanged gate (path policy, formatting, baseline and candidate sandbox validation, T2-03, independent Critic,
@@ -34,6 +35,13 @@ def _correctness(*measurements):
     return False if False in flags else (True if True in flags else None)
 
 
+MAX_LINE_CHARS = 140  # the repository size gate rejects any longer source line (attempt 88: rolled back for it)
+
+
+def _style_ok(text):
+    return isinstance(text, str) and all(len(line) <= MAX_LINE_CHARS for line in text.splitlines())
+
+
 def _score(row):
     effect = row.get("effect")
     number = effect if isinstance(effect, (int, float)) and math.isfinite(effect) else None
@@ -42,7 +50,7 @@ def _score(row):
     # EV-07: exact operation-count evidence outranks noisy wall-time evidence, then the larger exact effect.
     # A candidate whose correctness fingerprint changed (for example one that drops the evidence hash) is never
     # preferred, however large its measured effect looks (attempt 82: three "99.9% faster" edits broke the evidence).
-    return (row.get("correctness_unchanged") is not False,
+    return (row.get("style_ok") is not False, row.get("correctness_unchanged") is not False,
             row.get("ops_status") == "e4_produced", row.get("status") == "e4_produced",
             ops_number if ops_number is not None else 0.0, number is not None, number if number is not None else 0.0)
 
@@ -74,6 +82,7 @@ def prescreen_candidates(generations, baseline_root, target, work_root, run, *, 
         ops = result.get("ops") if isinstance(result.get("ops"), dict) else {}
         ops_measurements = ops.get("measurements") if isinstance(ops.get("measurements"), dict) else {}
         rows.append({"index": index, "status": result.get("status"), "reason": result.get("reason"),
+                     "style_ok": _style_ok(updated),
                      "effect": measurements.get("effect"), "noise_floor": measurements.get("noise_floor"),
                      "sign_test_wins": measurements.get("sign_test_wins"),
                      "ops_status": ops.get("status"), "ops_effect": ops_measurements.get("effect"),
