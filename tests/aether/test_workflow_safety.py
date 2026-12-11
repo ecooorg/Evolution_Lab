@@ -1,4 +1,10 @@
 from repo_role import production_workflow_only
+import json
+import os
+import subprocess
+import sys
+
+import yaml
 from pathlib import Path
 
 
@@ -277,6 +283,7 @@ def test_gemini_workflows_inject_primary_and_all_six_fallback_secrets():
         assert mapping in sleep
 
 
+
 def _push_path_list(workflow: str, key: str) -> list[str]:
     lines = workflow.splitlines()
     start = next(index for index, line in enumerate(lines) if line.strip() == f"{key}:")
@@ -289,20 +296,58 @@ def _push_path_list(workflow: str, key: str) -> list[str]:
     return paths
 
 
+def _route_script() -> str:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8"))
+    step = next(item for item in workflow["jobs"]["route"]["steps"] if item.get("id") == "route")
+    script = step["run"]
+    return script[script.index("<<'PY'\n") + len("<<'PY'\n"):script.rindex("PY")]
+
+
+def _route(tmp_path, event, changed=None, before="a" * 40):
+    fake = tmp_path / "bin"
+    fake.mkdir(exist_ok=True)
+    gh = fake / "gh"
+    if changed is None:
+        gh.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    else:
+        gh.write_text("#!/bin/sh\necho '" + json.dumps(changed) + "'\n", encoding="utf-8")
+    gh.chmod(0o755)
+    output = tmp_path / "out"
+    output.write_text("", encoding="utf-8")
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "EVENT_NAME": event, "BEFORE": before,
+           "AFTER": "b" * 40, "GITHUB_REPOSITORY": "ecooorg/Aether_Reverse", "GITHUB_OUTPUT": str(output)}
+    subprocess.run([sys.executable, "-c", _route_script()], cwd=ROOT, env=env, check=True, capture_output=True)
+    return output.read_text(encoding="utf-8").strip()
+
+
 @production_workflow_only
-def test_controlled_evolution_is_not_a_third_concurrent_arrival_in_the_cognitive_lock():
-    """WF-01: pushes that queue sleep and measurement must chain the attempt after sleep."""
-    evolution = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+def test_controlled_evolution_route_skips_pushes_that_already_queue_sleep(tmp_path):
+    """WF-01: such pushes chain the attempt after sleep instead of a third lock arrival."""
+    assert _route(tmp_path, "push", ["docs/ROADMAP.md", "package.json"]) == "run=true"
+    assert _route(tmp_path, "push", ["docs/ROADMAP.md", "aether/core/evolution.py"]) == "run=false"
+    assert _route(tmp_path, "push", [".github/workflows/aether_sleep.yml"]) == "run=false"
+    assert _route(tmp_path, "push", None) == "run=false"
+    assert _route(tmp_path, "push", ["README.md"], before="0" * 40) == "run=false"
+    for event in ("workflow_run", "schedule", "workflow_dispatch"):
+        assert _route(tmp_path, event, None) == "run=true"
+
+
+@production_workflow_only
+def test_controlled_evolution_takes_the_cognitive_lock_only_when_it_runs():
+    evolution_text = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+    evolution = yaml.safe_load(evolution_text)
     sleep = (ROOT / ".github/workflows/aether_sleep.yml").read_text(encoding="utf-8")
     measure = (ROOT / ".github/workflows/aether_measure.yml").read_text(encoding="utf-8")
-    sleep_paths = _push_path_list(sleep, "paths")
-    assert sleep_paths and _push_path_list(evolution, "paths-ignore") == sleep_paths
-    measure_paths = _push_path_list(measure, "paths")
-    assert {path for path in measure_paths if path.startswith(("aether/core", "tests/aether/**"))} <= set(sleep_paths)
-    assert 'workflows: ["Aether sleep"]' in evolution
-    assert "github.event.workflow_run.event == 'push'" in evolution
-    assert "github.actor == 'ecooorg'" in evolution
-    assert "run_trial = attempts < 147" in evolution
-    for workflow in (evolution, sleep, measure):
-        assert "group: aether-cognitive-lock" in workflow
-        assert "cancel-in-progress: false" in workflow
+    assert "concurrency" not in evolution
+    job = evolution["jobs"]["controlled-test-evolution"]
+    assert job["concurrency"] == {"group": "aether-cognitive-lock", "cancel-in-progress": False}
+    assert job["needs"] == "route" and "needs.route.outputs.run == 'true'" in job["if"]
+    assert "github.actor == 'ecooorg'" in job["if"]
+    assert "github.event.workflow_run.event == 'push'" in job["if"]
+    assert evolution[True]["workflow_run"]["workflows"] == ["Aether sleep"]
+    assert evolution["jobs"]["route"]["permissions"] == {"contents": "read"}
+    assert "run_trial = attempts < 147" in evolution_text
+    measure_core = {path for path in _push_path_list(measure, "paths") if path.startswith(("aether/core", "tests/aether/**"))}
+    assert measure_core <= set(_push_path_list(sleep, "paths"))
+    for workflow in (sleep, measure):
+        assert "group: aether-cognitive-lock" in workflow and "cancel-in-progress: false" in workflow

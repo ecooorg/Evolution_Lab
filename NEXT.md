@@ -448,3 +448,10 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - CG-11: every post-publication failure path now records `phase_timings` and `last_completed_phase` (attempt 54 recorded `null`).
 - WF-03: no digest run has happened since the 4.3.0 fix; the latest failed run `48752016430` predates it (base `73e8f80`). Still pending verification on the next scheduled run.
 
+## WF-01 routing correction — 2026-12-11 (4.9.0)
+
+- 4.8.0 exact-SHA checks on `369aa93`: Aether CI `48763899537`, Capabilities `48763899697`, Structure `48763899625`, Supply chain `48763899644` PASS.
+- Attempt 55 (`48763899951`, push, base `369aa93`): `rolled_back`, no candidate SHA, no test branch, main untouched. The 4.8.0 `paths-ignore` did not stop the push trigger (GitHub skips only when every file matches), measurement `48763899702` was cancelled again, and the `workflow_run` route started attempt 56 (`48763989905`).
+- 4.9.0 replaces `paths-ignore` with a `route` job and a job-level lock (see CHANGELOG 4.9). WF-01 stays pending verification until a sleep-path push shows sleep, measurement and exactly one chained attempt without cancellation.
+- Attempt 56 (`48763989905`, workflow_run, base `01f1165`): `rolled_back` at `baseline_validation` with `phase_timings` recorded (CG-11 observed: generation 1.296 s, 1 generation attempt, application 0.116 s, formatting 0.474 s, baseline 32.498 s). Cause: a 4.7.0 defect — the sandbox completeness set omitted `format_check`, so a fully passing baseline was reported failed. Fixed in 4.9.0 (`SANDBOX_VALIDATION_STEPS`). A2/CG-11 is observed on a live attempt.
+

@@ -796,6 +796,7 @@ def test_sandbox_build_and_both_test_suites_share_one_container(tmp_path, monkey
 
     steps = {
         "build": {"ok": True, "seconds": 1.0},
+        "format_check": {"ok": True, "seconds": 0.5},
         "node_tests": {"ok": True, "seconds": 2.0},
         "python_tests": {"ok": True, "seconds": 3.0},
     }
@@ -813,8 +814,34 @@ def test_sandbox_build_and_both_test_suites_share_one_container(tmp_path, monkey
     monkeypatch.setattr(evolution, "_run", fake_run)
     result = evolution._validate_sandbox_tree(tmp_path)
     assert result["ok"] is True
-    assert set(result["steps"]) == {"build", "node_tests", "python_tests"}
+    assert set(result["steps"]) == {"build", "format_check", "node_tests", "python_tests"}
     assert result["seconds"] == 6.0
+
+
+def test_sandbox_validation_completeness_matches_the_commands_it_runs(monkeypatch, tmp_path):
+    """Attempt 56 (48763989905): 4.7.0 added format_check but kept a three-step completeness set,
+    so every baseline validation reported ok=false although all four steps passed."""
+    import json
+    import re
+
+    import aether.core.evolution as evolution
+
+    source = open(evolution.__file__, encoding="utf-8").read()
+    block = source[source.index("commands = {"):source.index("results = {}")]
+    assert tuple(re.findall(r'"(\w+)": \[', block)) == evolution.SANDBOX_VALIDATION_STEPS
+
+    def result_for(names, ok=True):
+        steps = {name: {"ok": ok, "seconds": 1.0} for name in names}
+        return lambda args, workspace, timeout: {
+            "ok": True, "seconds": 4.0, "stdout": "AETHER_VALIDATION_RESULT=" + json.dumps(steps), "stderr": "",
+        }
+
+    monkeypatch.setattr(evolution, "_run", result_for(evolution.SANDBOX_VALIDATION_STEPS))
+    assert evolution._validate_sandbox_tree(tmp_path)["ok"] is True
+    monkeypatch.setattr(evolution, "_run", result_for(("build", "node_tests", "python_tests")))
+    assert evolution._validate_sandbox_tree(tmp_path)["ok"] is False
+    monkeypatch.setattr(evolution, "_run", result_for(evolution.SANDBOX_VALIDATION_STEPS, ok=False))
+    assert evolution._validate_sandbox_tree(tmp_path)["ok"] is False
 
 
 def test_sandbox_validation_preserves_concise_node_failure_names():

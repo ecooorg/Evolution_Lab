@@ -261,6 +261,10 @@ def _update_safety_ledger(ledger_id, status, verdict, pushed_sha=None, close=Fal
         )
 
 
+# Every step the in-container script runs; a result is complete only if all of them reported.
+SANDBOX_VALIDATION_STEPS = ("build", "format_check", "node_tests", "python_tests")
+
+
 def _validate_sandbox_tree(workspace):
     """Build and run both test suites in one disposable container/workspace."""
     script = """import json
@@ -317,7 +321,7 @@ sys.exit(0 if all(item["ok"] for item in results.values()) else 1)
         steps = json.loads(payload) if payload else {}
     except (TypeError, ValueError):
         steps = {}
-    complete = set(steps) == {"build", "node_tests", "python_tests"}
+    complete = set(steps) == set(SANDBOX_VALIDATION_STEPS)
     return {
         "ok": bool(result.get("ok")) and complete
         and all(item.get("ok") is True for item in steps.values()),
