@@ -27,7 +27,11 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value' > "$RUNNER_TEMP/session-state.json"
+          if ! gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value' > "$RUNNER_TEMP/session-state.json" 2>/dev/null; then
+            echo "No active lab session state is configured."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python - <<'PY'
           import json, os
           from datetime import datetime, timezone
