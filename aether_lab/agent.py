@@ -14,7 +14,8 @@ Proposal = Callable[[str, str], str]
 FIXTURES = [[], [3, 1, 3, 2, 1], [0, -1, 5, 0], list(range(80, -1, -1))]
 _ALLOWED_NODES = (
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Expr,
-    ast.Constant, ast.Name, ast.Load, ast.Call, ast.List, ast.Subscript,
+    ast.Constant, ast.Name, ast.Load, ast.Store, ast.Call, ast.List, ast.Subscript,
+    ast.Assign, ast.For, ast.If, ast.Compare, ast.NotIn, ast.Attribute,
 )
 _SAFE_GLOBALS = {"__builtins__": {"sorted": sorted, "set": set, "list": list, "int": int}}
 
@@ -28,9 +29,21 @@ def _load_source(source: str):
         raise ValueError("candidate must define unique_sorted(values)")
     if any(not isinstance(node, _ALLOWED_NODES) for node in ast.walk(tree)):
         raise ValueError("candidate contains syntax outside the lab's safe subset")
-    allowed_names = {"unique_sorted", "values", "sorted", "set", "list", "int"}
+    allowed_names = {"unique_sorted", "values", "result", "value", "sorted", "set", "list", "int"}
     if any(isinstance(node, ast.Name) and node.id not in allowed_names for node in ast.walk(tree)):
         raise ValueError("candidate references a name outside the lab's safe subset")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and (
+            node.attr not in {"append", "sort"}
+            or not isinstance(node.value, ast.Name)
+            or node.value.id != "result"
+        ):
+            raise ValueError("candidate uses a disallowed attribute")
+        if isinstance(node, ast.Call) and not (
+            isinstance(node.func, ast.Name) and node.func.id in {"sorted", "set"}
+            or isinstance(node.func, ast.Attribute) and node.func.attr in {"append", "sort"}
+        ):
+            raise ValueError("candidate uses a disallowed call")
     code = compile(tree, "candidate.py", "exec")
     namespace = dict(_SAFE_GLOBALS)
     exec(code, namespace)
