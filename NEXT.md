@@ -486,3 +486,9 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - 4.13.0 on `23c8818`: Aether CI `48770210908`, Capabilities `48770210850`, Structure `48770210914`, Supply chain `48770210900`, sleep `48770210966`, measurement `48770210853` PASS.
 - Attempt 61 (`48770338798`): `rolled_back` at `baseline_validation` (45.7 s); the new compact line reported `capability_check` failing 4/192 in the sandbox. Cause: 5100-file fixtures exceeded `ulimit -n 1024`. Fixed in 4.14.0 by batching fixture writes; reproduced and verified locally under the same limit.
 
+## Attempt 62 and the admission forecast — 2026-12-11 (4.15.0)
+
+- 4.14.0 on `d36058b`: Aether CI `48771521415`, Capabilities `48771521367`, Structure `48771521497`, Supply chain `48771521482` PASS (no sleep-path change, so the push route ran the attempt directly).
+- Attempt 62 (`48771521395`): baseline validation passed all five steps (54.2 s); rejected by T2-03 admission (2 evidence items, robustness 0.834 < 0.90, PSI 0.166). Legitimate decision.
+- New task EV-02 (Wave B, depends on A3): shadow admission forecast (4.15.0, `aether/core/admission_forecast.py`). Evidence contract: each observed attempt records `admission_forecast`; activation (offering the planner only forecast-admitted targets) is a separate commit after the forecast agrees with the real gate on observed attempts. Safety gate: the T2-03 gate and its thresholds stay unchanged.
+

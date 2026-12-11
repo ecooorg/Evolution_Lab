@@ -45,6 +45,24 @@ def eligible_evolution_targets(settings, repo_root=None):
     return sorted(targets)
 
 
+def _shadow_admission_forecast(evidence_ids, eligible_targets, metric_id, chosen_target):
+    """Record (never act on) the admission verdict forecast for the chosen and all eligible targets."""
+    try:
+        from aether.core.admission_forecast import forecast_admission, forecast_targets
+
+        ranking = forecast_targets(eligible_targets, metric_id)
+        return {
+            "mode": "shadow",
+            "chosen_target": chosen_target,
+            "chosen": forecast_admission(evidence_ids),
+            "admitted_targets": ranking["admitted_targets"][:20],
+            "admitted_count": ranking["admitted_count"],
+            "target_count": ranking["target_count"],
+        }
+    except Exception as exc:  # shadow bookkeeping must never change the attempt
+        return {"mode": "shadow", "error": type(exc).__name__}
+
+
 def propose_hypothesis(goal, dry_run=False, reset_budget=True):
     if not goal.strip():
         return {"status": "missing_goal", "note": "Use /experiment followed by a concrete research goal."}
@@ -173,8 +191,18 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
             if test_evolution:
                 critic_for_pipeline["test_evolution_prefilter"] = "legacy_critic"
                 critic_for_pipeline["critic_v2_shadow"] = critic_shadow
+            admission_forecast = _shadow_admission_forecast(
+                evidence_ids, eligible_targets, hypothesis.metric_id, hypothesis.target_component
+            )
             from aether.core.evolution import run_evolution
-            return run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)
+            result = run_evolution(hypothesis, critic_for_pipeline, test_mode=test_evolution)
+            if isinstance(result, dict):
+                details = result.get("details")
+                if isinstance(details, dict):
+                    details["admission_forecast"] = admission_forecast
+                else:
+                    result["admission_forecast"] = admission_forecast
+            return result
 
         return {
             "status": "proposal_only",

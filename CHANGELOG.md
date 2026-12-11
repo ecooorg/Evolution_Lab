@@ -1,3 +1,10 @@
+## 4.15 — Shadow admission forecast for evolution targets (EV-01)
+
+- Owner instruction (quoted): "Новые алгоритмы приветствуются, если они улучшают качество генерации кандидатов, отбор или измерение доказательств." (relayed in this conversation; shadow by default).
+- Attempt 62 (`48771521395`, base `d36058b`): with the 4.14.0 fixture fix the sandbox baseline passed all five steps (54.2 s). The candidate (target chosen by the planner) was then rejected by the T2-03 admission gate: two evidence items, PSI 0.166, confidence 0.956, robustness 0.834 < 0.90; the most influential item `ev_a4b6782fabb0b03bb96ad579` moved the nominal confidence by 0.166 when left out. Attempt 58 was rejected the same way. These are legitimate gate decisions; nothing was loosened.
+- New `aether/core/admission_forecast.py`: computes, before any candidate exists, the admission verdict the gate will reach for the chosen evidence and for every eligible target with the chosen metric (same `evaluate_critic_trace_gate(..., gate="admission")` the gate uses; evidence assembled like Critic v2: target graph evidence plus fresh metric-baseline evidence). `experiment.propose_hypothesis` records it as `admission_forecast` in the attempt result. Shadow only: it does not change the planner prompt, the chosen target or any gate; failures are recorded as an error field and never affect the attempt.
+- Activation criterion for a later, separate change: forecasts agree with the real admission decision on observed attempts; then the planner may be offered only forecast-admitted targets. New tests `tests/aether/test_admission_forecast.py`. Not CI-verified at the time of writing.
+
 ## 4.14 — Capability suite fixtures fit the sandbox descriptor limit
 
 - Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
