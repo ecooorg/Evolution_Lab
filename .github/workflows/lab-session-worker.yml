@@ -170,9 +170,10 @@ jobs:
           tests_ok = os.environ.get("TESTS_OUTCOME") == "success"
           upload_ok = os.environ.get("UPLOAD_OUTCOME") == "success"
           current_state = json.loads(os.environ["CURRENT_STATE"])
-          not_stopped = bool(current_state.get("active"))
+          same_session = current_state.get("started_at") == started.isoformat().replace("+00:00", "Z")
+          not_stopped = same_session and bool(current_state.get("active"))
           active = not_stopped and tests_ok and upload_ok and now + timedelta(minutes=interval) < deadline
-          reason = "" if active else (current_state.get("stop_reason") or "manually_stopped" if not not_stopped else "regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
+          reason = "" if active else ("stale_session" if not same_session else current_state.get("stop_reason") or "manually_stopped" if not not_stopped else "regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
           state = {
               "active": active,
               "started_at": started.isoformat().replace("+00:00", "Z"),
@@ -185,12 +186,12 @@ jobs:
           }
           print(json.dumps(state, separators=(",", ":")))
           print(f"Session active={active}; next cycle={state['cycle_number']}; stop reason={reason}", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write(f"continue={'true' if active else 'false'}\\n")
+              stream.write(f"persist={'true' if same_session else 'false'}\\n")
           PY
-          gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/next-session-state.json")" >/dev/null
-          if [ "$(python -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["active"]).lower())' "$RUNNER_TEMP/next-session-state.json")" = "true" ]; then
-            echo "continue=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "continue=false" >> "$GITHUB_OUTPUT"
+          if [ "$(grep '^persist=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)" = "true" ]; then
+            gh api --method PATCH "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" -f value="$(cat "$RUNNER_TEMP/next-session-state.json")" >/dev/null
           fi
 
       - name: Wait configured interval
@@ -210,7 +211,7 @@ jobs:
         run: |
           set -euo pipefail
           state="$(gh api "/repos/$REPOSITORY/actions/variables/LAB_SESSION_STATE" --jq '.value')"
-          active="$(python -c 'import json,sys; print(str(json.loads(sys.argv[1]).get("active", False)).lower())' "$state")"
+          active="$(python -c 'import json,sys; s=json.loads(sys.argv[1]); print(str(s.get("active", False) and s.get("started_at")==sys.argv[2]).lower())' "$state" "$SESSION_STARTED_AT")"
           if [ "$active" != "true" ]; then
             echo "Session was stopped; no next worker will be dispatched."
             exit 0
