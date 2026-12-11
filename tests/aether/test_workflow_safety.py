@@ -192,6 +192,7 @@ def test_controlled_test_evolution_keeps_history_and_uses_extended_bounded_cap()
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
     assert "MAX_ATTEMPTS = 147" in runner
     assert "run_trial = attempts < 147" in workflow
+    assert "github.repository == 'ecooorg/Aether_Reverse'" in workflow
     assert '"attempt_history": history[-MAX_ATTEMPTS:]' in runner
     assert '"global_evolution_enabled": False' in runner
 

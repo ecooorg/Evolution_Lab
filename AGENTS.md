@@ -1,4 +1,6 @@
-# AGENTS.md — rules for AI assistants working on this repository
+# AGENTS.md
+
+Repository role: this checkout is ecooorg/Evolution_Lab, an isolated research/test repository. Production code and runtime workflows belong to ecooorg/Aether_Reverse. Do not treat lab commits or candidate artifacts as production releases. — rules for AI assistants working on this repository
 
 This repository holds three things, and these rules apply to every assistant that changes any of them:
 
