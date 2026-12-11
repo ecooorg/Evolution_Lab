@@ -362,3 +362,9 @@ Owner instruction (quoted): "подключись к ecooorg/Evolution_Lab и в
 - CG-09 `memory.db` retention/compaction (G7 size target) — not started; state files must not be hand-edited.
 - CG-10 Stronger `deep_model` — not started; owner/configuration decision.
 
+
+### Port of the sandbox-safe state-size test — 2026-12-11 (4.2.0)
+
+- Production controlled attempt 49 (`ecooorg/Aether_Reverse` run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`) was rolled back at the sandbox baseline because `tests/aether/test_state_size_budget.py` needs `aether/memory/memory.db`, which the sandbox copy omits by design. This lab carries the same test and the same sandbox, so the fix is ported: the test skips with an explicit reason when the state files are absent and still enforces the budget in a real checkout.
+- Exact-SHA checks on the lab 4.1.0 commit `8a3d11c`: Aether CI `48750138158`, Structure `48750138055` and Supply chain `48750138021` completed with conclusion success. No lab controlled-evolution attempt has run on this code. Exact-SHA CI for 4.2.0 is pending.
+

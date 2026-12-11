@@ -1,3 +1,9 @@
+## 4.2 — Fix state-size test in the evolution sandbox
+
+- Production controlled attempt 49 (ecooorg/Aether_Reverse, run `48750087075`, base `37395c2d5cf8d69166a5bcb6de6bda45cb08c463`, version 4.1) was rolled back at the sandbox baseline: `tests/aether/test_state_size_budget.py` required `aether/memory/memory.db`, which the sandbox copy omits by design. No candidate was produced and main was not modified by it.
+- The test now skips with an explicit reason when the committed state files are absent (sandbox copy only) and still enforces the budget in every real checkout and CI. Nothing else was weakened; the sandbox exclusion of `aether/memory` and `aether/state` is unchanged.
+- Version raised to 4.2 under the owner per-change version rule recorded in AGENTS.md section 4. Not CI-verified at the time of writing.
+
 ## 4.1 — Candidate-generation hardening and per-change version policy
 
 Owner instruction in this conversation (quoted): "подключись к ecooorg/Evolution_Lab и внеси аналогичные или соответствующие изменения которые необходимы в лаборатории для того чтобы работать совместно с основным репозиторием дальше." (port of the production change in ecooorg/Aether_Reverse commit b8dd70a) No safeguard, threshold, allowlist, protected path, sandbox limit, remote gate or rollback was loosened; `evolution_enabled` stays `false`; version raised to 4.1 (`4.1.0`) on owner instruction, quoted in AGENTS.md section 4: from now on every documentation or product-code change on `main` bumps the version by one decimal step.
