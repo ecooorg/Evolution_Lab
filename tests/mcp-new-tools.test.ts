@@ -7,7 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 const server = path.resolve('dist/mcp-server.js');
 test('MCP: baseline suites and hash-chained research-session tools work end-to-end', async () => {
-    const packageJson = JSON.parse(await readFile(path.resolve('package.json'), 'utf8'));
     const home = await mkdtemp(path.join(os.tmpdir(), 'reverse-mcp-tools-'));
     const child = spawn(process.execPath, [server], {
         stdio: [
@@ -214,6 +213,7 @@ test('MCP full schema profile recursively rejects undeclared object properties',
     }
 });
 test('MCP 2026-07-28: stateless discovery and per-request metadata coexist with legacy stdio', async () => {
+    const packageJson = JSON.parse(await readFile(path.resolve('package.json'), 'utf8'));
     const home = await mkdtemp(path.join(os.tmpdir(), 'reverse-mcp-modern-'));
     const child = spawn(process.execPath, [server], {
         stdio: ['pipe', 'pipe', 'pipe'],
