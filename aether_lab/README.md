@@ -35,4 +35,17 @@ Each run executes the offline unittest suite first. Only if all tests pass does 
 
 The workflow has `contents: read` permission. Gemini credentials are exposed only to the proposal step and are removed from the process environment before candidate evaluation. The workflow cannot commit, create branches, edit the source target, or promote a candidate. Candidates remain evidence-only. Each artifact also contains `run-metadata.json` with the repository, exact source SHA, run ID/attempt, trigger, ref and model name (never credentials). The daily schedule is an execution trigger, not proof of readiness or correctness. Production evolution remains disabled and no workflow in this repository writes to `ecooorg/Aether_Reverse`.
 
+## Candidate promotion policy
+
+An `accepted` report means only that a candidate passed this laboratory's current bounded checks. It is not approval for production use.
+
+1. Review the report, diagnostics and exact candidate source.
+2. Re-test the candidate with broader edge cases, randomized/property-based inputs and repeated interleaved benchmarks.
+3. Review API and behavioral compatibility against the actual Aether/Reverse call sites.
+4. If still promising, prepare a separate, explicitly approved change in `ecooorg/Aether_Reverse` and run that repository's required CI on the exact candidate SHA.
+5. Promote only after the owner explicitly approves the production change.
+
+There is no automatic cross-repository token, write permission, branch creation, pull request or merge path in this laboratory. The current research target remains `unique_sorted`; adding other target families requires their own baseline, contract, fixtures and safety review.
+
+
 For the history of experiments, open the repository's Actions tab and inspect artifacts named `aether-evolution-lab-evidence-<run-id>`. GitHub retains each artifact for 90 days.
