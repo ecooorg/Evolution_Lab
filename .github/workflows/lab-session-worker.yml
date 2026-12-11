@@ -1,0 +1,155 @@
+name: Aether Lab Session Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      interval_minutes:
+        description: "Internal session interval"
+        required: true
+        type: string
+      duration_hours:
+        description: "Internal session duration"
+        required: true
+        type: string
+      session_started_at:
+        description: "UTC session start"
+        required: true
+        type: string
+      cycle_number:
+        description: "Current cycle number"
+        required: true
+        type: string
+      previous_run_id:
+        description: "Previous worker run ID"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: aether-lab-session-${{ inputs.session_started_at }}
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
+    steps:
+      - name: Check out laboratory
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare evidence directories
+        run: mkdir -p aether-lab-output aether-lab-previous
+
+      - name: Download previous cycle evidence
+        if: ${{ inputs.previous_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: aether-evolution-lab-session-${{ inputs.previous_run_id }}
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+          path: aether-lab-previous
+
+      - name: Record session metadata
+        env:
+          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
+          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          DURATION_HOURS: ${{ inputs.duration_hours }}
+          CYCLE_NUMBER: ${{ inputs.cycle_number }}
+          PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          SOURCE_SHA: ${{ github.sha }}
+          MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          names = ("SESSION_STARTED_AT", "INTERVAL_MINUTES", "DURATION_HOURS", "CYCLE_NUMBER", "PREVIOUS_RUN_ID", "CURRENT_RUN_ID", "SOURCE_SHA", "MODEL")
+          data = {name.lower(): os.environ.get(name, "") for name in names}
+          Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+          PY
+
+      - name: Run laboratory regression tests
+        id: tests
+        run: python -m unittest discover -s tests/aether_lab -v
+
+      - name: Choose next task from previous evidence and run one experiment
+        id: experiment
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+        run: python -m aether_lab.session --previous-dir aether-lab-previous --output-dir aether-lab-output
+
+      - name: Upload cycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-evolution-lab-session-${{ github.run_id }}
+          path: aether-lab-output/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Decide whether to continue the session
+        if: ${{ steps.tests.outcome == 'success' }}
+        id: continuation
+        env:
+          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
+          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          DURATION_HOURS: ${{ inputs.duration_hours }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
+          now = datetime.now(timezone.utc)
+          elapsed = (now - started).total_seconds()
+          duration = int(os.environ["DURATION_HOURS"]) * 3600
+          interval = int(os.environ["INTERVAL_MINUTES"]) * 60
+          # Reserve two minutes for runner startup and dispatch overhead.
+          keep_going = elapsed + interval + 120 < duration
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"continue={'true' if keep_going else 'false'}\n")
+              out.write(f"delay={interval}\n")
+          print(f"Elapsed: {elapsed:.0f}s; duration: {duration}s; next interval: {interval}s; continue: {keep_going}")
+          PY
+
+      - name: Wait configured interval
+        if: ${{ steps.continuation.outputs.continue == 'true' }}
+        run: sleep "${{ steps.continuation.outputs.delay }}"
+
+      - name: Dispatch the next experiment
+        if: ${{ steps.continuation.outputs.continue == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          DURATION_HOURS: ${{ inputs.duration_hours }}
+          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
+          CYCLE_NUMBER: ${{ inputs.cycle_number }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          next_cycle="$((CYCLE_NUMBER + 1))"
+          gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
+            -f interval_minutes="$INTERVAL_MINUTES" \
+            -f duration_hours="$DURATION_HOURS" \
+            -f session_started_at="$SESSION_STARTED_AT" \
+            -f cycle_number="$next_cycle" \
+            -f previous_run_id="$CURRENT_RUN_ID"
+          echo "Dispatched cycle $next_cycle."
