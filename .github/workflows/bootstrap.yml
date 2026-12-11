@@ -37,14 +37,24 @@ jobs:
               "https://github.com/ecooorg/Evolution_Lab.git",
           ).replace("cd Aether_Reverse", "cd Evolution_Lab")
           banner = (
-              "# Evolution Lab repository\\n\\n"
-              "This is the isolated research/test repository. Production Reverse/Aether is maintained in "
-              "[ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). "
-              "Lab changes and candidates are not production releases.\\n\\n"
+              "# Evolution Lab repository" + chr(10) * 2
+              + "This is the isolated research/test repository. Production Reverse/Aether is maintained in "
+              + "[ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). "
+              + "Lab changes and candidates are not production releases." + chr(10) * 2
           )
           if not content.startswith("# Evolution Lab repository"):
               content = banner + content
           readme.write_text(content, encoding="utf-8")
+          agents = Path("AGENTS.md")
+          agent_text = agents.read_text(encoding="utf-8")
+          role = (
+              "Repository role: this checkout is ecooorg/Evolution_Lab, an isolated research/test "
+              "repository. Production code and runtime workflows belong to ecooorg/Aether_Reverse. "
+              "Do not treat lab commits or candidate artifacts as production releases."
+          )
+          if role not in agent_text:
+              agent_text = agent_text.replace("# AGENTS.md", "# AGENTS.md\n\n" + role, 1)
+              agents.write_text(agent_text, encoding="utf-8")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
