@@ -1,3 +1,11 @@
+## 4.27 — EV-04: tell the planner and the editor what the metric measures
+
+- Evidence: attempt 75 (`48799989966`) reached `test_validated` with EV-03's (M-03, `src/benchmark-engine.ts`) and the B1 E4 measurement ran on GitHub (noise floor 0.080, effect -0.014, no E4). The candidate was valid but not measurably faster; the model was never told what M-03 times.
+- Change: `e4_sandbox.measurement_context(metric_id)` gives one fixed sentence per sandbox-measurable metric (the exact CLI command whose wall time is measured, 7 interleaved triples, median speedup above the noise floor in all 7 pairs, identical findings). It is appended to the planner prompt when EV-03 pairs are offered, and to the edit prompt (`generate_candidate_patch(context=...)`). Nothing else in either prompt changed.
+- Docs: `docs/INDEX.md` now points to `archive/research/skill-investigation.md`, where the owner moved it.
+- Tests: new cases in `test_candidate_generation.py` and `test_experiment.py`; one assertion added to `test_test_lane_prefilter_offers_only_admitted_pairs` (no context without E4-relevant pairs). No expectation was weakened.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.26 — EV-03: offer E4-measurable (metric, target) pairs in the test lane
 
 - Evidence: attempts 71 and 73 (`48796095314`, `48798195182`) both reached `test_validated`, both with metric M-01 (build time), which the B1 sandbox cannot measure per run, so `e4_shadow` was `metric_not_sandbox_measurable` and no publication evidence could ever follow.
@@ -111,19 +119,8 @@
 - Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
 - WF-02: runs warned that `actions/setup-python@a26af69…` and `actions/upload-artifact@ea165f8…` target Node 20 (e.g. attempt run `48765468788`). After reviewing the pinned commits (their `action.yml` declares `node20`; the new ones declare `node24`, and every input the workflows use still exists), they are replaced by `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0) and `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2, already used by …
 
-## 4.10 — E4 evidence producer in shadow mode (CG-09) and a sandbox-safe WF-01 route test
-
-- Owner instruction (quoted): "делай, проверяй, и вноси правки и новые алгоритмы если считаешь это полезным для проекта."
-- New `aether/core/e4_producer.py`: counterbalanced interleaved baseline/candidate/same-code-control schedule, a runner that records every observation (exceptions become failed observations), and a deterministic summary that produces exactly the `measurements` keys `evaluate_publication_gate` reads plus up to three E4 items (`interleaved_paired_effect`, `exact_sign_test`, `same_code_control`). Statistics: median paired relative effect, …
-
-## 4.9 — Correct the WF-01 trigger routing and the sandbox completeness check
-
-- Owner authorization (quoted): "исправляй всё что считаешь полезным в интересах проекта."
-- 4.8.0 did not work: GitHub `paths-ignore` skips a push only when *every* changed file matches, so the 4.8.0 push (`369aa93`, which also changed docs and version files) still started controlled test evolution directly (`48763899951`, attempt 55) and the shared lock again cancelled measurement (`48763899702`). The `workflow_run` route then started a second attempt (`48763989905`).
-- Fix (production workflow only; the lab has no `aether_test_evolution.yml`): the workflow-level …
-
 ## Older releases
 
-Releases before 4.9 were removed from this file (before 4.0 in 4.19, 4.1-4.8 in 4.23-4.26; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.11 were removed from this file (before 4.0 in 4.19, 4.1-4.10 in 4.23-4.27; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18.md`.

@@ -576,7 +576,9 @@ def run_evolution(hypothesis,critic_result,test_mode=False):
         # CG-13: a candidate that does not type-check gets a bounded repair before any sandbox run.
         verify=lambda text: _typecheck_candidate(worktree,target,text)  # noqa: E731
         try:
-            generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate,verify_fn=verify)
+            from aether.core.e4_sandbox import measurement_context
+            generation=generate_candidate_patch(target,hypothesis.model_dump(),source_text,generate,verify_fn=verify,
+                                                context=measurement_context(hypothesis.metric_id))
         except CandidateGenerationError as exc:
             if getattr(exc,"diagnostics",None):
                 rejection_context["type_check"]={"diagnostics":exc.diagnostics,"categories":exc.categories}

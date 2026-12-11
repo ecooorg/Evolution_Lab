@@ -150,6 +150,10 @@ def propose_hypothesis(goal, dry_run=False, reset_budget=True):
             "Only these metric_id -> target_component pairs can pass the admission gate; the target must be "
             f"listed under the chosen metric_id: {json.dumps(prefilter['pairs'])}. "
         )
+        if prefilter.get("e4_relevant_only"):
+            from aether.core.e4_sandbox import measurement_context
+
+            pair_hint += " ".join(filter(None, (measurement_context(metric) for metric in prompt_metrics))) + " "
     schema = {
         "type": "OBJECT",
         "properties": {

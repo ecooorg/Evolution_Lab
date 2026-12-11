@@ -30,7 +30,7 @@ Read this first. It names the one authoritative document per topic, so nothing i
 | TRACE stage | `docs/AETHER_TRACE_SPEC.md`, `docs/AETHER_TRACE_ROADMAP.md`, `docs/AETHER_TRACE_DECISIONS.md`, `docs/AETHER_TRACE_SCORECARD.md` | specification, plan, decisions, baseline |
 | Iteration rule | `docs/ITERATION_READINESS.md`, `docs/PRODUCT_AND_ITERATION_PLAN.md` | pointers to `AGENTS.md` and `NEXT.md` |
 | Session checkpoint | `docs/EXECUTION_STATE.md` | checkpoint (see `AGENTS.md` 14.8; may be stale) |
-| Investigation skill text | `docs/research/skill-investigation.md` | skill |
+| Investigation skill text (moved by the owner in 4.26) | `archive/research/skill-investigation.md` | archive |
 | Frozen originals of condensed documents | `archive/` | archive (do not read by default) |
 | Documentation map | `docs/INDEX.md` | this file |
 

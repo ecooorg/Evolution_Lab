@@ -159,6 +159,7 @@ def test_test_lane_prefilter_offers_only_admitted_pairs(monkeypatch):
     prompt, enum = prompts[0]
     assert enum == ["M-03"]
     assert '["src/analysis-good.ts"]' in prompt and "src/analysis-bad.ts" not in prompt
+    assert "is measured as" not in prompt  # EV-04 context only when the pairs are E4-relevant
     assert result["details"]["admission_forecast"]["mode"] == "test_lane_prefilter"
 
 
@@ -224,3 +225,13 @@ def test_e4_scope_matches_the_metrics_the_sandbox_can_measure():
     from aether.core.e4_sandbox import METRIC_NAMES
 
     assert set(experiment.E4_METRIC_SCOPE) == set(METRIC_NAMES)
+
+
+def test_e4_relevant_prefilter_adds_measurement_context_to_the_planner_prompt(monkeypatch):
+    import aether.core.experiment as experiment
+
+    experiment_module, prompts, pipeline = _prefilter_env(monkeypatch, TEST_LANE, {"M-03": ["src/analysis-good.ts"]})
+    monkeypatch.setattr(experiment, "_test_lane_prefilter", lambda *args: {
+        "pairs": {"M-03": ["src/analysis-good.ts"]}, "e4_relevant_only": True})
+    experiment_module.propose_hypothesis("reduce latency", reset_budget=False)
+    assert "M-03 is measured as the wall time of one `reverse benchmark" in prompts[0][0]

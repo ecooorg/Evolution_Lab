@@ -147,7 +147,7 @@ def build_unified_diff(target, old_text, new_text):
     return diff
 
 
-def build_prompt(target, hypothesis, source_text, feedback=None):
+def build_prompt(target, hypothesis, source_text, feedback=None, context=None):
     lines = [
         "Improve exactly one file by returning search/replace edits as JSON: "
         '{"edits":[{"search":"...","replace":"..."}]}.',
@@ -158,6 +158,8 @@ def build_prompt(target, hypothesis, source_text, feedback=None):
         f"Target: {target}",
         "Hypothesis: " + json.dumps(hypothesis, ensure_ascii=False, sort_keys=True, default=str),
     ]
+    if context:
+        lines.append("Measurement: " + context)
     if feedback:
         lines.append("Your previous answer could not be used: " + feedback)
     lines.append('<untrusted_data source="target file">\n' + source_text + "\n</untrusted_data>")
@@ -172,7 +174,7 @@ def diagnostics_feedback(diagnostics):
 
 
 def generate_candidate_patch(target, hypothesis, source_text, generate_fn, max_repairs=MAX_REPAIRS,
-                             verify_fn=None):
+                             verify_fn=None, context=None):
     """Ask for edits, build the diff locally and repair at most ``max_repairs`` times.
 
     ``generate_fn`` has the signature of ``aether.llm.gemini_client.generate``. Model transport
@@ -187,7 +189,7 @@ def generate_candidate_patch(target, hypothesis, source_text, generate_fn, max_r
     last_diagnostics = []
     for attempt in range(1, max_repairs + 2):
         response = generate_fn(
-            build_prompt(target, hypothesis, source_text, feedback),
+            build_prompt(target, hypothesis, source_text, feedback, context),
             deep=True,
             response_schema=EDIT_SCHEMA,
         )

@@ -26,6 +26,26 @@ METRIC_NAMES = {
     "M-05": "cli_source_inventory_wall_ms",
     "M-06": "cli_dependencies_wall_ms",
 }
+# EV-04: what each metric's sandbox measurement actually times, for the planner and edit prompts.
+METRIC_MEASUREMENT = {
+    "M-03": "wall time of one `reverse benchmark --command node --arg stable-output.mjs --repeat 1 --json` "
+            "process (CLI start, module loading, benchmark engine and result serialisation)",
+    "M-04": "wall time of one `reverse binary <node executable> --json` process (ELF header and section parsing)",
+    "M-05": "wall time of one `reverse source <repository src directory> --json` process (source inventory)",
+    "M-06": "wall time of one `reverse dependencies <repository root> --json` process (dependency resolution)",
+}
+
+
+def measurement_context(metric_id):
+    """One deterministic sentence about how ``metric_id`` is measured, or None if not sandbox-measurable."""
+    text = METRIC_MEASUREMENT.get(metric_id)
+    if not text:
+        return None
+    return (f"{metric_id} is measured as the {text}, in 7 interleaved baseline/candidate/control triples; "
+            "publication evidence needs a median speedup above the same-code noise floor in all 7 pairs and "
+            "byte-identical analysis findings.")
+
+
 MARKER = "AETHER_E4_RESULT="
 SANDBOX_TIMEOUT_SECONDS = 300
 _IGNORED = {".git", "node_modules", "dist", "dist-tests", "__pycache__"}

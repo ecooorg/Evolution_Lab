@@ -319,21 +319,13 @@ Per-attempt notes are in `archive/NEXT_pre_4.22.md`; live counts are in `aether/
 - Shadow algorithms added: CG-09 E4 producer (4.10), EV-01/02 admission forecast (4.15; matched the gate 2 of 2). 4.21: the evidence commit keeps `memory.db` only every 10th attempt; verified on the first later attempt (state-only commit).
 - 4.22.0: ROADMAP and NEXT condensed; old text in `archive/docs/ROADMAP_pre_4.22.md` and `archive/NEXT_pre_4.22.md`. The 4.21 evidence-commit rule was observed working: the first later attempt committed only `test_evolution_trial.json`.
 
-## 4.23 — EV-02 test-lane prefilter, G4-FLAKE
+## Evolution lane 4.23–4.27 (EV-02…EV-04, CG-13, B1)
 
-- [x] EV-02 — Forecast vs T2-03 agreement: attempts 64-70 (`48773253345` … `48789358601`) chose the same forecast-rejected target and were rejected by the gate (7/7 agreement; earlier 2/2). The test lane now offers only forecast-admitted (metric, target) pairs (`grounding.admission_prefilter: test_lane`). Evidence contract: the next attempts must record `admission_forecast.mode=test_lane_prefilter` and a chosen pair with `admitted=true`; a T2-03 rejection of such a pair is a forecast false positive and must be recorded here.
-- [ ] G4-FLAKE — accelerated G3/G4 `48789295549` and `48785199888` failed the seeded control; 4.23 takes a 3-run median per sample and names the verdict. Verify on the next exact-SHA accelerated acceptance runs.
-- [ ] B1 (4.24) — E4 producer measures baseline/candidate trees in the test-lane sandbox and records `details.e4_shadow` (shadow, never gating). Local emulation: positive and negative seeded controls behave correctly. Evidence contract: first GitHub attempt that reaches candidate validation must record `e4_shadow.status` and `e4_shadow_seconds`; record its run id here.
-
-## 4.25 — first test_validated cycle, CG-13 type-check repair, metric-aware B1
-
-- [x] A5/P6-10 — attempt 71 (`48796095314`, base `778a157`, 4.23.0): target `src/analysis-binary.ts` (EV-02 forecast admitted, robustness 0.965), metric M-01; T2-03 `all_t2_03_checks_passed`; sandbox baseline 50.7 s, candidate 50.9 s; remote checks on test ref: Aether CI `48796638079`, Capabilities `48796642189`, Structure `48796646063`, Supply chain `48796649592` all success; branch deleted and verified; main unchanged. Cost sample for D-5: full cycle 217 s (remote checks 110 s), one model call for the edit.
-- EV-02 record: forecast true positive 1/1 (attempt 71), true negatives 7/7 (64–70). Attempt 72 (`48796800546`, base `96b9fc3`): forecast admitted, candidate failed to compile (TS2451 redeclare in `src/analysis-binary.ts`) after a 58.6 s baseline.
-- [x] CG-13 (new, Wave B) — host-side `tsc --noEmit` of the edited target before the sandbox; target diagnostics go back to the model as untrusted data within the existing repair budget (`MAX_REPAIRS`=2). Evidence contract: attempts record `candidate_type_check_repairs`; a compile failure in sandbox validation after 4.25 is a CG-13 defect.
-- [ ] B1 — 4.25 measures the hypothesis metric (M-03 benchmark, M-04 binary on the node executable, M-05 source, M-06 dependencies; same input for every arm, findings digest as correctness); M-01/M-02 and correctness metrics return `metric_not_sandbox_measurable`.
-- Attempt 73 (`48798195182`, base `b50225e`, 4.25.0): second `test_validated`; `src/benchmark-engine.ts`, metric M-01; remote checks `48798764278`, `48798767462`, `48798770540`, `48798774159` success; cycle 278 s; `candidate_type_check_repairs`=0; `e4_shadow` = `metric_not_sandbox_measurable` (M-01). EV-02 true positives 2/2.
-
-## 4.26 — EV-03 E4-relevant targets
-
-- [x] EV-03 (new, Wave B) — in the test lane, when any forecast-admitted pair has a sandbox-measurable metric (M-03…M-06) and a target that metric exercises (`E4_METRIC_SCOPE`), only those pairs are offered, so validated candidates can be measured by B1. Evidence contract: the next attempts record `admission_forecast` with an M-03…M-06 metric and a non-`unavailable` `e4_shadow`.
-
+- [x] EV-02 (4.23) — test lane offers only forecast-admitted (metric, target) pairs (`grounding.admission_prefilter: test_lane`). Forecast vs T2-03: true negatives 7/7 (attempts 64–70, `48773253345`…`48789358601`), true positives 3/3 (71, 73, 75). A T2-03 rejection of a forecast-admitted pair is a false positive and must be recorded here.
+- [x] A5/P6-10 — first `test_validated`: attempt 71 (`48796095314`, base `778a157`, `src/analysis-binary.ts`, M-01); remote checks `48796638079`, `48796642189`, `48796646063`, `48796649592` success; ref deleted; main unchanged. D-5 cost sample: cycle 217 s (remote 110 s), one model call.
+- Attempt 72 (`48796800546`): candidate did not compile → CG-13. 73 (`48798195182`, M-01): `test_validated`, remote `48798764278`, `48798767462`, `48798770540`, `48798774159`. 74 (`48799381525`): validated, refused `origin/main moved` (concurrent push; correct). 75 (`48799989966`, M-03, `src/benchmark-engine.ts`): `test_validated`, remote `48800568007`, `48800571923`, `48800575367`, `48800579025`.
+- [ ] G4-FLAKE (4.23) — seeded control takes a 3-run median per sample and names its verdict; accelerated G3/G4 passed on `c0156fb` (`48796790312`) and `b50225e` (`48798068907`). Keep open until three more consecutive passes.
+- [x] B1/CG-09 (4.24–4.25) — `e4_sandbox.measure_candidate_e4` measures the hypothesis metric (M-03…M-06; same input every arm; findings digest) in the test lane, shadow. Observed on GitHub in attempt 75: 21 runs in 2.9 s, noise floor 0.080, effect −0.014 → no E4.
+- [x] CG-13 (4.25) — host `tsc --noEmit` of the edited target before the sandbox; diagnostics return as untrusted data within `MAX_REPAIRS`. A sandbox compile failure after 4.25 is a CG-13 defect.
+- [x] EV-03 (4.26) — when possible, only E4-measurable pairs (`E4_METRIC_SCOPE`) are offered.
+- [x] EV-04 (4.27) — planner and edit prompts state what the metric times and what E4 needs. Evidence contract: record the first attempt with `e4_shadow.status=e4_produced`.

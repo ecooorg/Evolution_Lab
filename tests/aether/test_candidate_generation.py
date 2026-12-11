@@ -219,3 +219,20 @@ def test_real_typescript_check_reports_only_target_errors_and_restores_the_file(
     assert (tmp_path / "src/x.ts").read_text(encoding="utf-8") == original
     assert not (tmp_path / "node_modules").exists()
     assert evolution._typecheck_candidate(tmp_path, "src/x.py", "x") is None
+
+
+def test_measurement_context_reaches_the_edit_prompt():
+    from aether.core.e4_sandbox import METRIC_NAMES, measurement_context
+
+    prompts = []
+
+    def fake(prompt, **_kwargs):
+        prompts.append(prompt)
+        return json.dumps({"edits": [{"search": "a\n", "replace": "b\n"}]})
+
+    generate_candidate_patch("src/x.ts", {}, "a\n", fake, context=measurement_context("M-03"))
+    assert "Measurement: M-03 is measured as the wall time of one `reverse benchmark" in prompts[0]
+    generate_candidate_patch("src/x.ts", {}, "a\n", fake)
+    assert "Measurement:" not in prompts[1]
+    assert all(measurement_context(metric) for metric in METRIC_NAMES)
+    assert measurement_context("M-01") is None
