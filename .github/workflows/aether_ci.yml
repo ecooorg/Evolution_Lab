@@ -61,7 +61,7 @@ jobs:
               pass
           else:
               raise AssertionError('read-only input mount accepted a write')
-          assert 'GEMINI_API_KEY_8' not in os.environ
+          assert not ({'GEMINI_API_KEY', 'GEMINI_API_KEY_4', 'GEMINI_API_KEY_5', 'GEMINI_API_KEY_6', 'GEMINI_API_KEY_7', 'GEMINI_API_KEY_8', 'GEMINI_API_KEY_9'} & set(os.environ))
           assert 'GITHUB_TOKEN' not in os.environ
           s=socket.socket()
           s.settimeout(1)
