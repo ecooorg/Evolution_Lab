@@ -54,3 +54,7 @@ The task planner is still bounded to `unique_sorted` until the Research Target R
 ## Research targets (4.59)
 
 `targets.py` is the registry (`unique_sorted`, `dedupe_stable`, `count_distinct`). `research.py` picks the next target from the ledger summary (untried first, no immediate repeat, saturated or stagnating targets last), forms a hypothesis from the target's hints and writes `research-cycle.json` with the eleven steps. Add a target by adding an entry, a baseline file and tests.
+
+## Unattended operation and VGG (4.75)
+
+A session that ends normally hands the next decision back to the conductor (`lab-conductor.yml`, `force=false`), so the lab keeps running without the rarely firing cron; every conductor limit still applies. Assistants do not poll runs; they analyse only when the owner asks (AGENTS.md 14.5). On request: `python -m aether_lab.vgg --ledger-dir <checkout of lab-ledger>` prints Verified Generalization Growth v0 (targets solved, tries to the first accepted entry per target, accepted rate by ledger half, tokens per accepted entry); it is a measurement, not a gate.

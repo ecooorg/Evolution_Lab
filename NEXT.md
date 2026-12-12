@@ -75,9 +75,9 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | C3 | WF-03 | Digest failed on `gh issue list` without a repository (`48752016430`, 09:13 UTC); `GH_REPO` was added in 4.12.0 (11:00 UTC). No scheduled run since; the next one confirms. | done (4.52; `48922575352`, issue 63) |
 | LAB-P0 | LAB-P0 | No sleep, one experiment per run, real result check, 3-error stop, state restore. | done (4.55) |
 | LAB-P1 | LAB-P1 | Benchmark, `lab-ledger`, Gemini errors and cost, isolation. | benchmark, Gemini policy ran on GitHub (4.56); ledger fixed 4.57; isolation done (4.58, local checks) |
-| LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | registry (3 targets), selection from ledger, 11-step record done (4.59, local checks); knowledge reuse done (4.60, local checks) |
+| LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | registry 8 targets (4.75), was 3; selection from ledger, 11-step record done (4.59, local checks); knowledge reuse done (4.60, local checks) |
 | LAB-P5 | LAB-P5 | Lab drafts proposals for new targets; one open PR at a time. | drafting + verifier path done (4.63, local checks); proposal turn every 6 entries and worker budget 192 (4.68, owner); assistant merges after green verifier (owner 2026-12-12); first PR not observed |
-| LAB-P4 | LAB-P4 | Unattended sessions, status file, stop rules. | conductor + `lab-status` done (4.62, local checks) |
+| LAB-P4 | LAB-P4 | Unattended sessions, status file, stop rules. | conductor + `lab-status` done (4.62); sessions hand back to the conductor (4.75) |
 | LAB-P3 | LAB-P3 | Lab proposes architecture PRs. | verifier + PR workflow done (4.61, local checks); proposal generation by the lab not started |
 | AD-1 | audit2 §2.6 | Self-Model snapshot: read-only, deterministic file built from metrics, `outcome_forecast.calibration`, the attempt archive and budgets (no LLM, shadow, tested). | planned (next) |
 | AD-2 | audit2 §2.2 | Goal lifecycle (proposed, approved, active, done, dropped; review date) in `goals.py`; Research Goals stay proposals. | planned (after G5-G7 acceptance) |

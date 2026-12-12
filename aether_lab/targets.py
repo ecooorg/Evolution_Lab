@@ -103,6 +103,49 @@ REGISTRY: dict[str, Target] = {
         hints=("the answer is the size of a set; no list is needed",
                "return an int, not a list; keep exact results on empty input",
                "try a different equivalent construction")),
+    # Added by the assistant (owner approval 2026-12-12, plan item A3): five membership-family targets with quadratic baselines.
+    "duplicates_sorted": Target(
+        id="duplicates_sorted", description="Sorted distinct values that occur more than once.",
+        baseline_file="baselines/duplicates_sorted.py", function="duplicates_sorted", output="list",
+        reference=lambda values: sorted({v for v in values if values.count(v) > 1}), fixtures=_fixtures(),
+        policy=_policy({"duplicates_sorted", "values", "value", "seen", "result", "set", "sorted", "list", "int"},
+                       {"set", "sorted", "list"}, {("seen", "append"), ("seen", "add"), ("result", "append"), ("result", "add"),
+                                                   ("result", "sort")}),
+        hints=("track seen values and repeated values in sets", "sort once at the end",
+               "keep exact results for empty input and for values that repeat many times")),
+    "first_repeat": Target(
+        id="first_repeat", description="The first value already seen earlier in the list (0 if none).",
+        baseline_file="baselines/first_repeat.py", function="first_repeat", output="int",
+        reference=lambda values: next((v for i, v in enumerate(values) if v in values[:i]), 0), fixtures=_fixtures(),
+        policy=_policy({"first_repeat", "values", "value", "seen", "set", "list", "int"}, {"set", "list"},
+                       {("seen", "append"), ("seen", "add")}),
+        hints=("membership in a set is constant time", "return as soon as a value repeats",
+               "return 0 when nothing repeats, including the empty list")),
+    "singles_sorted": Target(
+        id="singles_sorted", description="Sorted values that occur exactly once.",
+        baseline_file="baselines/singles_sorted.py", function="singles_sorted", output="list",
+        reference=lambda values: sorted(v for v in values if values.count(v) == 1), fixtures=_fixtures(),
+        policy=_policy({"singles_sorted", "values", "value", "seen", "repeated", "result", "set", "sorted", "list", "int"},
+                       {"set", "sorted", "list"}, {("seen", "append"), ("seen", "add"), ("repeated", "append"),
+                                                   ("repeated", "add"), ("result", "append"), ("result", "sort")}),
+        hints=("use sets for seen and repeated values", "build the result in one pass over the seen values, then sort",
+               "values that repeat must not appear at all")),
+    "count_repeated": Target(
+        id="count_repeated", description="How many distinct values occur more than once.",
+        baseline_file="baselines/count_repeated.py", function="count_repeated", output="int",
+        reference=lambda values: len({v for v in values if values.count(v) > 1}), fixtures=_fixtures(),
+        policy=_policy({"count_repeated", "values", "value", "seen", "result", "set", "len", "list", "int"},
+                       {"set", "len", "list"}, {("seen", "append"), ("seen", "add"), ("result", "append"), ("result", "add")}),
+        hints=("count with sets instead of lists", "the answer is the size of the repeated set",
+               "return an int; 0 for the empty list")),
+    "repeated_in_order": Target(
+        id="repeated_in_order", description="Distinct repeated values in the order of their second occurrence.",
+        baseline_file="baselines/repeated_in_order.py", function="repeated_in_order", output="list",
+        reference=lambda values: list(dict.fromkeys(v for i, v in enumerate(values) if v in values[:i])), fixtures=_fixtures(),
+        policy=_policy({"repeated_in_order", "values", "value", "seen", "done", "result", "set", "list", "int"},
+                       {"set", "list"}, {("seen", "append"), ("seen", "add"), ("done", "add"), ("result", "append")}),
+        hints=("keep seen values in a set", "keep a second set of values already added so order stays",
+               "order follows the second occurrence, not the first")),
 }
 
 

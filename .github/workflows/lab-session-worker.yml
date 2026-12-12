@@ -218,6 +218,15 @@ jobs:
             echo "::error title=Lab session needs the owner::API authorization failed (HTTP 401/403); check the Gemini secrets."
           fi
 
+      - name: Hand the next session back to the conductor (owner rule 2026-12-12; the conductor applies every limit)
+        # GitHub rarely runs the conductor's cron here, so a session that ends normally (all experiments done, or the session
+        # deadline passed) asks the conductor to decide; budgets, failure streak and manual stop still hold there.
+        if: ${{ always() && (steps.gate.outputs.active != 'true' || steps.continuation.outputs.stop_reason == 'max_experiments_reached' && steps.upload.outcome == 'success') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh workflow run lab-conductor.yml --repo "$REPOSITORY" --ref main -f force=false
+
       - name: Dispatch the next experiment (no waiting in this runner)
         if: ${{ steps.continuation.outputs.continue == 'true' && steps.upload.outcome == 'success' }}
         env:

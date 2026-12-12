@@ -27,6 +27,15 @@ class EventDrivenWorkerTests(unittest.TestCase):
         self.assertEqual(WORKER.count("python -m aether_lab.session"), 1)
         self.assertEqual(WORKER.count("gh workflow run lab-session-worker.yml"), 1)
 
+    def test_a_normally_ended_session_hands_back_to_the_conductor_without_force(self):
+        block = step(WORKER, "Hand the next session back to the conductor")
+        self.assertIn("gh workflow run lab-conductor.yml", block)
+        self.assertIn("-f force=false", block)
+        self.assertNotIn("force=true", WORKER)
+        self.assertIn("max_experiments_reached", block)
+        self.assertIn("steps.gate.outputs.active != 'true'", block)
+        self.assertEqual(WORKER.count("gh workflow run lab-conductor.yml"), 1)
+
     def test_decision_uses_the_experiment_result_and_runs_after_failures(self):
         block = step(WORKER, "Decide whether to continue")
         self.assertIn("always()", block)

@@ -9,7 +9,7 @@ This repository holds three things, and these rules apply to every assistant tha
 2. **Aether** — an optional Python 3.12 cognitive subsystem (`aether/`) with persistent memory, a truth-valued knowledge graph, an owner chat (Issues and a private Cloudflare-hosted PWA) and a guarded, currently disabled, autonomous evolution pipeline.
 3. **The delivery machinery** — GitHub Actions workflows, the Owner Console (`aether-ui/`) and the chat Worker (`aether-api/`).
 
-Last reviewed against product version **4.74.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
+Last reviewed against product version **4.75.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
 
 ## 1. Orientation: read before you change anything
 
@@ -241,7 +241,7 @@ Completing an individual step, creating a commit, pushing to `main`, starting CI
 
 ### 14.2. No unnecessary stops
 
-Do not stop merely because an implementation step is complete, a commit was created, CI is running, a test or workflow failed, a lint/type/build/format check found an error, documentation needs updating, an approach failed once, a progress report could be sent, the response is lengthy or an intermediate milestone was reached. These are normal engineering work. Diagnose, correct, verify and continue the plan.
+Do not stop merely because an implementation step is complete, a commit was created, a test or workflow failed, a lint/type/build/format check found an error, documentation needs updating, an approach failed once, a progress report could be sent, the response is lengthy or an intermediate milestone was reached. These are normal engineering work. Diagnose, correct, verify and continue the plan.
 
 ### 14.3. Mandatory execution loop
 
@@ -255,7 +255,7 @@ For each active task:
 6. Diagnose failures, apply the smallest safe correction and rerun failed and affected regression checks.
 7. Update implementation documentation, the applicable roadmap/checklist and changelog as required by this file.
 8. Commit and push using section 2: small atomic fast-forward commits to `main`, guarded by the expected SHA.
-9. Verify required workflows for the exact resulting commit SHA.
+9. Check the required workflows of the exact resulting commit SHA once (section 14.5); do not wait for unattended trials.
 10. Continue with the next incomplete task until the entire authorized scope is complete.
 
 A successful check for one step does not authorize stopping while other authorized steps remain.
@@ -271,11 +271,9 @@ A failed test, build, CI workflow or deployment is an engineering problem, not a
 - Do not repeat an identical failing action without investigating it. For transient infrastructure failures, use reasonable backoff and retry; for deterministic failures, fix the cause.
 - If one approach fails, investigate and try another reasonable, safe approach. Do not make unrelated changes merely to turn CI green or weaken security, architecture, compatibility or acceptance criteria.
 
-### 14.5. CI and asynchronous operations
+### 14.5. CI and asynchronous operations (owner rule, 2026-12-12)
 
-Starting CI, a build, deployment or another asynchronous operation is not completion. Record its run identifier and exact commit SHA, inspect its actual status, wait or poll with available tools, retrieve logs on failure, correct failures and run verification again. Confirm every required workflow passed for the exact final commit. Never infer success from an earlier SHA, another run, a skipped workflow or a still-running operation.
-
-Do not stop merely because an asynchronous operation has not finished. Respect the repository rule that no new work is stacked on a red `main`: fix forward or revert first.
+Owner rule, quoted: "Испытания должны проходить автономно, а ты должен анализировать результаты только после моего запроса. тратить лимиты на очень частый анализ - непродуктивно." Trials, lab sessions, test-evolution attempts, conductors and other long asynchronous runs work unattended. After starting or triggering one, the assistant records the run id and exact SHA in the changelog or checkpoint and ends its pass: it does not poll, wait for or analyse those runs until the owner asks. Exception: after its own push the assistant may look once at the required checks of that exact SHA and fixes forward a red `main` it caused. A run it has not seen finish is reported as pending, never as green.
 
 ### 14.6. Genuine blockers and owner intervention
 
