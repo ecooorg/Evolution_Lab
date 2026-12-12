@@ -1,19 +1,19 @@
 {
-  "api_requests_total": 7,
+  "api_requests_total": 8,
   "best": {
-    "candidate_sha256": "88e177c511800bb6f43de7b3ea81264d3d66266c8a3d6870cacff4318efc2425",
-    "noise": 0.010435584434114272,
-    "run_id": "48948070521",
-    "speedup_median": 316.50344455721495,
-    "speedup_min": 50.427111572708604
+    "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
+    "noise": 0.005583968281140939,
+    "run_id": "48952972281",
+    "speedup_median": 242.5485641205276,
+    "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 5,
+    "accepted": 6,
     "failed": 0,
     "rejected": 2
   },
-  "entries": 7,
-  "estimated_tokens_total": 2640,
+  "entries": 8,
+  "estimated_tokens_total": 3019,
   "failure_reasons": {
     "dense_duplicates: median ratio # below required #": 2
   },
@@ -58,6 +58,12 @@
       "failure_class": "none",
       "run_id": "48952929852",
       "speedup_min": 48.254187497089944,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "48952972281",
+      "speedup_min": 55.690199180873556,
       "status": "accepted"
     }
   ],
