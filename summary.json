@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 12,
+  "api_requests_total": 13,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.005583968281140939,
@@ -8,12 +8,12 @@
     "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 10,
+    "accepted": 11,
     "failed": 0,
     "rejected": 2
   },
-  "entries": 12,
-  "estimated_tokens_total": 4570,
+  "entries": 13,
+  "estimated_tokens_total": 4949,
   "failure_reasons": {
     "dense_duplicates: median ratio # below required #": 2
   },
@@ -88,6 +88,12 @@
       "failure_class": "none",
       "run_id": "48953152228",
       "speedup_min": 52.69074215190068,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "48953198010",
+      "speedup_min": 48.19277807949337,
       "status": "accepted"
     }
   ],
