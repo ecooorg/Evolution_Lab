@@ -1,3 +1,10 @@
+## 4.61 — Lab: proposals are verified independently and become pull requests (LAB-P3)
+
+- `aether_lab/proposals.py`: a proposal (`aether-lab-proposal@1`, ≤5 files, ≤40 KB, evidence run ids) may only add baselines, `test_*.py` files and `docs/proposals/*.md`, or add ≤2 research targets to `targets.py` (checked on the syntax tree: existing entries and the rest of the module unchanged; policies limited to safe calls/methods). Workflows, control, isolation, benchmark, ledger, agent and docs cannot be proposed. Secrets and network/process imports are refused.
+- Independent check in a throw-away copy with a stripped environment: registry self-check (baseline equals reference on fixtures and hidden inputs) and the whole lab test suite with the proposal applied.
+- `.github/workflows/lab-proposal.yml` (dispatch with a worker run id): verifies with code from `main` and without credentials, then pushes `lab-proposal/<id>` and opens a PR. It never merges; the owner decides.
+- Tests: `test_proposals.py` (18). Three tests in `test_research.py` assumed exactly three registry targets; they now derive the set from the registry (assertions otherwise unchanged). Not changed: gates, limits, `evolution_enabled=false`. Not verified on GitHub: the workflow itself (no run yet); nothing generates proposals yet.
+
 ## 4.60 — Lab: knowledge reuse from the ledger (LAB-P2)
 
 - Summary `by_target` names `best_candidate_sha256`. The worker fetches those accepted sources (valid hashes only, read-only token) next to the summary; `research.recall` re-checks hash, size and the target's own syntax policy and adds the source to the task as data ("do not return it unchanged"). Anything missing, altered or foreign is ignored. `task-decision.json` records `knowledge`.
@@ -144,13 +151,7 @@
 - Documentation only. Attempt 83 (`48824236235`, base `502885e`, 4.34.0) was `test_validated`; the exact operation count worked in the real sandbox (7 pairs, noise floor 0, effect 0.0) and the behaviour-changing candidate ranked last. No E4 evidence yet. Details in NEXT.md.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.34 — Pre-screen never prefers a candidate that changed behaviour
 
-- Attempt 82 (`48822586050`, base `55d7878`, 4.33.0, M-04) was `rolled_back` at candidate validation: all three pre-screen candidates removed the file SHA-256 hashing (operation count -99.9%, wall -97%), the E4 correctness digest rejected them, but the pre-screen still chose one by effect and the capability test "Binary result carries a SHA-256 evidence record" failed in the sandbox. Gates and tests worked as designed; main was not touched.
-- `candidate_prescreen`: a candidate whose correctness fingerprint changed ranks last (`correctness_unchanged` in each row). The EV-04 context now tells the model not to drop or change evidence and to prefer fewer repeated reads or larger hash chunks.
-- New test `test_attempt_82_candidate_that_changes_behaviour_is_never_preferred`; no test changed.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.34 were removed from this file (before 4.0 in 4.19, 4.1-4.33 in 4.23-4.60; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.35 were removed from this file (before 4.0 in 4.19, 4.1-4.34 in 4.23-4.61; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

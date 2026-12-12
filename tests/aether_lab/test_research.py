@@ -140,9 +140,10 @@ class PlanningTests(unittest.TestCase):
         self.assertIn("Hypothesis to test", task)
 
     def test_next_choice_counts_the_experiment_just_run(self):
-        data = summary(unique_sorted=stats(2, 2, 48.0), dedupe_stable=stats(1, 1, 30.0), count_distinct=stats(1, 1, 30.0))
+        others = {name: stats(1, 1, 30.0) for name in targets.ids() if name != "unique_sorted"}  # whatever the registry holds
+        data = summary(unique_sorted=stats(2, 2, 48.0), **others)
         choice = research.next_plan(data, {"status": "accepted", "min_speedup": 50.0}, "unique_sorted")
-        self.assertIn(choice["next_target"], {"dedupe_stable", "count_distinct"})
+        self.assertIn(choice["next_target"], set(others))
         self.assertEqual(data["by_target"]["unique_sorted"]["entries"], 2)  # the input is not modified
 
     def test_cycle_record_lists_eleven_steps(self):
@@ -185,7 +186,7 @@ class LedgerPerTargetTests(unittest.TestCase):
         self.assertEqual(by_target["dedupe_stable"]["since_last_accepted"], 0)
         self.assertEqual(by_target["count_distinct"]["failed"], 1)
         ranking = research.opportunities(research.analyse(data, {}))
-        self.assertEqual(len(ranking), 3)
+        self.assertEqual(len(ranking), len(targets.ids()))
 
     def test_entry_target_comes_from_the_decision_and_is_validated(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -279,7 +280,7 @@ class KnowledgeReuseTests(unittest.TestCase):
             known = research.recall(self.data(sha), targets.get("unique_sorted"), candidates)
             self.assertEqual(known["candidate_sha256"], sha)
             data = {**self.data(sha), "by_target": {**self.data(sha)["by_target"],
-                                                    "dedupe_stable": stats(1, 1, 5.0), "count_distinct": stats(1, 1, 5.0)}}
+                                                    **{name: stats(1, 1, 5.0) for name in targets.ids() if name != "unique_sorted"}}}
             target, task, decision = research.decide(data, {"target": "count_distinct"}, candidates)
         self.assertEqual(target.id, "unique_sorted")
         self.assertIn("Known accepted implementation", task)
