@@ -1,0 +1,3 @@
+# Attempts 71-107 summary (verbatim, moved from NEXT.md in 4.59)
+
+- Attempts 71-92 (to 85: `archive/NEXT_attempt_log_72-85_arch.md`): eleven `test_validated` cycles without E4 up to 89 (82 `rolled_back`: SHA-256, 4.34; 88, 89 on M-03: style, 4.40-4.41). The 19:13 UTC index admitted `analysis-source.ts` after 4.38 added its test. **Attempt 90 (`48855923817`, 4.41.0): first exact-count E4 evidence**: M-05 `analysis-source.ts`, operator `read_file_direct`, ops effect 0.475, 7/7 wins, p 0.0078, floor 0, remote checks success on test ref `46135bc`. Attempts 91-93, 95, 97-99, 102-105, 107 repeat it. Caveats: shadow, test ref; no proven wall-time speedup. Rollbacks 94, 100, 101, 106: `origin/main moved` (batch pushes).

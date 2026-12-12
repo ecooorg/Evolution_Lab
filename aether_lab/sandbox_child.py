@@ -9,13 +9,15 @@ import json
 import sys
 
 from . import benchmark
+from . import targets
 from .agent import baseline_function, load_source
 
 
 def main() -> int:
     request = json.loads(sys.stdin.read())
-    candidate = load_source(request["source"])
-    baseline = baseline_function()
+    target = targets.get(request.get("target", targets.DEFAULT_TARGET))
+    candidate = load_source(request["source"], target)
+    baseline = baseline_function(target)
     inputs = {name: list(values) for name, values in request["inputs"].items()}
     outputs = {name: candidate(list(values)) for name, values in inputs.items()}
     expected = {name: baseline(list(values)) for name, values in inputs.items()}

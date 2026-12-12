@@ -13,16 +13,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from . import benchmark, isolation
+from . import benchmark, isolation, targets
 
 Proposal = Callable[[str, str], str]
-FIXTURES = [[], [3, 1, 3, 2, 1], [0, -1, 5, 0], list(range(80, -1, -1))]
-_ALLOWED_NODES = (
-    ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Expr,
-    ast.Constant, ast.Name, ast.Load, ast.Store, ast.Call, ast.List, ast.Subscript,
-    ast.Assign, ast.AnnAssign, ast.For, ast.If, ast.Compare, ast.NotIn, ast.Attribute,
-)
-_SAFE_GLOBALS = {"__builtins__": {"sorted": sorted, "set": set, "list": list, "int": int}}
+FIXTURES = [list(item) for item in targets.REGISTRY[targets.DEFAULT_TARGET].fixtures]
+_ALLOWED_NODES = targets.BASE_NODES
 
 
 class CycleDiagnostics:
@@ -53,68 +48,67 @@ class CycleDiagnostics:
         self.emit("stage_completed", stage=stage, duration_seconds=time.perf_counter() - started, **fields)
 
 
-def validate_source(source: str) -> ast.Module:
-    """Apply the size limit and the AST allowlist. Nothing is executed."""
+def validate_source(source: str, target: targets.Target | None = None) -> ast.Module:
+    """Apply the size limit and the target's AST allowlist. Nothing is executed."""
+    target = target or targets.get(targets.DEFAULT_TARGET)
+    policy = target.policy
     isolation.check_source_size(source)
     tree = ast.parse(source, filename="candidate.py", mode="exec")
     body = [
         node for node in tree.body
-        if not (
-            isinstance(node, ast.Expr)
-            and isinstance(node.value, ast.Constant)
-            and isinstance(node.value.value, str)
-        )
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str))
     ]
     if len(body) != 1 or not isinstance(body[0], ast.FunctionDef):
         raise ValueError("candidate must contain exactly one function")
     function = body[0]
-    if function.name != "unique_sorted" or len(function.args.args) != 1:
-        raise ValueError("candidate must define unique_sorted(values)")
+    if function.name != target.function or len(function.args.args) != 1:
+        raise ValueError(f"candidate must define {target.function}(values)")
     if any(not isinstance(node, _ALLOWED_NODES) for node in ast.walk(tree)):
         raise ValueError("candidate contains syntax outside the lab's safe subset")
-    allowed_names = {"unique_sorted", "values", "result", "value", "sorted", "set", "list", "int"}
-    if any(isinstance(node, ast.Name) and node.id not in allowed_names for node in ast.walk(tree)):
+    if any(isinstance(node, ast.Name) and node.id not in policy.names for node in ast.walk(tree)):
         raise ValueError("candidate references a name outside the lab's safe subset")
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute) and (
-            node.attr not in {"append", "sort"}
-            or not isinstance(node.value, ast.Name)
-            or node.value.id != "result"
+            not isinstance(node.value, ast.Name) or (node.value.id, node.attr) not in policy.methods
         ):
             raise ValueError("candidate uses a disallowed attribute")
         if isinstance(node, ast.Call) and not (
-            isinstance(node.func, ast.Name) and node.func.id in {"sorted", "set", "list"}
-            or isinstance(node.func, ast.Attribute) and node.func.attr in {"append", "sort"}
+            isinstance(node.func, ast.Name) and node.func.id in policy.calls
+            or isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+            and (node.func.value.id, node.func.attr) in policy.methods
         ):
             raise ValueError("candidate uses a disallowed call")
     return tree
 
 
-def load_source(source: str):
-    """Validate and execute a candidate. Called for the trusted baseline here and for candidates only in the child."""
-    tree = validate_source(source)
+def load_source(source: str, target: targets.Target | None = None):
+    """Validate and execute a source. Trusted baselines in the parent; candidates only in the isolated child."""
+    target = target or targets.get(targets.DEFAULT_TARGET)
+    tree = validate_source(source, target)
     code = compile(tree, "candidate.py", "exec")
-    namespace = dict(_SAFE_GLOBALS)
+    namespace = {"__builtins__": target.safe_builtins()}
     exec(code, namespace)
-    return namespace["unique_sorted"]
+    return namespace[target.function]
 
 
 _load_source = load_source
 
 
-def baseline_function():
-    return load_source(Path(__file__).with_name("target.py").read_text(encoding="utf-8"))
+def baseline_function(target: targets.Target | None = None):
+    target = target or targets.get(targets.DEFAULT_TARGET)
+    return load_source(target.baseline_source(), target)
 
 
-def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_sorted runtime without changing results.") -> dict:
+def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_sorted runtime without changing results.",
+              target: targets.Target | None = None) -> dict:
+    target = target or targets.get(targets.DEFAULT_TARGET)
     output_dir.mkdir(parents=True, exist_ok=True)
     diagnostics = CycleDiagnostics(output_dir)
     try:
         stage = diagnostics.stage_start("load_baseline")
-        source_path = Path(__file__).with_name("target.py")
-        baseline_source = source_path.read_text(encoding="utf-8")
+        baseline_source = target.baseline_source()
         baseline_sha = hashlib.sha256(baseline_source.encode()).hexdigest()
-        load_source(baseline_source)
+        load_source(baseline_source, target)
         diagnostics.stage_end("load_baseline", stage, baseline_sha256=baseline_sha, source_bytes=len(baseline_source.encode()))
 
         stage = diagnostics.stage_start("generate_candidate")
@@ -139,21 +133,22 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
         )
 
         stage = diagnostics.stage_start("validate_candidate")
-        validate_source(candidate_source)  # parent: size limit and AST policy only, nothing is executed
+        validate_source(candidate_source, target)  # parent: size limit and AST policy only, nothing is executed
         diagnostics.stage_end("validate_candidate", stage, ast_policy="allowlist", result="pass")
 
         stage = diagnostics.stage_start("isolated_execution")
-        inputs = {f"fixture_{index}": list(fixture) for index, fixture in enumerate(FIXTURES, start=1)}
+        inputs = {f"fixture_{index}": list(fixture) for index, fixture in enumerate(target.fixtures, start=1)}
         inputs.update({f"benchmark_{name}": list(values) for name, values in benchmark.input_sets().items()})
         inputs.update({f"hidden_{index}": values for index, values in enumerate(isolation.hidden_fixtures(), start=1)})
+        request = {"source": candidate_source, "inputs": inputs, "measure": True, "target": target.id}
         limits = isolation.Limits()
-        answer = isolation.run_child({"source": candidate_source, "inputs": inputs, "measure": True}, limits=limits)
+        answer = isolation.run_child(request, limits=limits)
         mismatches = []
         if answer.get("status") != "ok":
             mismatches.append({"fixture_index": "child", "input_size": 0, "expected": "isolated run completes",
                                "actual": str(answer.get("reason", "failed"))})
         else:
-            for item in isolation.verify_outputs(inputs, answer.get("outputs")):
+            for item in isolation.verify_outputs(inputs, answer.get("outputs"), target.reference, target.output):
                 mismatches.append({"fixture_index": item["input"], "input_size": item.get("size", 0),
                                    "expected": "independent reference", "actual": "different"})
         diagnostics.stage_end("isolated_execution", stage, status=answer.get("status"), reason=answer.get("reason"),
@@ -176,6 +171,7 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
             "cycle_id": diagnostics.cycle_id,
             "status": "accepted" if accepted else "rejected",
             "task": task,
+            "target": target.id,
             "baseline_sha256": baseline_sha,
             "candidate_sha256": hashlib.sha256(candidate_source.encode()).hexdigest(),
             "correctness": "pass" if not mismatches else "fail",

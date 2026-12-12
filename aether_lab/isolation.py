@@ -118,13 +118,18 @@ def run_child(payload: dict, *, limits: Limits = Limits(), command: list[str] | 
     return answer
 
 
-def verify_outputs(inputs: dict[str, list[int]], outputs: object) -> list[dict]:
+def verify_outputs(inputs: dict[str, list[int]], outputs: object, expected: Callable[[list[int]], object] = reference,
+                   kind: str = "list") -> list[dict]:
     """Compare the child's outputs with the independent reference; return mismatches (empty means verified)."""
     mismatches: list[dict] = []
     if not isinstance(outputs, dict) or set(outputs) != set(inputs):
         return [{"input": "*", "problem": "output set does not match the inputs"}]
     for name, values in inputs.items():
         actual = outputs[name]
-        if not (isinstance(actual, list) and all(type(item) is int for item in actual)) or actual != reference(values):
+        if kind == "int":
+            well_typed = type(actual) is int
+        else:
+            well_typed = isinstance(actual, list) and all(type(item) is int for item in actual)
+        if not well_typed or actual != expected(list(values)):
             mismatches.append({"input": name, "size": len(values), "problem": "differs from the independent reference"})
     return mismatches

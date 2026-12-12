@@ -50,3 +50,7 @@ The task planner is still bounded to `unique_sorted` until the Research Target R
 ## Isolation (4.58)
 
 `isolation.py` runs every candidate in a child process (`sandbox_child.py`) with no credentials, a scratch directory and limits on memory, CPU, files and wall time. The parent never executes candidate code: it checks size and the AST allowlist, then recomputes the expected outputs itself on visible, benchmark and hidden inputs and applies the benchmark rule to the raw measurements. A child failure is a rejected report with an `isolation` section.
+
+## Research targets (4.59)
+
+`targets.py` is the registry (`unique_sorted`, `dedupe_stable`, `count_distinct`). `research.py` picks the next target from the ledger summary (untried first, no immediate repeat, saturated or stagnating targets last), forms a hypothesis from the target's hints and writes `research-cycle.json` with the eleven steps. Add a target by adding an entry, a baseline file and tests.

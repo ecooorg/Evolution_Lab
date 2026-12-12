@@ -27,6 +27,7 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 _RUN_ID = re.compile(r"^[0-9]{1,20}$")
 _SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{20,}|gh[pousr]_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY")
 RECENT = 20
+TARGET_ID = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 
 
 def _read(path: Path) -> dict | None:
@@ -35,6 +36,11 @@ def _read(path: Path) -> dict | None:
     except (OSError, ValueError):
         return None
     return value if isinstance(value, dict) else None
+
+
+def _target_id(task_decision: dict, report: dict | None) -> str:
+    value = str(task_decision.get("target") or (report or {}).get("target") or "unique_sorted")
+    return value if TARGET_ID.match(value) else "unique_sorted"
 
 
 def build_entry(artifact_dir: Path, run_id: str) -> tuple[dict, str | None]:
@@ -48,7 +54,8 @@ def build_entry(artifact_dir: Path, run_id: str) -> tuple[dict, str | None]:
     status = "failed" if report is None else str(report.get("status", "rejected"))
     entry = {
         "schema": ENTRY_SCHEMA, "run_id": str(run_id), "cycle": int(decision.get("cycle", 0) or 0),
-        "recorded_at": datetime.now(timezone.utc).isoformat(), "target": "unique_sorted",
+        "recorded_at": datetime.now(timezone.utc).isoformat(), "target": _target_id(task_decision, report),
+        "hypothesis": str((task_decision.get("hypothesis") or {}).get("statement", ""))[:200],
         "task_kind": str(task_decision.get("decision", "unknown"))[:40],
         "status": status, "correctness": (report or {}).get("correctness", "none"),
         "baseline_sha256": (report or {}).get("baseline_sha256"),
@@ -80,6 +87,8 @@ def validate_entry(entry: object, source: str | None = None) -> list[str]:
         errors.append("run_id must be digits")
     if entry.get("status") not in STATUSES:
         errors.append("status must be accepted, rejected or failed")
+    if not TARGET_ID.match(str(entry.get("target", "unique_sorted"))):
+        errors.append("target must be a registry id")
     if entry.get("failure_class", "none") not in CLASSES:
         errors.append("unknown failure_class")
     for key in ("baseline_sha256", "candidate_sha256"):
@@ -123,7 +132,7 @@ def rebuild_summary(ledger_dir: Path) -> dict:
             key = re.sub(r"\d+(\.\d+)?", "#", key)[:120]
             reasons[key] = reasons.get(key, 0) + 1
     return {
-        "schema": SUMMARY_SCHEMA, "entries": len(entries),
+        "schema": SUMMARY_SCHEMA, "entries": len(entries), "by_target": _by_target(entries),
         "by_status": {s: sum(1 for e in entries if e["status"] == s) for s in sorted(STATUSES)},
         "best": None if best is None else {k: best[k] for k in ("run_id", "candidate_sha256", "speedup_min", "speedup_median", "noise")},
         "api_requests_total": sum(int(e.get("api", {}).get("requests", 0)) for e in entries),
@@ -131,6 +140,24 @@ def rebuild_summary(ledger_dir: Path) -> dict:
         "failure_reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])[:10]),
         "recent": [{k: e.get(k) for k in ("run_id", "status", "speedup_min", "failure_class")} for e in entries[-RECENT:]],
     }
+
+
+def _by_target(entries: list[dict]) -> dict:
+    """Per-target experience used to choose the next research target (entries are sorted oldest first)."""
+    result: dict[str, dict] = {}
+    for entry in entries:
+        item = result.setdefault(entry.get("target", "unique_sorted"), {
+            "entries": 0, "accepted": 0, "rejected": 0, "failed": 0, "best_speedup_min": None,
+            "last_status": None, "last_run_id": None, "since_last_accepted": 0, "recent": []})
+        item["entries"] += 1
+        item[entry["status"]] += 1
+        speed = entry.get("speedup_min")
+        if entry["status"] == "accepted" and speed and (item["best_speedup_min"] is None or speed > item["best_speedup_min"]):
+            item["best_speedup_min"] = speed
+        item["since_last_accepted"] = 0 if entry["status"] == "accepted" else item["since_last_accepted"] + 1
+        item["last_status"], item["last_run_id"] = entry["status"], entry["run_id"]
+        item["recent"] = (item["recent"] + [{"status": entry["status"], "failure_class": entry.get("failure_class", "none")}])[-5:]
+    return dict(sorted(result.items()))
 
 
 def _candidate(ledger_dir: Path, entry: dict) -> str | None:

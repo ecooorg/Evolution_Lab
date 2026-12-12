@@ -6,17 +6,14 @@ import argparse
 import json
 from pathlib import Path
 
+import functools
+
 from aether_lab.agent import run_cycle
-from aether_lab import gemini
+from aether_lab import gemini, research, targets
 from aether_lab.gemini import propose_source
 
 
-TASKS = {
-    "retry": "Produce a minimal AST-allowlisted unique_sorted(values) candidate. Preserve exact behavior on all inputs and prioritize a valid candidate over cleverness.",
-    "correctness": "The previous candidate failed correctness. Propose a minimal AST-allowlisted unique_sorted(values) implementation that exactly matches the baseline, including empty, duplicate, negative, zero, and arbitrary integer inputs.",
-    "performance": "The previous candidate was correct but did not beat the performance gate. Find a different AST-allowlisted implementation of unique_sorted(values) that preserves exact results and improves median runtime by at least 5 percent.",
-    "explore": "The previous candidate passed the bounded checks. Explore a different AST-allowlisted implementation strategy for unique_sorted(values), preserving exact behavior and seeking a repeatable runtime improvement.",
-}
+TASKS = {kind: text.format(function="unique_sorted") for kind, text in research.TEMPLATES.items() if kind != "first"}
 
 
 def choose_next_task(previous_dir: Path | None) -> tuple[str, dict]:
@@ -53,20 +50,31 @@ def choose_next_task(previous_dir: Path | None) -> tuple[str, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-dir", type=Path, default=None)
+    parser.add_argument("--ledger-summary", type=Path, default=None, help="summary.json read from the lab-ledger branch")
     parser.add_argument("--output-dir", type=Path, default=Path("aether-lab-output"))
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    task, decision = choose_next_task(args.previous_dir)
+    summary = research.load_summary(args.ledger_summary)
+    previous = research.load_previous_report(args.previous_dir)
+    target, task, decision = research.decide(summary, previous)
     (args.output_dir / "task-decision.json").write_text(
-        json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+        json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    proposer = propose_source if target.id == targets.DEFAULT_TARGET else functools.partial(propose_source, contract=target.contract_prompt())
+    result = None
+    error_text = None
     try:
         try:
-            result = run_cycle(propose_source, args.output_dir, task=task)
+            try:
+                result = run_cycle(proposer, args.output_dir, task=task, target=target)
+            except Exception as inner:
+                error_text = type(inner).__name__
+                raise
         finally:
             (args.output_dir / "api-usage.json").write_text(
                 json.dumps(gemini.usage(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            record = research.cycle_record(decision, result, error_text, research.next_plan(summary, result, target.id))
+            (args.output_dir / "research-cycle.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except Exception as exc:  # keep the evidence for the control step; the run itself must fail visibly
         error = {"error_type": type(exc).__name__, "message": str(exc)[:500]}
         (args.output_dir / "experiment-error.json").write_text(

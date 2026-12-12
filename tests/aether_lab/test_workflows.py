@@ -57,3 +57,25 @@ class EventDrivenWorkerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResearchRegistryWiringTests(unittest.TestCase):
+    def test_summary_is_read_with_a_read_only_token_before_the_experiment(self):
+        reading = step(WORKER, "Read the experience summary from the lab-ledger branch (read-only)")
+        self.assertIn("ref=lab-ledger", reading)
+        self.assertIn("continue-on-error: true", reading)
+        self.assertLess(WORKER.index("Read the experience summary"), WORKER.index("Choose next task from previous evidence"))
+        self.assertRegex(WORKER, r"(?s)permissions:\s+contents: read\s+actions: write")
+        self.assertNotIn("contents: write", WORKER)
+
+    def test_the_experiment_step_has_model_keys_but_no_github_token(self):
+        experiment = step(WORKER, "Choose next task from previous evidence and run one experiment")
+        self.assertIn("--ledger-summary aether-lab-ledger/summary.json", experiment)
+        self.assertIn("GEMINI_API_KEY", experiment)
+        self.assertNotIn("GH_TOKEN", experiment)
+        self.assertNotIn("github.token", experiment)
+
+    def test_the_summary_file_is_not_uploaded_as_evidence(self):
+        upload = step(WORKER, "Upload cycle evidence and session state")
+        self.assertIn("path: aether-lab-output/", upload)
+        self.assertNotIn("aether-lab-ledger", upload)

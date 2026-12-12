@@ -82,6 +82,21 @@ jobs:
           github-token: ${{ github.token }}
           path: aether-lab-previous
 
+      - name: Read the experience summary from the lab-ledger branch (read-only)
+        if: ${{ steps.gate.outputs.active == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p aether-lab-ledger
+          if gh api "repos/$REPOSITORY/contents/summary.json?ref=lab-ledger" --jq .content | base64 -d > aether-lab-ledger/summary.json.tmp; then
+            mv aether-lab-ledger/summary.json.tmp aether-lab-ledger/summary.json
+          else
+            rm -f aether-lab-ledger/summary.json.tmp
+            echo "No ledger summary yet; the target is chosen from registry order."
+          fi
+
       - name: Record session metadata
         if: ${{ steps.gate.outputs.active == 'true' }}
         env:
@@ -119,7 +134,7 @@ jobs:
           GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
           GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
           GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
-        run: python -m aether_lab.session --previous-dir aether-lab-previous --output-dir aether-lab-output
+        run: python -m aether_lab.session --previous-dir aether-lab-previous --ledger-summary aether-lab-ledger/summary.json --output-dir aether-lab-output
 
       - name: Decide whether to continue (classify the experiment result, update counters)
         if: ${{ always() && steps.gate.outputs.active == 'true' }}

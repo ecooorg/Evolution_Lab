@@ -75,7 +75,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | C3 | WF-03 | Digest failed on `gh issue list` without a repository (`48752016430`, 09:13 UTC); `GH_REPO` was added in 4.12.0 (11:00 UTC). No scheduled run since; the next one confirms. | done (4.52; `48922575352`, issue 63) |
 | LAB-P0 | LAB-P0 | No sleep, one experiment per run, real result check, 3-error stop, state restore. | done (4.55) |
 | LAB-P1 | LAB-P1 | Benchmark, `lab-ledger`, Gemini errors and cost, isolation. | benchmark, Gemini policy ran on GitHub (4.56); ledger fixed 4.57; isolation done (4.58, local checks) |
-| LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | not started |
+| LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | registry (3 targets), selection from ledger, 11-step record done (4.59, local checks); knowledge reuse of accepted sources open |
 | LAB-P3 | LAB-P3 | Lab proposes architecture PRs. | not started |
 | AD-1 | audit2 §2.6 | Self-Model snapshot: read-only, deterministic file built from metrics, `outcome_forecast.calibration`, the attempt archive and budgets (no LLM, shadow, tested). | planned (next) |
 | AD-2 | audit2 §2.2 | Goal lifecycle (proposed, approved, active, done, dropped; review date) in `goals.py`; Research Goals stay proposals. | planned (after G5-G7 acceptance) |
@@ -333,6 +333,6 @@ Causes fixed 4.8–4.15: shared lock cancelling measurements (WF-01), `format_ch
 
 ## Evolution lane 4.23–4.31 (condensed in 4.32; full text in `archive/NEXT_evolution_lane_4.23-4.31_arch.md`)
 
-- Done: EV-02 admission prefilter (4.23; forecast vs T2-03: 7/7 true negatives in attempts 64–70, 7/7 true positives), G4-FLAKE seeded control median of 3 (4.23; accelerated G3/G4 passed six times), B1 E4 sandbox measurement and CG-13 host type check (4.24–4.25), EV-03 E4-measurable pairs (4.26), EV-04 metric context (4.27), EV-05 in-process timing (4.28), B3 pre-screen of up to 3 candidates (4.29), EV-06 baseline CPU profile and evidence-aware digest (4.30). A compile failure after 4.25 is a CG-13 defect; a T2-03 rejection of an admitted pair is an EV-02 false positive to record here.
+- Done: EV-02 prefilter, G4-FLAKE control, B1 E4 sandbox measurement, CG-13 host type check, EV-03, EV-04, EV-05, EV-06, B3 pre-screen (4.23–4.30).
 - A5/P6-10: first `test_validated` is attempt 71 (`48796095314`, base `778a157`, `src/analysis-binary.ts`, M-01); remote checks `48796638079`, `48796642189`, `48796646063`, `48796649592` success; ref deleted; main unchanged. D-5 cost: cycle 217 s, one model call.
-- Attempts 71-92 (to 85: `archive/NEXT_attempt_log_72-85_arch.md`): eleven `test_validated` cycles without E4 up to 89 (82 `rolled_back`: SHA-256, 4.34; 88, 89 on M-03: style, 4.40-4.41). The 19:13 UTC index admitted `analysis-source.ts` after 4.38 added its test. **Attempt 90 (`48855923817`, 4.41.0): first exact-count E4 evidence**: M-05 `analysis-source.ts`, operator `read_file_direct`, ops effect 0.475, 7/7 wins, p 0.0078, floor 0, remote checks success on test ref `46135bc`. Attempts 91-93, 95, 97-99, 102-105, 107 repeat it. Caveats: shadow, test ref; no proven wall-time speedup. Rollbacks 94, 100, 101, 106: `origin/main moved` (batch pushes).
+- Attempts 71-107 (verbatim in `archive/NEXT_attempts_71-107_arch.md`): attempt 90 (`48855923817`) gave the first exact-count E4 evidence (M-05 `analysis-source.ts`, `read_file_direct`, ops effect 0.475, 7/7, p 0.0078); later attempts repeat it. Shadow, test ref only, no proven speedup. A push during a run rolls it back: batch pushes.

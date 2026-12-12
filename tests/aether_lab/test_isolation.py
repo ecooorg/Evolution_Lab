@@ -118,7 +118,7 @@ class IndependentVerification(unittest.TestCase):
         import aether_lab.agent as agent
         calls = []
         original = agent.load_source
-        agent.load_source = lambda source: calls.append(source) or original(source)
+        agent.load_source = lambda source, target=None: calls.append(source) or original(source, target)
         try:
             with tempfile.TemporaryDirectory() as directory:
                 run_cycle(lambda _s, _t: marker, Path(directory))
