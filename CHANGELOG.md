@@ -1,3 +1,8 @@
+## 4.60 — Lab: knowledge reuse from the ledger (LAB-P2)
+
+- Summary `by_target` names `best_candidate_sha256`. The worker fetches those accepted sources (valid hashes only, read-only token) next to the summary; `research.recall` re-checks hash, size and the target's own syntax policy and adds the source to the task as data ("do not return it unchanged"). Anything missing, altered or foreign is ignored. `task-decision.json` records `knowledge`.
+- Tests: 4 new in `test_research.py`. Not changed: gates, limits, the isolated execution, `evolution_enabled=false`. Not verified on GitHub yet (4.59 also awaits its first session).
+
 ## 4.59 — Lab: Research Target Registry, ledger-based target choice, 11-step cycle (LAB-P2)
 
 - Observed on GitHub before this change (4.58 session, runs `48952789284`, `48952827682`, `48952877733`, ledger runs `48952825732`, `48952876080`): isolation ran, three entries in `lab-ledger`, summary 6 entries (4 accepted, 2 rejected).
@@ -146,12 +151,6 @@
 - New test `test_attempt_82_candidate_that_changes_behaviour_is_never_preferred`; no test changed.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.33 — Test lane offers pairs with an exact operation count first
-
-- Attempt 81 (`48820902066`, base `cc6cf32`, 4.32.0) chose M-03 (CLI wall time), which has no exact count, so `ops` was `unavailable`: `e4_shadow` rejected (effect -0.002, floor 0.029). The 88 forecast-admitted pairs included M-03.
-- `experiment.exact_ops_pairs`: when any E4-relevant pair uses M-04, M-05 or M-06, only those are offered (`exact_ops_only` in the prefilter report); with only M-03 left, nothing changes. New test in `test_experiment.py`; no test changed.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.33 were removed from this file (before 4.0 in 4.19, 4.1-4.32 in 4.23-4.59; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.34 were removed from this file (before 4.0 in 4.19, 4.1-4.33 in 4.23-4.60; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

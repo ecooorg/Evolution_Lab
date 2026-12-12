@@ -148,12 +148,13 @@ def _by_target(entries: list[dict]) -> dict:
     for entry in entries:
         item = result.setdefault(entry.get("target", "unique_sorted"), {
             "entries": 0, "accepted": 0, "rejected": 0, "failed": 0, "best_speedup_min": None,
-            "last_status": None, "last_run_id": None, "since_last_accepted": 0, "recent": []})
+            "best_candidate_sha256": None, "last_status": None, "last_run_id": None, "since_last_accepted": 0, "recent": []})
         item["entries"] += 1
         item[entry["status"]] += 1
         speed = entry.get("speedup_min")
         if entry["status"] == "accepted" and speed and (item["best_speedup_min"] is None or speed > item["best_speedup_min"]):
             item["best_speedup_min"] = speed
+            item["best_candidate_sha256"] = entry.get("candidate_sha256")
         item["since_last_accepted"] = 0 if entry["status"] == "accepted" else item["since_last_accepted"] + 1
         item["last_status"], item["last_run_id"] = entry["status"], entry["run_id"]
         item["recent"] = (item["recent"] + [{"status": entry["status"], "failure_class": entry.get("failure_class", "none")}])[-5:]

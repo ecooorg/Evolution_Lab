@@ -92,6 +92,12 @@ jobs:
           mkdir -p aether-lab-ledger
           if gh api "repos/$REPOSITORY/contents/summary.json?ref=lab-ledger" --jq .content | base64 -d > aether-lab-ledger/summary.json.tmp; then
             mv aether-lab-ledger/summary.json.tmp aether-lab-ledger/summary.json
+            mkdir -p aether-lab-ledger/candidates
+            for sha in $(python -c "import json; d = json.load(open('aether-lab-ledger/summary.json')); print(*[v.get('best_candidate_sha256') or '' for v in d.get('by_target', {}).values()])" 2>/dev/null); do
+              if [ "${#sha}" -eq 64 ] && [ -z "$(printf '%s' "$sha" | tr -d '0-9a-f')" ]; then
+                gh api "repos/$REPOSITORY/contents/candidates/$sha.py?ref=lab-ledger" --jq .content | base64 -d > "aether-lab-ledger/candidates/$sha.py" || rm -f "aether-lab-ledger/candidates/$sha.py"
+              fi
+            done
           else
             rm -f aether-lab-ledger/summary.json.tmp
             echo "No ledger summary yet; the target is chosen from registry order."

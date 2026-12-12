@@ -258,3 +258,68 @@ class EndToEndTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnowledgeReuseTests(unittest.TestCase):
+    def setup_dir(self, directory, source, name=None):
+        import hashlib
+
+        sha = hashlib.sha256(source.encode()).hexdigest()
+        root = Path(directory)
+        (root / "candidates").mkdir()
+        (root / "candidates" / f"{name or sha}.py").write_text(source, encoding="utf-8")
+        return root / "candidates", sha
+
+    def data(self, sha, target="unique_sorted"):
+        return {"entries": 1, "by_target": {target: {**stats(1, 1, 40.0), "best_candidate_sha256": sha}}}
+
+    def test_a_valid_accepted_source_is_recalled_and_added_to_the_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidates, sha = self.setup_dir(directory, GOOD["unique_sorted"])
+            known = research.recall(self.data(sha), targets.get("unique_sorted"), candidates)
+            self.assertEqual(known["candidate_sha256"], sha)
+            data = {**self.data(sha), "by_target": {**self.data(sha)["by_target"],
+                                                    "dedupe_stable": stats(1, 1, 5.0), "count_distinct": stats(1, 1, 5.0)}}
+            target, task, decision = research.decide(data, {"target": "count_distinct"}, candidates)
+        self.assertEqual(target.id, "unique_sorted")
+        self.assertIn("Known accepted implementation", task)
+        self.assertIn("return sorted(set(values))", task)
+        self.assertEqual(decision["knowledge"]["candidate_sha256"], sha)
+
+    def test_nothing_is_recalled_when_the_file_is_missing_altered_foreign_or_huge(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidates, sha = self.setup_dir(directory, GOOD["unique_sorted"])
+            unique = targets.get("unique_sorted")
+            self.assertIsNone(research.recall(self.data(sha), unique, None))
+            self.assertIsNone(research.recall(self.data("0" * 64), unique, candidates))  # file missing
+            self.assertIsNone(research.recall(self.data("../../etc/passwd"), unique, candidates))  # not a sha
+            self.assertIsNone(research.recall({}, unique, candidates))
+            (candidates / f"{sha}.py").write_text(GOOD["unique_sorted"] + "# changed\n")  # hash no longer matches
+            self.assertIsNone(research.recall(self.data(sha), unique, candidates))
+        with tempfile.TemporaryDirectory() as directory:
+            candidates, sha = self.setup_dir(directory, GOOD["count_distinct"])
+            self.assertIsNone(research.recall(self.data(sha, "unique_sorted"), targets.get("unique_sorted"), candidates))  # foreign
+        with tempfile.TemporaryDirectory() as directory:
+            huge = "def unique_sorted(values):\n    return sorted(set(values))\n" + "#" * 9000
+            candidates, sha = self.setup_dir(directory, huge)
+            self.assertIsNone(research.recall(self.data(sha), targets.get("unique_sorted"), candidates))
+
+    def test_the_summary_names_the_best_candidate_of_each_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            helper = LedgerPerTargetTests()
+            for number, speed in enumerate([10.0, 30.0, 20.0], start=20):
+                entry, source = helper.entry(f"1{number}", "unique_sorted", "accepted", speed)
+                entry["candidate_sha256"] = __import__("hashlib").sha256(source.encode()).hexdigest()
+                ledger.append(root, entry, source)
+            data = json.loads((root / "summary.json").read_text())
+        self.assertEqual(data["by_target"]["unique_sorted"]["best_speedup_min"], 30.0)
+        self.assertEqual(len(data["by_target"]["unique_sorted"]["best_candidate_sha256"]), 64)
+
+    def test_workflow_fetches_only_valid_hashes_with_the_read_only_token(self):
+        from tests.aether_lab.test_workflows import WORKER, step
+
+        reading = step(WORKER, "Read the experience summary from the lab-ledger branch (read-only)")
+        self.assertIn("candidates/$sha.py?ref=lab-ledger", reading)
+        self.assertIn('"${#sha}" -eq 64', reading)
+        self.assertIn("tr -d '0-9a-f'", reading)

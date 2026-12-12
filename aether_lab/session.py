@@ -57,7 +57,8 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     summary = research.load_summary(args.ledger_summary)
     previous = research.load_previous_report(args.previous_dir)
-    target, task, decision = research.decide(summary, previous)
+    candidates = args.ledger_summary.parent / "candidates" if args.ledger_summary else None
+    target, task, decision = research.decide(summary, previous, candidates)
     (args.output_dir / "task-decision.json").write_text(
         json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     proposer = propose_source if target.id == targets.DEFAULT_TARGET else functools.partial(propose_source, contract=target.contract_prompt())
