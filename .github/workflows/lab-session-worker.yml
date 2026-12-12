@@ -142,6 +142,19 @@ jobs:
           GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
         run: python -m aether_lab.session --previous-dir aether-lab-previous --ledger-summary aether-lab-ledger/summary.json --output-dir aether-lab-output
 
+      - name: Draft a proposal for a new research target when the existing ones are saturated (no GitHub token)
+        if: ${{ always() && steps.gate.outputs.active == 'true' && steps.tests.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+        run: python -m aether_lab.propose --ledger-summary aether-lab-ledger/summary.json --output-dir aether-lab-output
+
       - name: Decide whether to continue (classify the experiment result, update counters)
         if: ${{ always() && steps.gate.outputs.active == 'true' }}
         id: continuation
@@ -177,6 +190,15 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: gh workflow run lab-ledger.yml --repo "$REPOSITORY" --ref main -f run_id="$CURRENT_RUN_ID"
+
+      - name: Ask the trusted proposal workflow to verify a drafted proposal (it opens a pull request only if it passes)
+        if: ${{ always() && steps.gate.outputs.active == 'true' && steps.upload.outcome == 'success' && hashFiles('aether-lab-output/proposal.json') != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: gh workflow run lab-proposal.yml --repo "$REPOSITORY" --ref main -f run_id="$CURRENT_RUN_ID"
 
       - name: Confirm the artifact before starting the next run
         if: ${{ always() && steps.gate.outputs.active == 'true' && steps.continuation.outputs.continue == 'true' && steps.upload.outcome != 'success' }}

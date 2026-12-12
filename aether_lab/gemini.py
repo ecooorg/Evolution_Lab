@@ -92,15 +92,6 @@ def _wait(seconds: float) -> None:
 
 
 def propose_source(current_source: str, task: str, contract: str | None = None) -> str:
-    reset_usage()
-    keys = _configured_api_keys()
-    if not keys:
-        raise GeminiError(
-            "No Gemini key is configured; set GEMINI_API_KEY or GEMINI_API_KEY_4 through GEMINI_API_KEY_9", "stop"
-        )
-
-    model = os.environ.get("AETHER_LAB_MODEL", DEFAULT_MODEL)
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     legacy = (
         "Preserve the public function unique_sorted(values: list[int]) -> list[int]. "
         "Do not use subprocesses, filesystem access, network access, eval, or exec. "
@@ -117,6 +108,20 @@ def propose_source(current_source: str, task: str, contract: str | None = None) 
            "The candidate is evaluated by a strict AST allowlist. " + contract)
         + f"Research objective: {task}\nCurrent source:\n{current_source}"
     )
+    return complete(prompt)
+
+
+def complete(prompt: str) -> str:
+    """One bounded model call with key rotation, retries and the request cap; returns the response text."""
+    reset_usage()
+    keys = _configured_api_keys()
+    if not keys:
+        raise GeminiError(
+            "No Gemini key is configured; set GEMINI_API_KEY or GEMINI_API_KEY_4 through GEMINI_API_KEY_9", "stop"
+        )
+
+    model = os.environ.get("AETHER_LAB_MODEL", DEFAULT_MODEL)
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     failures: list[str] = []
 
