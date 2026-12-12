@@ -15,6 +15,10 @@ import builtins
 import json
 import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from typing import Callable
 
@@ -207,7 +211,26 @@ def insert_entry(targets_source: str, entry: str) -> str:
     return "".join(lines[:close]) + entry + "".join(lines[close:])
 
 
-def make_proposal(raw_text: str, summary: dict, run_id: str, repo: Path) -> dict:
+def precheck(proposal: dict, repo: Path) -> None:
+    """Run the verifier's registry self-check (baseline against reference, policy limits) on a throw-away copy, so a refusal
+    can go back to the model within the same turn. The independent verifier repeats it with the full test suite."""
+    with tempfile.TemporaryDirectory(prefix="lab-draft-") as scratch:
+        copy = Path(scratch) / "repo"
+        shutil.copytree(repo, copy, ignore=proposals.IGNORE)
+        proposals.apply_proposal(proposal, copy)
+        env = proposals._child_env()
+        env["PYTHONPATH"] = str(copy)
+        try:
+            run = subprocess.run([sys.executable, "-m", "aether_lab.proposals", "registry-report", "--repo", str(copy)],
+                                 capture_output=True, text=True, timeout=120, cwd=copy, env=env, check=False)
+            report = json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else {"problems": ["registry check failed"]}
+        except (subprocess.TimeoutExpired, ValueError):
+            report = {"problems": ["registry check failed"]}
+    if report.get("problems"):
+        raise ProposalDraftError("; ".join(str(item) for item in report["problems"])[:300])
+
+
+def make_proposal(raw_text: str, summary: dict, run_id: str, repo: Path, check: bool = True) -> dict:
     draft = draft_entry(_json(raw_text))
     current = (repo / "aether_lab/targets.py").read_text(encoding="utf-8")
     run = str(run_id) if re.match(r"^[0-9]{1,20}$", str(run_id)) else "0"
@@ -226,6 +249,8 @@ def make_proposal(raw_text: str, summary: dict, run_id: str, repo: Path) -> dict
     problems = proposals.validate_proposal(proposal, repo)
     if problems:
         raise ProposalDraftError("; ".join(problems)[:300])
+    if check:
+        precheck(proposal, repo)
     return proposal
 
 

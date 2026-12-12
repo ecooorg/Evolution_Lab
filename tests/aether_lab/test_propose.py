@@ -94,8 +94,11 @@ class ProposalTests(unittest.TestCase):
 
     def test_a_wrong_baseline_is_caught_by_the_verifier_not_by_trust(self):
         form = {**FORM, "baseline": FORM["baseline"].replace("result.sort()\n    ", "")}
-        proposal, reason = propose.generate(summary(), "1", ROOT, ask_with(form))
-        self.assertIsNotNone(proposal, reason)
+        proposal = propose.make_proposal(ask_with(form)(""), summary(), "1", ROOT, check=False)
+        self.assertIsNotNone(proposal)
+        refused, reason = propose.generate(summary(), "1", ROOT, ask_with(form))  # the drafting precheck also catches it
+        self.assertIsNone(refused)
+        self.assertIn("baseline differs", reason)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, "proposal.json")
             path.write_text(json.dumps(proposal))

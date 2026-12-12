@@ -217,7 +217,7 @@ def registry_report(repo: Path) -> dict:
                     problems.append(f"{target.id}: baseline differs from its reference")
                     break
         except Exception as exc:  # report, never crash the checker
-            problems.append(f"{target.id}: baseline failed ({type(exc).__name__})")
+            problems.append(f"{target.id}: baseline failed ({type(exc).__name__}: {str(exc)[:120]})")
     return {"targets": sorted(targets.REGISTRY), "problems": problems}
 
 
