@@ -1,0 +1,31 @@
+{
+  "api": {
+    "estimated_tokens": 446,
+    "reported_total_tokens": 425,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For duplicates_sorted: track seen values and repeated values in sets.",
+  "noise": null,
+  "recorded_at": "2026-12-12T17:24:31.350382+00:00",
+  "run_id": "49003300943",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "target": "duplicates_sorted",
+  "task_kind": "first"
+}
