@@ -1,3 +1,7 @@
+## 4.76 — Docs budget fix
+
+- 4.75 left `docs/ROADMAP.md` 71 bytes over its 53000-byte budget (`test_docs_budget.py`). Version-index rows 4.7-4.21 are merged into one row. Documentation only.
+
 ## 4.75 — Unattended conductor chain, five new targets, VGG v0, analysis on request
 
 - Owner decisions 2026-12-12 (audit 5 follow-up, answer "Да. внеси 1-5"). Owner rule, quoted: "Испытания должны проходить автономно, а ты должен анализировать результаты только после моего запроса." `AGENTS.md` 14.5: assistants record run ids and end their pass; no polling, analysis only on request; one look at the required checks after their own push.
