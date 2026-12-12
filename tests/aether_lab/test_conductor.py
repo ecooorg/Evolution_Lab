@@ -128,7 +128,7 @@ CONDUCTOR = (ROOT / ".github/workflows/lab-conductor.yml").read_text(encoding="u
 
 class WorkflowTests(unittest.TestCase):
     def test_triggers_are_schedule_status_refresh_and_manual(self):
-        self.assertRegex(CONDUCTOR, r'cron: "\d+ \*/3 \* \* \*"')
+        self.assertIn('cron: "7,37 * * * *"', CONDUCTOR)  # every 30 minutes (owner 2026-12-12)
         self.assertIn('workflows: ["Aether CI"]', CONDUCTOR)
         self.assertIn("branches: [main]", CONDUCTOR)
         self.assertNotIn("pull_request", CONDUCTOR)

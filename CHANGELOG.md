@@ -1,3 +1,7 @@
+## 4.79 — Lab: conductor cron every 30 minutes
+
+- Owner decision 2026-12-12 (48-hour data plan, "делай всё что ты предложил"): `lab-conductor.yml` cron `23 */3 * * *` → `7,37 * * * *`, so a chain stopped by a limit or an error is picked up within minutes instead of hours (the 3-hour cron rarely fired). The conductor starts nothing while a session is active; all limits unchanged. Test updated.
+
 ## 4.78 — Lab: ledger entry ceiling 1500
 
 - Owner command 2026-12-12, quoted: "Подними потолок леджера до 1500". Conductor `max_ledger_entries` 400 → 1500 (configuration and default; hard bound stays 2000). The ledger-budget test now uses the configured ceiling instead of a literal 400 (assertions unchanged). Reason: at up to 300 worker runs per day, 400 entries would stop the lab before the 48-hour A4 window ends. Unchanged: gates, isolation, `evolution_enabled=false`.
