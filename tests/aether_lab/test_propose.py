@@ -117,6 +117,26 @@ class ProposalTests(unittest.TestCase):
         self.assertIsNone(proposal)
         self.assertIn("TimeoutError", reason)
 
+    def test_a_refused_form_is_sent_back_with_the_reason_at_most_three_times(self):
+        bad = "```json\n" + json.dumps({**FORM, "reference": "values.copy()"}) + "\n```"
+        prompts = []
+
+        def ask(answers):
+            def call(prompt):
+                prompts.append(prompt)
+                return answers[len(prompts) - 1]
+            return call
+
+        proposal, reason = propose.generate(summary(), "1", ROOT, ask([bad, ask_with(FORM)("")]))
+        self.assertIsNotNone(proposal, reason)
+        self.assertIn("attempt 2", reason)
+        self.assertIn("only dict.fromkeys", prompts[1])
+        prompts.clear()
+        proposal, reason = propose.generate(summary(), "1", ROOT, ask([bad] * 5))
+        self.assertIsNone(proposal)
+        self.assertEqual(len(prompts), propose.DRAFT_ATTEMPTS)
+        self.assertIn("draft refused", reason)
+
     def test_the_prompt_names_the_contract_and_carries_no_secrets(self):
         prompt = propose.build_prompt(summary())
         for word in ("ONE new research target", "exactly these keys", "dedupe_stable", "unique_sorted"):

@@ -20,6 +20,7 @@ from typing import Callable
 
 from . import proposals, research, targets
 
+DRAFT_ATTEMPTS = 3  # model calls per proposal turn; a refused form is sent back once or twice with the validator's reason
 PROPOSE_EVERY = 6  # ledger entries between two attempts: about one session apart (owner decision 2026-12-12), not on every run
 MIN_SATURATED_SHARE = 2 / 3
 ID = re.compile(r"^[a-z][a-z0-9_]{2,30}$")
@@ -229,16 +230,23 @@ def make_proposal(raw_text: str, summary: dict, run_id: str, repo: Path) -> dict
 
 
 def generate(summary: dict, run_id: str, repo: Path, ask: Callable[[str], str]) -> tuple[dict | None, str]:
-    """Returns (proposal or None, reason). One model call at most; every failure is a reason, never an exception."""
+    """Returns (proposal or None, reason). At most DRAFT_ATTEMPTS model calls: a form refused by the validator is returned
+    to the model with the refusal reason (the validator itself is unchanged); every failure is a reason, never an exception."""
     go, reason = ready(summary)
     if not go:
         return None, reason
-    try:
-        return make_proposal(ask(build_prompt(summary)), summary, run_id, repo), "proposal written"
-    except ProposalDraftError as exc:
-        return None, f"draft refused: {exc}"
-    except Exception as exc:  # a model or network error must not fail the experiment
-        return None, f"model call failed: {type(exc).__name__}"
+    prompt = build_prompt(summary)
+    refusals: list[str] = []
+    for _ in range(DRAFT_ATTEMPTS):
+        try:
+            return make_proposal(ask(prompt), summary, run_id, repo), f"proposal written (attempt {len(refusals) + 1})"
+        except ProposalDraftError as exc:
+            refusals.append(str(exc)[:200])
+            prompt = (build_prompt(summary) + "\nYour previous answer was refused by the validator: "
+                      f"{refusals[-1]}. Return the complete corrected JSON object.")
+        except Exception as exc:  # a model or network error must not fail the experiment
+            return None, f"model call failed: {type(exc).__name__}"
+    return None, "draft refused: " + " | ".join(refusals)
 
 
 def main(argv: list[str] | None = None) -> int:
