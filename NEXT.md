@@ -112,6 +112,8 @@ Why: wall-time E4 has a 4–8% noise floor on GitHub runners while edits give 1�
 - P0.6 exact-SHA follow-up (stale PWA assertions at `b5b9cd04`): obsolete; later exact-SHA runs passed.
 - "Budget exhausted at 21/21, fresh authorization required": replaced by the standing authorization and ceiling 147 above.
 
+Evolution launch plan (single source): `Aether_Reverse/docs/EVOLUTION_LAUNCH_PLAN.md`; lab tasks A1-A5.
+
 ## Package 1 — Verified mainline reliability increments
 **Status:** done (verified tasks only; all incomplete stage gates are moved to Package 5).
 **Scope rule:** this package contains only tasks with recorded implementation and a completed check or explicit owner acceptance. This status does not claim that the original full GROUND exit criteria passed.
