@@ -48,6 +48,11 @@ NESTED = "AETHER_LAB_PROPOSAL_NESTED"
 IGNORE = shutil.ignore_patterns(".git", "node_modules", "archive", "__pycache__", "*.pyc", ".pytest_cache")
 
 
+# Every proposal states before verification what would prove it wrong (specification "Evolutionary Autonomous Improvement",
+# section 3.2, adopted 2026-12-12): the control it is compared with, the metric, the refutation and the stop condition.
+HYPOTHESIS_KEYS = ("claim", "control", "metric", "falsified_if", "stop_if")
+
+
 class ProposalError(ValueError):
     """The proposal is not acceptable; the message names the rule."""
 
@@ -64,6 +69,10 @@ def _problems_static(proposal: object) -> list[str]:
         value = proposal.get(key)
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
             problems.append(f"{key} must be a non-empty string up to {limit} characters")
+    hypothesis = proposal.get("hypothesis")
+    if not isinstance(hypothesis, dict) or set(hypothesis) != set(HYPOTHESIS_KEYS) or not all(
+            isinstance(hypothesis[key], str) and 0 < len(hypothesis[key].strip()) <= 240 for key in HYPOTHESIS_KEYS):
+        problems.append("hypothesis must state " + ", ".join(HYPOTHESIS_KEYS) + " (non-empty, up to 240 characters each)")
     evidence = proposal.get("evidence")
     if not isinstance(evidence, list) or not evidence or len(evidence) > 10 or not all(RUN_ID.match(str(item)) for item in evidence):
         problems.append("evidence must list 1-10 ledger run ids (digits)")

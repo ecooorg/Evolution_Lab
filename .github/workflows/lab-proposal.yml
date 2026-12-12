@@ -112,6 +112,10 @@ jobs:
           git -c user.name="aether-lab-proposal" -c user.email="noreply@github.com" commit -q -m "lab proposal $id: $title"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           git push -q origin "HEAD:refs/heads/$branch"
-          body="Proposal \`$id\` from worker run $RUN_ID. Verified independently (static rules, registry self-check, laboratory tests in a clean copy). The owner decides whether to merge."
+          hypothesis="$(python -c "import json; h=json.load(open('artifact/proposal.json'))['hypothesis']; print(chr(10).join(f'- **{k}**: {h[k]}' for k in ('claim','control','metric','falsified_if','stop_if')))")"
+          body="Proposal \`$id\` from worker run $RUN_ID. Verified independently (static rules, registry self-check, laboratory tests in a clean copy). The owner decides whether to merge.
+
+          Hypothesis (fixed before verification):
+          $hypothesis"
           gh pr create --repo "$REPOSITORY" --base main --head "$branch" --title "lab proposal: $title" --body "$body" \
             || echo "::warning title=Pull request not created::The branch $branch was pushed; open the pull request by hand (the repository may not allow Actions to create pull requests)."

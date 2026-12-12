@@ -34,6 +34,7 @@ def with_entry(source, entry=ENTRY):
 def proposal(**changes):
     base = {"schema": proposals.SCHEMA, "id": "add-first-item", "title": "Add a first-item target",
             "rationale": "Ledger shows saturation of the existing targets.", "evidence": ["48955853364"],
+            "hypothesis": {key: f"{key} text" for key in proposals.HYPOTHESIS_KEYS},
             "changes": [
                 {"path": "aether_lab/baselines/first_item_or_zero.py", "op": "add", "content": BASELINE},
                 {"path": "aether_lab/targets.py", "op": "modify", "content": with_entry(targets_source())},
@@ -52,7 +53,10 @@ class StaticRuleTests(unittest.TestCase):
 
     def test_schema_id_text_and_evidence_are_checked(self):
         for override in ({"schema": "x"}, {"id": "Bad Id"}, {"id": "../x"}, {"title": ""}, {"title": "t" * 200},
-                         {"rationale": 5}, {"evidence": []}, {"evidence": ["abc"]}, {"evidence": ["1"] * 11}):
+                         {"rationale": 5}, {"evidence": []}, {"evidence": ["abc"]}, {"evidence": ["1"] * 11},
+                         {"hypothesis": None}, {"hypothesis": {"claim": "x"}},
+                         {"hypothesis": {key: "" for key in proposals.HYPOTHESIS_KEYS}},
+                         {"hypothesis": {key: "x" * 241 for key in proposals.HYPOTHESIS_KEYS}}):
             self.assertTrue(problems(proposal(**override)), override)
         self.assertTrue(problems([]))
 

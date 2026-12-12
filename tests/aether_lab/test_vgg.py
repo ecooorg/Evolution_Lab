@@ -35,3 +35,17 @@ class VggTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InterventionTests(unittest.TestCase):
+    def test_only_runs_a_person_started_are_counted_once_per_day_and_workflow(self):
+        user, bot = {"type": "User", "login": "owner"}, {"type": "Bot", "login": "github-actions[bot]"}
+        page = {"workflow_runs": [
+            {"id": 1, "name": "lab-conductor", "created_at": "2026-12-12T10:00:00Z", "triggering_actor": user},
+            {"id": 2, "name": "lab-session-worker", "created_at": "2026-12-12T10:05:00Z", "triggering_actor": bot},
+            {"id": 3, "name": "lab-conductor", "created_at": "2026-12-13T09:00:00Z", "actor": user},
+        ]}
+        result = vgg.manual_interventions([page, page])
+        self.assertEqual(result["runs_seen"], 3)
+        self.assertEqual(result["manual_per_day"], {"2026-12-12": 1, "2026-12-13": 1})
+        self.assertEqual(result["manual_per_workflow"], {"lab-conductor": 2})

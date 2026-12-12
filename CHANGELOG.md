@@ -1,3 +1,8 @@
+## 4.81 — Lab: every proposal states its hypothesis; VGG counts manual runs
+
+- Owner approval 2026-12-12 (specification "Evolutionary Autonomous Improvement", sections 3.2 and 6; audit 6 block D). A target proposal must carry `hypothesis` {claim, control, metric, falsified_if, stop_if}; the verifier refuses one without it, and the pull request body shows it. `propose.hypothesis()` fills it from the acceptance rule (speed ratio >= 1.10 on every set, digest equal) and the research stagnation limit. Verification rules otherwise unchanged.
+- `python -m aether_lab.vgg --runs-json <saved /actions/runs pages>` adds `interventions`: runs started by a person per UTC day and per workflow. Measurement only, never a gate. Tests added.
+
 ## 4.80 — Lab: the chain survives a session stop; clearer syntax contract; futility penalty
 
 - Found while triaging the owner's list (2026-12-12): the unattended chain had stopped at 17:27. Session `49003281668` ended after two experiments with `repeated_same_failure` (two candidates for the new targets refused by policy), 4.75 handed back to the conductor only on `max_experiments_reached`, and the 30-minute cron never fired. Now every stop that does not need the owner (`notify_owner` false) hands back to the conductor; its budget, failure streak and manual-stop rules still decide. Test updated.

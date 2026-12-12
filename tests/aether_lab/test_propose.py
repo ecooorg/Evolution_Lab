@@ -208,3 +208,13 @@ class WiringTests(unittest.TestCase):
         self.assertIn("lab-proposal/", step(PROPOSAL, "Allow only one open lab proposal at a time"))
         self.assertLess(PROPOSAL.index("Allow only one open lab proposal"), PROPOSAL.index("Download the worker artifact"))
         self.assertIn("steps.single.outputs.open != 'true'", step(PROPOSAL, "Download the worker artifact (data only)"))
+
+
+class HypothesisTests(unittest.TestCase):
+    def test_every_generated_proposal_states_control_metric_refutation_and_stop(self):
+        from aether_lab import proposals as proposals_module
+
+        stated = propose.hypothesis("first_repeat")
+        self.assertEqual(tuple(stated), proposals_module.HYPOTHESIS_KEYS)
+        self.assertTrue(all(0 < len(text) <= 240 for text in stated.values()))
+        self.assertIn("1.10", stated["metric"])
