@@ -11,6 +11,27 @@ from aether_lab import gemini
 
 
 KEY_NAMES = gemini.KEY_ENV_NAMES
+OK = {"candidates": [{"content": {"parts": [{"text": "def unique_sorted(values):\n    return sorted(set(values))"}]}}],
+      "usageMetadata": {"totalTokenCount": 321}}
+
+
+def http_error(code):
+    return urllib.error.HTTPError("https://example.invalid", code, "x", {}, io.BytesIO(b"{}"))
+
+
+def scripted(*outcomes):
+    """urlopen replacement: each outcome is an exception to raise or a payload to return; records calls."""
+    calls = []
+    queue = list(outcomes)
+
+    def fake(request, timeout):
+        calls.append({k.lower(): v for k, v in request.header_items()}["x-goog-api-key"])
+        outcome = queue.pop(0) if queue else queue_default
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return io.BytesIO(json.dumps(outcome).encode("utf-8"))
+    queue_default = http_error(500)
+    return fake, calls
 
 
 class GeminiCarouselTests(unittest.TestCase):
@@ -34,7 +55,7 @@ class GeminiCarouselTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "No Gemini key is configured"):
             gemini.propose_source("def unique_sorted(values): pass", "test")
 
-    def test_proposal_falls_back_through_all_seven_projects(self):
+    def test_quota_errors_fall_back_through_all_seven_projects(self):
         keys = [f"project-key-{index}" for index in range(7)]
         for name, value in zip(KEY_NAMES, keys, strict=True):
             os.environ[name] = value
@@ -43,7 +64,7 @@ class GeminiCarouselTests(unittest.TestCase):
         def fake_urlopen(request, timeout):
             requests.append(request)
             if len(requests) < 7:
-                raise urllib.error.URLError("simulated project quota failure")
+                raise http_error(429)
             payload = {
                 "candidates": [{
                     "content": {
@@ -77,13 +98,95 @@ class GeminiCarouselTests(unittest.TestCase):
         self.assertIn("strict AST allowlist", prompt_text)
         self.assertIn("Allowed identifiers are exactly", prompt_text)
 
+    def run_with(self, keys, *outcomes):
+        for name, value in zip(KEY_NAMES, keys):
+            os.environ[name] = value
+        fake, calls = scripted(*outcomes)
+        sleeps = []
+        with patch.object(gemini.urllib.request, "urlopen", fake), patch.object(gemini, "_sleep", sleeps.append):
+            try:
+                result = gemini.propose_source("source", "task")
+                error = None
+            except gemini.GeminiError as exc:
+                result, error = None, exc
+        return result, error, calls, sleeps
+
+    def test_400_and_404_stop_at_once_without_trying_other_keys(self):
+        for code in (400, 404):
+            _, error, calls, sleeps = self.run_with(["a", "b", "c"], http_error(code), OK)
+            self.assertEqual((error.kind, len(calls), sleeps), ("stop", 1, []))
+            self.assertIn(f"HTTP_{code}", str(error))
+
+    def test_401_and_403_stop_at_once_and_name_the_status_for_the_owner(self):
+        for code in (401, 403):
+            _, error, calls, _ = self.run_with(["a", "b"], http_error(code), OK)
+            self.assertEqual((error.kind, len(calls)), ("stop", 1))
+            self.assertIn(f"HTTP_{code}", str(error))
+
+    def test_429_moves_to_the_next_key_without_waiting(self):
+        result, error, calls, sleeps = self.run_with(["a", "b"], http_error(429), OK)
+        self.assertIsNone(error)
+        self.assertEqual((calls, sleeps), (["a", "b"], []))
+        self.assertIn("sorted(set(values))", result)
+
+    def test_429_on_every_key_waits_a_bounded_delay_then_gives_up(self):
+        _, error, calls, sleeps = self.run_with(["a", "b"], *[http_error(429)] * 20)
+        self.assertEqual(error.kind, "quota")
+        self.assertEqual(sleeps, [5.0, 15.0])
+        self.assertEqual(len(calls), 6)  # three rounds over two keys
+
+    def test_429_everywhere_then_success_after_the_delay(self):
+        result, error, calls, sleeps = self.run_with(["a", "b"], http_error(429), http_error(429), OK)
+        self.assertIsNone(error)
+        self.assertEqual(sleeps, [5.0])
+
+    def test_5xx_retries_the_same_key_with_exponential_backoff_then_stops(self):
+        _, error, calls, sleeps = self.run_with(["a", "b", "c"], *[http_error(503)] * 10)
+        self.assertEqual(error.kind, "server")
+        self.assertEqual(calls, ["a", "a", "a"])  # no key iteration for a non-key error
+        self.assertEqual(sleeps, [1.0, 3.0])
+
+    def test_5xx_recovers_on_retry(self):
+        result, error, calls, sleeps = self.run_with(["a", "b"], http_error(500), OK)
+        self.assertIsNone(error)
+        self.assertEqual((calls, sleeps), (["a", "a"], [1.0]))
+
+    def test_network_errors_have_bounded_retries_on_the_same_key(self):
+        _, error, calls, sleeps = self.run_with(["a", "b"], *[urllib.error.URLError("down")] * 10)
+        self.assertEqual((error.kind, calls, sleeps), ("network", ["a", "a", "a"], [1.0, 3.0]))
+
+    def test_unusable_response_is_not_retried(self):
+        _, error, calls, _ = self.run_with(["a", "b"], {"candidates": []}, OK)
+        self.assertEqual((error.kind, len(calls)), ("response", 1))
+
+    def test_request_cap_is_enforced(self):
+        keys = [f"k{i}" for i in range(7)]
+        with patch.object(gemini, "MAX_REQUESTS", 4):
+            _, error, calls, _ = self.run_with(keys, *[http_error(429)] * 30)
+        self.assertEqual(len(calls), 4)
+        self.assertIn("request cap", str(error))
+
+    def test_usage_counts_requests_statuses_and_tokens_without_secrets(self):
+        self.run_with(["secret-a", "secret-b"], http_error(429), OK)
+        usage = gemini.usage()
+        self.assertEqual((usage["requests"], usage["status_counts"]), (2, {"http_429": 1, "ok": 1}))
+        self.assertEqual(usage["reported_total_tokens"], 321)
+        self.assertGreater(usage["estimated_tokens"], 0)
+        self.assertNotIn("secret", json.dumps(usage))
+
+    def test_failure_messages_are_classified_by_the_session_control(self):
+        from aether_lab.control import classify_failure
+        for code, expected in ((429, "temporary"), (503, "temporary"), (400, "critical"), (403, "critical")):
+            _, error, _, _ = self.run_with(["a"], *[http_error(code)] * 20)
+            self.assertEqual(classify_failure("GeminiError", str(error))[0], expected, code)
+
     def test_failure_report_never_contains_key_material(self):
         os.environ["GEMINI_API_KEY"] = "secret-primary"
 
         def fake_urlopen(request, timeout):
             raise urllib.error.URLError("secret-primary must not leak")
 
-        with patch.object(gemini.urllib.request, "urlopen", fake_urlopen):
+        with patch.object(gemini.urllib.request, "urlopen", fake_urlopen), patch.object(gemini, "_sleep", lambda _s: None):
             with self.assertRaises(RuntimeError) as raised:
                 gemini.propose_source("source", "task")
 

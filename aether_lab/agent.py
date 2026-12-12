@@ -6,13 +6,14 @@ import ast
 import hashlib
 import json
 import os
-import statistics
 import time
 import traceback
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
+
+from . import benchmark
 
 Proposal = Callable[[str, str], str]
 FIXTURES = [[], [3, 1, 3, 2, 1], [0, -1, 5, 0], list(range(80, -1, -1))]
@@ -90,17 +91,6 @@ def _load_source(source: str):
     return namespace["unique_sorted"]
 
 
-def _measure(function: Callable[[list[int]], list[int]]) -> dict:
-    values = [((index * 7919) % 997) for index in range(3500)]
-    samples = []
-    for sample_index in range(3):
-        started = time.perf_counter()
-        function(values)
-        elapsed = time.perf_counter() - started
-        samples.append({"sample": sample_index + 1, "seconds": elapsed})
-    return {"samples": samples, "median_seconds": statistics.median(x["seconds"] for x in samples)}
-
-
 def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_sorted runtime without changing results.") -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     diagnostics = CycleDiagnostics(output_dir)
@@ -152,18 +142,25 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
                 mismatches.append({"fixture_index": index, "input_size": len(fixture), "expected": expected, "actual": actual})
         diagnostics.stage_end("correctness_fixtures", stage, fixture_count=len(FIXTURES), mismatch_count=len(mismatches))
 
-        stage = diagnostics.stage_start("benchmark_baseline")
-        baseline_measurement = _measure(baseline)
-        diagnostics.stage_end("benchmark_baseline", stage, **baseline_measurement)
+        stage = diagnostics.stage_start("correctness_benchmark_inputs")
+        for name, values in benchmark.input_sets().items():
+            if candidate(list(values)) != baseline(list(values)):
+                mismatches.append({"fixture_index": name, "input_size": len(values), "expected": "baseline output", "actual": "different"})
+        diagnostics.stage_end("correctness_benchmark_inputs", stage, mismatch_count=len(mismatches))
 
-        stage = diagnostics.stage_start("benchmark_candidate")
-        candidate_measurement = _measure(candidate)
-        diagnostics.stage_end("benchmark_candidate", stage, **candidate_measurement)
-
-        baseline_seconds = baseline_measurement["median_seconds"]
-        candidate_seconds = candidate_measurement["median_seconds"]
-        faster = candidate_seconds < baseline_seconds * 0.95
+        stage = diagnostics.stage_start("benchmark")
+        measurement = benchmark.measure(baseline, candidate) if not mismatches else None
+        evaluation = benchmark.evaluate(measurement) if measurement else {
+            "verdict": "rejected", "reasons": ["correctness failed; no timing"], "min_median_ratio": None,
+            "median_of_median_ratios": None, "max_noise": None, "worst_spread": None}
+        diagnostics.stage_end("benchmark", stage, verdict=evaluation["verdict"], reasons=evaluation["reasons"][:6],
+                              min_median_ratio=evaluation["min_median_ratio"], max_noise=evaluation["max_noise"])
+        faster = evaluation["verdict"] == "accepted"
         accepted = not mismatches and faster
+        baseline_seconds = candidate_seconds = None
+        if measurement:
+            mixed = measurement["sets"]["mixed"]
+            baseline_seconds, candidate_seconds = mixed["baseline_median_seconds"], mixed["candidate_median_seconds"]
         report = {
             "cycle_id": diagnostics.cycle_id,
             "status": "accepted" if accepted else "rejected",
@@ -174,10 +171,11 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
             "critic": "pass" if not mismatches else "reject: output mismatch",
             "baseline_seconds_median": baseline_seconds,
             "candidate_seconds_median": candidate_seconds,
-            "baseline_timing_samples": baseline_measurement["samples"],
-            "candidate_timing_samples": candidate_measurement["samples"],
-            "speedup": baseline_seconds / candidate_seconds if candidate_seconds else None,
-            "performance_gate": "pass" if faster else "not improved by at least 5 percent",
+            "benchmark": measurement,
+            "benchmark_evaluation": evaluation,
+            "speedup": evaluation["median_of_median_ratios"],
+            "min_speedup": evaluation["min_median_ratio"],
+            "performance_gate": "pass" if faster else "; ".join(evaluation["reasons"][:3]) or "not improved",
             "mismatches": mismatches,
             "candidate_promoted": False,
             "promotion_policy": "candidates are evidence artifacts only; no repository files or branches are modified",

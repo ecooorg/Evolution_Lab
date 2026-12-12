@@ -1,3 +1,11 @@
+## 4.56 — Lab P1: reliable benchmark, Gemini error policy, lab-ledger
+
+- Benchmark (`aether_lab/benchmark.py`): warm-up, baseline/candidate/control interleaved in rotating order, 9 paired rounds on 4 input sets, median ratio, relative spread (MAD), a noise floor from the control, all measurements stored in the report. Accepted only if on every set the median ratio exceeds 1.10 and 3x the noise, the candidate wins at least 90% of rounds and the ratio is stable; outputs must also match on the benchmark inputs. The old 3-sample 5% gate is gone; a candidate equal to the baseline is rejected.
+- Gemini (`aether_lab/gemini.py`): 429 moves to the next key and, if all are limited, waits 5 s then 15 s at most; 5xx and network errors retry the same key (1 s, 3 s) and stop; 400/401/403/404, an unusable reply and a missing key stop at once without trying other keys; cap of 12 requests per experiment. `api-usage.json` records requests, statuses, retries, waited seconds, estimated and reported tokens (no prompts, no keys).
+- `lab-ledger` (`aether_lab/ledger.py`, `.github/workflows/lab-ledger.yml`): after each worker run the trusted workflow (code from `main`, the only one with `contents: write`) reads the artifact as data, validates it against the entry schema (types, sha256, size, no credential-like text, accepted entries need a matching candidate and a passing benchmark) and appends `entries/<run>.json`, `candidates/<sha>.py` and a rebuilt `summary.json` to the `lab-ledger` branch; existing entries are never rewritten. The worker checkout no longer keeps git credentials.
+- Tests changed: `test_gemini.py` fallback test now uses HTTP 429 (a network error no longer walks all keys, by design); the session failure test patches the retry sleep. New: `test_benchmark.py`, `test_ledger.py`, 12 Gemini policy tests.
+- Not changed: gates, Critic, protected paths, sandbox limits, rollback, `evolution_enabled=false`. Not verified: the ledger workflow on GitHub, the new benchmark under Actions load.
+
 ## 4.55 — Lab: owner-approved limits and P0 event-driven sessions
 
 - Owner decision 2026-12-12 (quoted: "все твои рекомендации я принимаю и утверждаю. примени их прямо сейчас"), lab only: attempt ceiling 400; `src/core-util.ts` added to `allowed_evolution_paths` and `max_changed_files` 1 to 2 (an explicit list in `aether/config/settings.yaml`; the system cannot change it); D-5 has no lab cap. Production 4.55 changes synced (`verification_cost.py`, decisions document, tests).
@@ -143,23 +151,6 @@
 - Also in this release: `docs/EXECUTION_STATE.md` rewritten as a current checkpoint (it described 3.1.71).
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.30 — EV-06: baseline CPU profile in the edit prompt; E4 correctness covers evidence
-
-- Evidence: attempt 78 (`48805399574`) ran the B3 pre-screen on GitHub; all three candidates were within noise. The model had no information on where time is spent.
-- EV-06 (`aether/core/e4_sandbox.py`, `evolution.py`): in the test lane, for an E4-measurable metric, the unchanged baseline is built in the sandbox and the same measurement runs once under `node --cpu-prof`; self time is grouped by function (Reverse `dist/` functions by name and file, node built-ins by name and module, everything else lumped). The top 8 shares go to the edit prompt and the B3 alternatives inside an untrusted-data block; the profile is stored as `baseline_profile`. Never raises; no profile means the prompt is as before.
-- E4 correctness: the in-process digest now covers findings and evidence (kind, source, sha256, details without ids, timestamps and artifact paths). A candidate that skips hashing or drops evidence changes the digest, so it can never yield E4. Local check: the digest is stable across arms for M-04…M-06.
-- Records: G4-FLAKE closed after six consecutive accelerated G3/G4 passes (run ids in NEXT.md).
-- Tests: new cases in `tests/aether/test_e4_sandbox.py`. No expectation changed.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.29 — B3/CG-06: several candidates per hypothesis, chosen by an E4 pre-screen (test lane)
-
-- Evidence: attempts 71-77 produced five `test_validated` cycles, but no candidate was measurably faster (attempt 77, `48803461438`: in-process noise floor 0.060, effect 0.004). One candidate per hypothesis leaves no choice.
-- New `aether/core/candidate_prescreen.py`; `evolution.py` calls it only in the test lane, when `grounding.candidate_prescreen_count` (new, 3; missing means 1 = off) is above 1 and the metric is E4-measurable. Up to two alternative edits are generated (each with CG-13 type-check repair; earlier diffs reach the model only as untrusted data), each alternative is written into a copy of the baseline tree and measured with `measure_candidate_e4`, and the best (E4 evidence first, then effect; ties and unmeasured keep the first) continues. Every later gate is unchanged; `generate_candidate_patch` now also returns the updated text for search/replace edits.
-- Local end-to-end check (emulated sandbox, M-06): a slower first candidate lost to a faster alternative (effect 0.924, E4).
-- Tests: new `tests/aether/test_candidate_prescreen.py`; one new case in `test_candidate_generation.py`. No expectation changed.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.29 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.48; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.31 were removed from this file (before 4.0 in 4.19, 4.1-4.30 in 4.23-4.56; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

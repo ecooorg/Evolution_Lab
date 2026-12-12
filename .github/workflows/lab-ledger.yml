@@ -1,0 +1,89 @@
+name: Aether Lab Ledger
+
+# Trusted writer of the long-term experiment memory on the `lab-ledger` branch.
+# It runs from main, reads the finished worker run's artifact as DATA, validates every entry against the schema and
+# commits only entries/, candidates/ and summary.json. The worker (which runs model-generated candidates) has no
+# write permission to contents, and this workflow never executes candidate code.
+
+on:
+  workflow_run:
+    workflows: ["Aether Lab Session Worker"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: aether-lab-ledger
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: ${{ github.event.workflow_run.event == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted code from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Prepare the ledger branch
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q ledger
+          cd ledger
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git"
+          if git ls-remote --exit-code --heads origin lab-ledger >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin lab-ledger
+            git checkout -q -B lab-ledger FETCH_HEAD
+          else
+            git checkout -q --orphan lab-ledger
+            printf '# Aether lab ledger\n\nWritten only by the trusted `Aether Lab Ledger` workflow. Do not edit by hand.\n' > README.md
+          fi
+
+      - name: Download the worker artifact (data only)
+        id: artifact
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aether-evolution-lab-session-${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: artifact
+
+      - name: Validate and append the entry
+        if: ${{ steps.artifact.outcome == 'success' }}
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          cd trusted
+          PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.ledger --artifact-dir ../artifact --ledger-dir ../ledger --run-id "$RUN_ID"
+
+      - name: Commit and push the ledger branch
+        if: ${{ steps.artifact.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cd ledger
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new to record."; exit 0; fi
+          git -c user.name="aether-lab-ledger" -c user.email="noreply@github.com" commit -q -m "ledger: run ${{ github.event.workflow_run.id }}"
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:lab-ledger; then exit 0; fi
+            git fetch -q --depth=1 origin lab-ledger
+            git rebase -q FETCH_HEAD
+          done
+          exit 1

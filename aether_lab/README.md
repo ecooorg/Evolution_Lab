@@ -40,3 +40,9 @@ One workflow run is one bounded experiment (timeout 25 minutes) and no runner ev
 - Evidence per run: `diagnostics.jsonl`, `evolution-report.json`, `experiment-error.json` on failure, `session-state.json`, `decision.json`, artifact `aether-evolution-lab-session-<run-id>` for 90 days. Artifacts are diagnostics; durable knowledge moves to the `lab-ledger` branch (P1).
 
 The task planner is still bounded to `unique_sorted` until the Research Target Registry (P2) exists.
+
+## Benchmark, Gemini policy and ledger (P1)
+
+- Acceptance needs a reproducible gain above the measured noise on every input set (`benchmark.py`, `benchmark_evaluation` in `evolution-report.json`, every paired round kept).
+- Gemini errors: 429 other key then bounded delay; 5xx and network bounded backoff on the same key; 400/401/403/404 stop; 12 requests per experiment at most; usage in `api-usage.json`.
+- Memory: branch `lab-ledger` (entries, accepted candidates, summary), written only by `lab-ledger.yml` from trusted `main` code. Artifacts stay temporary diagnostics. The branch appears after the first worker run on `main` with this workflow.

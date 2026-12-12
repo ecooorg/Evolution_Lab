@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from aether_lab.agent import run_cycle
+from aether_lab import gemini
 from aether_lab.gemini import propose_source
 
 
@@ -61,7 +62,11 @@ def main() -> None:
         json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     try:
-        result = run_cycle(propose_source, args.output_dir, task=task)
+        try:
+            result = run_cycle(propose_source, args.output_dir, task=task)
+        finally:
+            (args.output_dir / "api-usage.json").write_text(
+                json.dumps(gemini.usage(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except Exception as exc:  # keep the evidence for the control step; the run itself must fail visibly
         error = {"error_type": type(exc).__name__, "message": str(exc)[:500]}
         (args.output_dir / "experiment-error.json").write_text(
