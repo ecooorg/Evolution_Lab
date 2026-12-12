@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 143,
+  "api_requests_total": 144,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.005583968281140939,
@@ -8,19 +8,19 @@
     "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 99,
+    "accepted": 100,
     "failed": 3,
     "rejected": 39
   },
   "by_target": {
     "count_distinct": {
-      "accepted": 2,
+      "accepted": 3,
       "best_candidate_sha256": "73979fd93347d80649fbd5f88387ac56980a41ab6ee854c0c2eab10dfa38a18a",
       "best_speedup_min": 50.93709274459534,
-      "entries": 39,
+      "entries": 40,
       "failed": 1,
-      "last_run_id": "49030681129",
-      "last_status": "rejected",
+      "last_run_id": "49031185670",
+      "last_status": "accepted",
       "recent": [
         {
           "failure_class": "experimental",
@@ -39,12 +39,12 @@
           "status": "rejected"
         },
         {
-          "failure_class": "experimental",
-          "status": "rejected"
+          "failure_class": "none",
+          "status": "accepted"
         }
       ],
       "rejected": 36,
-      "since_last_accepted": 14
+      "since_last_accepted": 0
     },
     "count_repeated": {
       "accepted": 11,
@@ -278,20 +278,14 @@
       "since_last_accepted": 0
     }
   },
-  "entries": 141,
-  "estimated_tokens_total": 74766,
+  "entries": 142,
+  "estimated_tokens_total": 75252,
   "failure_reasons": {
     "candidate_rejected_by_policy": 3,
     "correctness failed; no timing": 1,
     "dense_duplicates: median ratio # below required #": 38
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49026633127",
-      "speedup_min": 12.791113014571431,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49026843989",
@@ -404,6 +398,12 @@
       "failure_class": "none",
       "run_id": "49030920336",
       "speedup_min": 21.95208631328076,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49031185670",
+      "speedup_min": 49.027281986426246,
       "status": "accepted"
     }
   ],
