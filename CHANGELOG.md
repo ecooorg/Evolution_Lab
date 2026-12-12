@@ -1,3 +1,8 @@
+## 4.49 — Production attempts 97-100 recorded
+
+- Documentation only. In production, one push run chained attempts 97-100 in one job and the baseline cache hit on GitHub (`baseline_cache_hit=1`); calibration scored 14 of 20. Details: production CHANGELOG 4.49.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.48 — Attempts chain inside the job (production workflow)
 
 - Production-only: the self-`workflow_run` design of 4.47 was rejected by GitHub and replaced by a job step running `scripts/aether-chain-attempts.sh`. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
