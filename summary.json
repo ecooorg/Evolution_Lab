@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 179,
+  "api_requests_total": 180,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.005583968281140939,
@@ -8,7 +8,7 @@
     "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 134,
+    "accepted": 135,
     "failed": 4,
     "rejected": 39
   },
@@ -47,12 +47,12 @@
       "since_last_accepted": 0
     },
     "count_repeated": {
-      "accepted": 17,
+      "accepted": 18,
       "best_candidate_sha256": "318c533ca228031df70b73006cf55b8b96630a06f1915ffd75a56611c6342af1",
       "best_speedup_min": 30.56513253921473,
-      "entries": 18,
+      "entries": 19,
       "failed": 1,
-      "last_run_id": "49037756595",
+      "last_run_id": "49038903149",
       "last_status": "accepted",
       "recent": [
         {
@@ -64,12 +64,12 @@
           "status": "accepted"
         },
         {
-          "failure_class": "none",
-          "status": "accepted"
-        },
-        {
           "failure_class": "system",
           "status": "failed"
+        },
+        {
+          "failure_class": "none",
+          "status": "accepted"
         },
         {
           "failure_class": "none",
@@ -278,8 +278,8 @@
       "since_last_accepted": 0
     }
   },
-  "entries": 177,
-  "estimated_tokens_total": 97885,
+  "entries": 178,
+  "estimated_tokens_total": 98506,
   "failure_reasons": {
     "SyntaxError": 1,
     "candidate_rejected_by_policy": 3,
@@ -287,12 +287,6 @@
     "dense_duplicates: median ratio # below required #": 38
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49034697047",
-      "speedup_min": 28.985345255230573,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49034902780",
@@ -405,6 +399,12 @@
       "failure_class": "none",
       "run_id": "49038644571",
       "speedup_min": 25.041014013419854,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49038903149",
+      "speedup_min": 28.39355146001373,
       "status": "accepted"
     }
   ],
