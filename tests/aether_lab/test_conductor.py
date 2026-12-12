@@ -63,8 +63,8 @@ class DecisionTests(unittest.TestCase):
         many = [run(10 + i, number=i) for i in range(conductor.DEFAULTS["max_worker_runs_per_24h"])]
         self.assertIn("daily", decide(many)["reason"])
         self.assertEqual(decide(many, force=True)["action"], "skip")
-        self.assertEqual(decide(summary={"entries": 400})["action"], "skip")
-        self.assertEqual(decide(summary={"entries": 400}, force=True)["action"], "skip")
+        self.assertEqual(decide(summary={"entries": conductor.DEFAULTS["max_ledger_entries"]})["action"], "skip")
+        self.assertEqual(decide(summary={"entries": conductor.DEFAULTS["max_ledger_entries"]}, force=True)["action"], "skip")
         self.assertEqual(decide([run(60 * 25 + i, number=i) for i in range(60)])["action"], "start")  # older than 24 h
 
     def test_other_branches_are_ignored_and_junk_summaries_are_safe(self):

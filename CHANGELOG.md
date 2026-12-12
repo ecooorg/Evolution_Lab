@@ -1,3 +1,7 @@
+## 4.78 — Lab: ledger entry ceiling 1500
+
+- Owner command 2026-12-12, quoted: "Подними потолок леджера до 1500". Conductor `max_ledger_entries` 400 → 1500 (configuration and default; hard bound stays 2000). The ledger-budget test now uses the configured ceiling instead of a literal 400 (assertions unchanged). Reason: at up to 300 worker runs per day, 400 entries would stop the lab before the 48-hour A4 window ends. Unchanged: gates, isolation, `evolution_enabled=false`.
+
 ## 4.77 — Lab: daily worker budget 300
 
 - Owner command 2026-12-12, quoted: "подними дневной лимит до 300". Conductor `max_worker_runs_per_24h` 192 → 300 (configuration, default and hard bound; the bad-configuration test now refuses 301). Unchanged: 400 ledger entries, failure streak 3, one active session, gates, isolation, `evolution_enabled=false`.
@@ -156,16 +160,6 @@
 - Production-only: the self-`workflow_run` design of 4.47 was rejected by GitHub and replaced by a job step running `scripts/aether-chain-attempts.sh`. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.47 — Attempts chain without a push (production workflow)
-
-- Production-only change (`aether_test_evolution.yml` chains a finished attempt into the next via `workflow_run`, success only, budget and streak guards); this lab has no such workflow. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.46 — Trim CHANGELOG to its size budget
-
-- Documentation only. The lab CHANGELOG reached 24667 bytes (limit 24000) with 4.45 and the lab docs-budget test failed on `06479cd`; the entries 4.25-4.27 were removed from both repos (see `git log -- CHANGELOG.md`). The test was not changed. Lesson: the push of 4.45 in the lab was not gated on the preflight result; every push is now gated on it.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.46 were removed from this file (before 4.0 in 4.19, 4.1-4.40 in 4.23-4.67, 4.41-4.45 in 4.75; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.48 were removed from this file (before 4.0 in 4.19, 4.1-4.40 in 4.23-4.67, 4.41-4.47 in 4.75-4.78; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
