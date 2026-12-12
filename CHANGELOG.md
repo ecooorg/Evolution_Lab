@@ -1,3 +1,8 @@
+## 4.72 — Lab: clearer reference contract for proposal forms
+
+- Observed at 54 entries (worker `48996398593`): all three forms were refused on the reference expression ("reference uses In", "only dict.fromkeys", "the name range").
+- The reference allowlist accepts `in` / `not in` comparisons and `range` (harmless on the small fixtures; the baseline syntax, the policy limits and the verifier are unchanged). The prompt now states that method calls such as `values.count` are not allowed and gives allowed and refused examples. New test `test_membership_and_range_are_allowed_in_a_reference`.
+
 ## 4.71 — Lab: the proposal turn tolerates a summary that lags by one entry
 
 - Observed: workers `48994504826` and `48994724534` both read 47 entries (the ledger write of the previous experiment landed after the next worker read the summary), so the turn at 48 could be skipped.

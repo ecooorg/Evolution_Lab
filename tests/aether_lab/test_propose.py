@@ -60,6 +60,12 @@ class DraftTests(unittest.TestCase):
         self.assertEqual(draft["id"], "sorted_distinct")
         self.assertIn("reference=lambda values: sorted(set(values))", draft["entry"])
 
+    def test_membership_and_range_are_allowed_in_a_reference(self):
+        draft = self.draft(reference="[v for v in values if v in range(0, 1000)]")
+        self.assertIn("range(0, 1000)", draft["entry"])
+        with self.assertRaises(propose.ProposalDraftError):
+            self.draft(reference="[v for v in values if values.count(v) > 1]")
+
     def test_bad_forms_are_refused(self):
         bad = [{"id": "unique_sorted"}, {"id": "Bad-Id"}, {"id": "x"}, {"output": "dict"}, {"description": "x\ny" * 3},
                {"reference": "open('x')"}, {"reference": "values.__class__"}, {"reference": "len(values) ** 9"},

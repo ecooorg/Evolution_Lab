@@ -29,9 +29,9 @@ PROPOSE_EVERY = 6  # ledger entries between two attempts: about one session apar
 MIN_SATURATED_SHARE = 2 / 3
 ID = re.compile(r"^[a-z][a-z0-9_]{2,30}$")
 IDENT = re.compile(r"^[a-z][a-z0-9_]{0,20}$")
-REFERENCE_NAMES = {"values", "sorted", "set", "list", "len", "sum", "min", "max", "abs", "int", "tuple", "reversed", "any", "all", "dict"}
+REFERENCE_NAMES = {"values", "sorted", "set", "list", "len", "sum", "min", "max", "abs", "int", "tuple", "reversed", "any", "all", "dict", "range"}
 REFERENCE_NODES = (ast.Expression, ast.Call, ast.Name, ast.Load, ast.Store, ast.Constant, ast.BinOp, ast.Add, ast.Sub, ast.Mult,
-                   ast.Mod, ast.FloorDiv, ast.Compare, ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.ListComp,
+                   ast.Mod, ast.FloorDiv, ast.Compare, ast.Eq, ast.NotEq, ast.In, ast.NotIn, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.ListComp,
                    ast.SetComp, ast.GeneratorExp, ast.comprehension, ast.IfExp, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.USub,
                    ast.Not, ast.Subscript, ast.Slice, ast.Tuple, ast.List, ast.Attribute, ast.keyword)
 OUTPUTS = {"list", "int"}
@@ -78,7 +78,10 @@ def build_prompt(summary: dict) -> str:
         "Return ONLY one JSON object with exactly these keys: "
         '"id" (snake_case, 3-31 chars, also the function name), "description" (one sentence), "output" ("list" or "int"), '
         '"reference" (ONE Python expression over `values` that is the correct result; allowed names: '
-        f"{', '.join(sorted(REFERENCE_NAMES))}; no attributes except dict.fromkeys; integers up to 1000), "
+        f"{', '.join(sorted(REFERENCE_NAMES))}; no attributes or method calls except dict.fromkeys (so no values.count, "
+        "values.index, str methods); comprehensions, comparisons including `in`/`not in`, conditional expressions, slices "
+        "and + - * % // are allowed; integers up to 1000; examples: sorted(set(values)), "
+        "[v for v in values if v % 2 == 0], sum(1 for v in set(values) if values.count(v) > 1) is NOT allowed), "
         '"baseline" (complete source of one function named like the id with parameter `values: list[int]`, the slow correct version, '
         "no imports, at most 20 lines; syntax limited to def, annotated or plain assignment, for, if, the single comparison `not in`, "
         "calls, list literals and subscripts, return; NO arithmetic, no other comparison operators, no while, no comprehensions, no and/or; every name it uses must be in `names`), "
