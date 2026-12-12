@@ -3,22 +3,22 @@
     {
       "conclusion": "success",
       "name": "Aether CI",
-      "run_id": 48958638168,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955718,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
       "conclusion": "success",
       "name": "Aether Evolution Lab",
-      "run_id": 48958638234,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955643,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 48958948354,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48968261637,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "in_progress"
     },
     {
@@ -31,8 +31,8 @@
     {
       "conclusion": "success",
       "name": "Aether Lab Regression Tests",
-      "run_id": 48958638192,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955678,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
@@ -45,15 +45,15 @@
     {
       "conclusion": "success",
       "name": "Aether workflow dispatch probe",
-      "run_id": 48958834388,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48968240889,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
       "conclusion": "success",
       "name": "Capabilities",
-      "run_id": 48958638167,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955673,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
@@ -66,21 +66,21 @@
     {
       "conclusion": "success",
       "name": "Structure",
-      "run_id": 48958638212,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955660,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     },
     {
       "conclusion": "success",
       "name": "Supply chain",
-      "run_id": 48958638172,
-      "sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+      "run_id": 48967955648,
+      "sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
       "status": "completed"
     }
   ],
   "decision": {
     "action": "skip",
-    "reason": "daily limit of worker runs reached",
+    "reason": "status refresh only",
     "session": null
   },
   "facts": {
@@ -90,7 +90,7 @@
     "ledger_entries": 27,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-12T09:40:35Z",
+  "generated_at": "2026-12-12T11:22:59Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -120,7 +120,7 @@
     },
     "entries": 27
   },
-  "main_sha": "5d2bd46c28b30fe973c8c8d4217099723160a7d9",
+  "main_sha": "b0eb3f9a7319921fc4ecd0c7c5759de56896928a",
   "recent_worker_runs": [
     {
       "conclusion": "success",
