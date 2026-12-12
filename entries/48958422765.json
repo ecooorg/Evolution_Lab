@@ -1,0 +1,32 @@
+{
+  "api": {
+    "estimated_tokens": 950,
+    "reported_total_tokens": 475,
+    "requests": 2,
+    "retries": 1
+  },
+  "api_status_counts": {
+    "http_503": 1,
+    "ok": 1
+  },
+  "baseline_sha256": "ebded7ced70d49e75ac87c3d074c96f0aad08d80c67622623c2c2ff6b1007c81",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "efa0486c3b13abae86b6418e8e499e00bfc179a91cfe0475c034c55fd7f0453a",
+  "correctness": "pass",
+  "cycle": 4,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For dedupe_stable: try a different equivalent structure that keeps first-occurrence order.",
+  "noise": 0.014869734625689333,
+  "recorded_at": "2026-12-12T09:36:34.292829+00:00",
+  "run_id": "48958422765",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 126.90060821304422,
+  "speedup_min": 22.433777381641242,
+  "spread": 0.04739592654452387,
+  "status": "accepted",
+  "stop_reason": "",
+  "target": "dedupe_stable",
+  "task_kind": "explore"
+}
