@@ -1,3 +1,8 @@
+## 4.54 — C3/WF-03 confirmed on GitHub
+
+- Documentation only. After 4.52 the digest ran three times from `workflow_run` (03:00-03:02 UTC on 2026-12-12): `48922575352` collected the status and updated tracking issue 63, and the next two (`48922753841`, `48922778166`) skipped as fresh, so the guard works. The scheduled trigger itself is still unreliable on GitHub.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.53 — Production 4.52-4.53 synced
 
 - Synced: audit 2 archived (`archive/AUDIT2_MOTIVATION_AND_SELF_IMPROVEMENT_arch.md`) with decisions in `docs/AETHER_MOTIVATION.md` section 13 and NEXT.md AD-1 to AD-3; production digest workflow refresh (no lab workflow); EV-11 reached 20 scored attempts in production (`better_than_base` true, shadow).
@@ -148,16 +153,6 @@
 - Tests: new `tests/aether/test_candidate_prescreen.py`; one new case in `test_candidate_generation.py`. No expectation changed.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.28 — EV-05: time the analysis functions in-process for M-04…M-06
-
-- Evidence: attempt 76 (`48801520758`) was the fourth `test_validated` cycle; its E4 measurement (M-03 CLI wall time) had noise floor 0.067 and effect 0.001. A whole-process wall time is mostly node start-up and module loading, so edits to an analysis file cannot reach the noise floor.
-- Change (`aether/core/e4_sandbox.py`): for M-04, M-05 and M-06 each observation now imports the arm's built `dist/` module in one node process, makes a warm-up call, then times 3 (binary, source) or 10 (dependencies) calls of `analyzeBinary`, `analyzeSource` or `analyzeDependencies` on the same fixed input; the per-call mean is the metric and the digest of the last call's findings is the correctness fingerprint. M-03 still times the CLI process. Metric names became `analyze_*_call_ms`; `measurement_context` describes the new measurements, so planner and edit prompts state them.
-- Local emulation (not Docker): same code rejected for all three; a seeded 25 ms per call gives E4 for M-06 (effect 0.95, floor 0.076); M-04/M-05 move in the right direction but stay inside this VM's I/O noise.
-- Test change disclosed: `test_faster_candidate_produces_e4_in_shadow` now expects metric name `analyze_binary_call_ms` (was `cli_binary_header_wall_ms`) because the measurement itself changed. New test for the in-process harness.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## Older releases
-
-Releases before 4.28 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.48; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.29 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.48; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

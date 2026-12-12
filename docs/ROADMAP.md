@@ -30,12 +30,12 @@ AETHER development progress is reported as remaining tasks and evidence-based ve
 
 ## Status at a glance
 
-State as of **4.53.0** (2026-12-11). Product patches A–P are complete; Q is partial. GROUND G0–G2 are done; G3–G7 are in progress and their acceptance gates are open. TRACE T0–T2 are in progress; T3–T8 are not started. Autonomous source evolution is disabled (`evolution_enabled=false`) and G5 is shadow. T2-04+ residual safety work is decomposed into nine read-only scenarios; this is a scenario decomposition, not probation acceptance. Controlled test evolution runs up to 147 attempts; live usage is in `aether/state/test_evolution_trial.json`. Per-task status, evidence run ids and open work are in [NEXT.md](../NEXT.md); per-release changes are in [CHANGELOG.md](../CHANGELOG.md).
+State as of **4.54.0** (2026-12-11). Product patches A–P are complete; Q is partial. GROUND G0–G2 are done; G3–G7 are in progress and their acceptance gates are open. TRACE T0–T2 are in progress; T3–T8 are not started. Autonomous source evolution is disabled (`evolution_enabled=false`) and G5 is shadow. T2-04+ residual safety work is decomposed into nine read-only scenarios; this is a scenario decomposition, not probation acceptance. Controlled test evolution runs up to 147 attempts; live usage is in `aether/state/test_evolution_trial.json`. Per-task status, evidence run ids and open work are in [NEXT.md](../NEXT.md); per-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 
 | Area | Status | Next evidence / gate |
 |---|---|---|
-| What is the product version? | **4.53.0** | CI run ids for each release are in CHANGELOG.md and NEXT.md; a version is verified only when named exact-SHA runs are recorded there |
+| What is the product version? | **4.54.0** | CI run ids for each release are in CHANGELOG.md and NEXT.md; a version is verified only when named exact-SHA runs are recorded there |
 | Product | A–P done; Q partial | Continue only approved Q residuals and maintenance |
 | GROUND G2–G4 | In progress | G3 accelerated 7/7 shadow checks passed (latest run 48490179256); seven signed scenario iterations remain. pinned-runner G4 run 48518198484 passed all eight metric calibrations and same-code controls at unchanged `max_cv=0.10`. Details: NEXT.md. |
 | G5-06/07 | Implementation delivered; iteration acceptance open | Exact-SHA sleep acceptance 48490837769 completed G5 evidence and read-only comparisons; owner reference remains null, eight independent shadow scenario iterations still gate activation; mode stays shadow |
@@ -481,18 +481,19 @@ One line per release, oldest first. Details are in the patch records above and t
 | 4.4.0 | Mark production-workflow-text tests as not applicable in the isolated lab …|
 | 4.5.0 | Record the T2-03 finding: the S3 PSI limit is unreachable with E0–E3 evidence (documentation …|
 | 4.6.0 | Two-stage T2-03 gate (admission PSI 0.30, publication PSI 0.15 with E4), per-attempt phase …|
+| 4.54.0 | C3 confirmed (4.54) | Exact-SHA Actions verification pending |
 | 4.53.0 | Production 4.52-4.53 synced | Exact-SHA Actions verification pending |
-| 4.52.0 | Synced (digest refresh, audit 2) | Exact-SHA Actions verification pending |
+| 4.52.0 | Synced 4.52 | Exact-SHA Actions verification pending |
 | 4.51.0 | One task ledger, synced (4.51) | Exact-SHA Actions verification pending |
 | 4.50.0 | Audit fixes synced from production (4.50) | Exact-SHA Actions verification pending |
 | 4.49.0 | Record attempts 97-100 (production run; 4.49) | Exact-SHA Actions verification pending |
 | 4.48.0 | Attempts chain inside the job (production workflow only, 4.48) | Exact-SHA Actions verification pending |
 | 4.47.0 | Attempts chain without a push (4.47; production workflow only) | Exact-SHA Actions verification pending |
 | 4.46.0 | Trim CHANGELOG to its size budget (lab docs-budget failure on 4.45) | Exact-SHA Actions verification pending |
-| 4.45.0 | Record attempt 93: baseline cache key semantics (no hit yet) | Exact-SHA Actions verification pending |
+| 4.45.0 | Attempt 93: baseline cache key semantics (no hit yet) | Exact-SHA Actions verification pending |
 | 4.44.0 | Record attempts 91 and 92: exact-count E4 reproduced; attempts start only from pushes | Exact-SHA Actions verification pending |
 | 4.43.0 | Canonical candidates before the pre-screen (EV-09); baseline validation cache (B2/CG-05) | Exact-SHA Actions verification pending |
-| 4.42.0 | Record attempt 90: first exact-count E4 evidence (operator read_file_direct) | Exact-SHA Actions verification pending |
+| 4.42.0 | Attempt 90: first exact-count E4 | Exact-SHA Actions verification pending |
 | 4.41.0 | Sandbox validation names the files with formatting drift (attempt 89) | Exact-SHA Actions verification pending |
 | 4.40.0 | Pre-screen ranks candidates with an overlong line last (attempt 88) | Exact-SHA Actions verification pending |
 | 4.39.0 | Drop exact-count pairs without an editable hot spot (EV-08); `no_exact_ops_headroom` | Exact-SHA Actions verification pending |
