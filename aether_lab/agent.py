@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from . import benchmark
+from . import benchmark, isolation
 
 Proposal = Callable[[str, str], str]
 FIXTURES = [[], [3, 1, 3, 2, 1], [0, -1, 5, 0], list(range(80, -1, -1))]
@@ -53,7 +53,9 @@ class CycleDiagnostics:
         self.emit("stage_completed", stage=stage, duration_seconds=time.perf_counter() - started, **fields)
 
 
-def _load_source(source: str):
+def validate_source(source: str) -> ast.Module:
+    """Apply the size limit and the AST allowlist. Nothing is executed."""
+    isolation.check_source_size(source)
     tree = ast.parse(source, filename="candidate.py", mode="exec")
     body = [
         node for node in tree.body
@@ -85,10 +87,23 @@ def _load_source(source: str):
             or isinstance(node.func, ast.Attribute) and node.func.attr in {"append", "sort"}
         ):
             raise ValueError("candidate uses a disallowed call")
+    return tree
+
+
+def load_source(source: str):
+    """Validate and execute a candidate. Called for the trusted baseline here and for candidates only in the child."""
+    tree = validate_source(source)
     code = compile(tree, "candidate.py", "exec")
     namespace = dict(_SAFE_GLOBALS)
     exec(code, namespace)
     return namespace["unique_sorted"]
+
+
+_load_source = load_source
+
+
+def baseline_function():
+    return load_source(Path(__file__).with_name("target.py").read_text(encoding="utf-8"))
 
 
 def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_sorted runtime without changing results.") -> dict:
@@ -99,7 +114,7 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
         source_path = Path(__file__).with_name("target.py")
         baseline_source = source_path.read_text(encoding="utf-8")
         baseline_sha = hashlib.sha256(baseline_source.encode()).hexdigest()
-        baseline = _load_source(baseline_source)
+        load_source(baseline_source)
         diagnostics.stage_end("load_baseline", stage, baseline_sha256=baseline_sha, source_bytes=len(baseline_source.encode()))
 
         stage = diagnostics.stage_start("generate_candidate")
@@ -124,32 +139,28 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
         )
 
         stage = diagnostics.stage_start("validate_candidate")
-        candidate = _load_source(candidate_source)
+        validate_source(candidate_source)  # parent: size limit and AST policy only, nothing is executed
         diagnostics.stage_end("validate_candidate", stage, ast_policy="allowlist", result="pass")
 
-        stage = diagnostics.stage_start("correctness_fixtures")
+        stage = diagnostics.stage_start("isolated_execution")
+        inputs = {f"fixture_{index}": list(fixture) for index, fixture in enumerate(FIXTURES, start=1)}
+        inputs.update({f"benchmark_{name}": list(values) for name, values in benchmark.input_sets().items()})
+        inputs.update({f"hidden_{index}": values for index, values in enumerate(isolation.hidden_fixtures(), start=1)})
+        limits = isolation.Limits()
+        answer = isolation.run_child({"source": candidate_source, "inputs": inputs, "measure": True}, limits=limits)
         mismatches = []
-        for index, fixture in enumerate(FIXTURES, start=1):
-            expected = baseline(fixture)
-            actual = candidate(fixture)
-            matched = actual == expected
-            diagnostics.emit(
-                "fixture_result", fixture_index=index, input_size=len(fixture),
-                input_sha256=hashlib.sha256(json.dumps(fixture).encode()).hexdigest(),
-                expected=expected, actual=actual, matched=matched,
-            )
-            if not matched:
-                mismatches.append({"fixture_index": index, "input_size": len(fixture), "expected": expected, "actual": actual})
-        diagnostics.stage_end("correctness_fixtures", stage, fixture_count=len(FIXTURES), mismatch_count=len(mismatches))
-
-        stage = diagnostics.stage_start("correctness_benchmark_inputs")
-        for name, values in benchmark.input_sets().items():
-            if candidate(list(values)) != baseline(list(values)):
-                mismatches.append({"fixture_index": name, "input_size": len(values), "expected": "baseline output", "actual": "different"})
-        diagnostics.stage_end("correctness_benchmark_inputs", stage, mismatch_count=len(mismatches))
+        if answer.get("status") != "ok":
+            mismatches.append({"fixture_index": "child", "input_size": 0, "expected": "isolated run completes",
+                               "actual": str(answer.get("reason", "failed"))})
+        else:
+            for item in isolation.verify_outputs(inputs, answer.get("outputs")):
+                mismatches.append({"fixture_index": item["input"], "input_size": item.get("size", 0),
+                                   "expected": "independent reference", "actual": "different"})
+        diagnostics.stage_end("isolated_execution", stage, status=answer.get("status"), reason=answer.get("reason"),
+                              input_count=len(inputs), mismatch_count=len(mismatches), independent_verification="done")
 
         stage = diagnostics.stage_start("benchmark")
-        measurement = benchmark.measure(baseline, candidate) if not mismatches else None
+        measurement = answer.get("measurement") if not mismatches else None
         evaluation = benchmark.evaluate(measurement) if measurement else {
             "verdict": "rejected", "reasons": ["correctness failed; no timing"], "min_median_ratio": None,
             "median_of_median_ratios": None, "max_noise": None, "worst_spread": None}
@@ -177,6 +188,8 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
             "min_speedup": evaluation["min_median_ratio"],
             "performance_gate": "pass" if faster else "; ".join(evaluation["reasons"][:3]) or "not improved",
             "mismatches": mismatches,
+            "isolation": {"process": "separate", "limits": isolation.asdict(limits), "child_status": answer.get("status"),
+                          "independent_inputs": len(inputs), "verified_by_parent": not mismatches},
             "candidate_promoted": False,
             "promotion_policy": "candidates are evidence artifacts only; no repository files or branches are modified",
         }

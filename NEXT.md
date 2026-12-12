@@ -74,7 +74,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | C2 | WF-02 | Node 20 deprecation warning for `actions/setup-python` and `actions/upload-artifact`; repin by exact SHA after review. | not started |
 | C3 | WF-03 | Digest failed on `gh issue list` without a repository (`48752016430`, 09:13 UTC); `GH_REPO` was added in 4.12.0 (11:00 UTC). No scheduled run since; the next one confirms. | done (4.52; `48922575352`, issue 63) |
 | LAB-P0 | LAB-P0 | No sleep, one experiment per run, real result check, 3-error stop, state restore. | done (4.55) |
-| LAB-P1 | LAB-P1 | Benchmark, `lab-ledger`, Gemini errors and cost, isolation. | benchmark, Gemini policy ran on GitHub (4.56); ledger fixed 4.57, unobserved; isolation open |
+| LAB-P1 | LAB-P1 | Benchmark, `lab-ledger`, Gemini errors and cost, isolation. | benchmark, Gemini policy ran on GitHub (4.56); ledger fixed 4.57; isolation done (4.58, local checks) |
 | LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | not started |
 | LAB-P3 | LAB-P3 | Lab proposes architecture PRs. | not started |
 | AD-1 | audit2 §2.6 | Self-Model snapshot: read-only, deterministic file built from metrics, `outcome_forecast.calibration`, the attempt archive and budgets (no LLM, shadow, tested). | planned (next) |
