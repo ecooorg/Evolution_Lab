@@ -1,46 +1,46 @@
 {
   "ci_on_main": [
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether CI",
-      "run_id": 48988967351,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
+      "run_id": 48991897741,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
+      "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Evolution Lab",
-      "run_id": 48988967305,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
+      "run_id": 48991897793,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
+      "status": "in_progress"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 48989335350,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
+      "run_id": 48991903486,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
       "status": "in_progress"
     },
     {
       "conclusion": "success",
       "name": "Aether Lab Ledger",
-      "run_id": 48989272584,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "name": "Aether Lab Regression Tests",
-      "run_id": 48988967317,
+      "run_id": 48990538466,
       "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
       "status": "completed"
     },
     {
       "conclusion": null,
-      "name": "Aether Lab Session Worker",
-      "run_id": 48989275256,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
+      "name": "Aether Lab Regression Tests",
+      "run_id": 48991897743,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
       "status": "in_progress"
+    },
+    {
+      "conclusion": "success",
+      "name": "Aether Lab Session Worker",
+      "run_id": 48990312904,
+      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -50,54 +50,57 @@
       "status": "completed"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Capabilities",
-      "run_id": 48988967348,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
+      "run_id": 48991897727,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
+      "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Structure",
-      "run_id": 48988967307,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
+      "run_id": 48991897712,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
+      "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Supply chain",
-      "run_id": 48988967329,
-      "sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
-      "status": "completed"
+      "run_id": 48991897760,
+      "sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
+      "status": "in_progress"
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "status refresh only",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "ledger_entries": 34,
-    "runs_24h": 94
+    "ledger_entries": 39,
+    "runs_24h": 96
   },
-  "generated_at": "2026-12-12T15:06:23Z",
+  "generated_at": "2026-12-12T15:31:35Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
         "accepted": 1,
         "best_speedup_min": 46.43840953476995,
-        "entries": 11,
+        "entries": 13,
         "failed": 1,
         "last_status": "rejected",
-        "rejected": 9
+        "rejected": 11
       },
       "dedupe_stable": {
-        "accepted": 9,
-        "best_speedup_min": 25.335616920386514,
-        "entries": 9,
+        "accepted": 12,
+        "best_speedup_min": 28.030484190642678,
+        "entries": 12,
         "failed": 0,
         "last_status": "accepted",
         "rejected": 0
@@ -111,15 +114,39 @@
         "rejected": 2
       }
     },
-    "entries": 34
+    "entries": 39
   },
-  "main_sha": "82b93cde74e3a7f793959fc81fdef4a420978955",
+  "main_sha": "d908751093caa2be7e9d0ecab6c534ce10149457",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
+      "created_at": "2026-12-12T15:15:41Z",
+      "run_id": 48990312904,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-12T15:12:51Z",
+      "run_id": 48990017555,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-12T15:10:28Z",
+      "run_id": 48989774545,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-12T15:07:49Z",
+      "run_id": 48989506088,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "created_at": "2026-12-12T15:05:30Z",
       "run_id": 48989275256,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -149,30 +176,6 @@
       "conclusion": "success",
       "created_at": "2026-12-12T13:45:38Z",
       "run_id": 48981478639,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-12T13:43:24Z",
-      "run_id": 48981271150,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-12T13:41:04Z",
-      "run_id": 48981056455,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-12T09:36:18Z",
-      "run_id": 48958582882,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-12T09:34:35Z",
-      "run_id": 48958422765,
       "status": "completed"
     }
   ],
