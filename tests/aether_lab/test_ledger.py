@@ -126,7 +126,8 @@ class LedgerWorkflowTests(unittest.TestCase):
     def test_ledger_writer_is_the_only_workflow_with_contents_write_and_runs_trusted_code(self):
         self.assertIn("contents: write", self.text)
         self.assertIn("ref: main", self.text)
-        self.assertIn("workflow_run", self.text)
+        self.assertIn("workflow_dispatch:", self.text)
+        self.assertNotIn("workflow_run:", self.text)
         self.assertIn("lab-ledger", self.text)
         for other in (ROOT / ".github/workflows").glob("lab-session-*.yml"):
             self.assertNotIn("contents: write", other.read_text(encoding="utf-8"))
@@ -140,6 +141,19 @@ class LedgerWorkflowTests(unittest.TestCase):
     def test_worker_has_no_contents_write_and_keeps_no_git_credentials(self):
         self.assertIn("contents: read", self.worker)
         self.assertIn("persist-credentials: false", self.worker)
+
+    def test_ledger_run_id_is_checked_to_be_a_worker_run_on_main(self):
+        self.assertIn("run_id must be digits", self.text)
+        self.assertIn(".github/workflows/lab-session-worker.yml main workflow_dispatch", self.text)
+        self.assertLess(self.text.index("is a worker run on main"), self.text.index("Check out trusted code"))
+
+    def test_worker_records_every_stored_artifact_in_the_ledger_without_blocking_the_session(self):
+        start = self.worker.index("Record the experiment in the lab ledger")
+        block = self.worker[start:self.worker.index("- name:", start + 10)]
+        self.assertIn("steps.upload.outcome == 'success'", block)
+        self.assertIn("continue-on-error: true", block)
+        self.assertIn("gh workflow run lab-ledger.yml", block)
+        self.assertGreater(start, self.worker.index("Upload cycle evidence"))
 
     def test_only_trusted_paths_are_committed_and_the_artifact_is_data(self):
         self.assertIn("git push -q origin HEAD:lab-ledger", self.text)

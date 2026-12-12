@@ -45,4 +45,4 @@ The task planner is still bounded to `unique_sorted` until the Research Target R
 
 - Acceptance needs a reproducible gain above the measured noise on every input set (`benchmark.py`, `benchmark_evaluation` in `evolution-report.json`, every paired round kept).
 - Gemini errors: 429 other key then bounded delay; 5xx and network bounded backoff on the same key; 400/401/403/404 stop; 12 requests per experiment at most; usage in `api-usage.json`.
-- Memory: branch `lab-ledger` (entries, accepted candidates, summary), written only by `lab-ledger.yml` from trusted `main` code. Artifacts stay temporary diagnostics. The branch appears after the first worker run on `main` with this workflow.
+- Memory: branch `lab-ledger` (entries, accepted candidates, summary), written only by `lab-ledger.yml` from trusted `main` code, started by the worker with the run id (`workflow_run` does not fire for token-dispatched runs). A past run can be recorded by starting Lab Ledger by hand with its run id while its artifact is within 90 days. Artifacts stay temporary diagnostics. The branch appears after the first worker run on `main` with this workflow.

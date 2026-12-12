@@ -148,6 +148,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      - name: Record the experiment in the lab ledger (trusted workflow)
+        if: ${{ always() && steps.gate.outputs.active == 'true' && steps.upload.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: gh workflow run lab-ledger.yml --repo "$REPOSITORY" --ref main -f run_id="$CURRENT_RUN_ID"
+
       - name: Confirm the artifact before starting the next run
         if: ${{ always() && steps.gate.outputs.active == 'true' && steps.continuation.outputs.continue == 'true' && steps.upload.outcome != 'success' }}
         run: |

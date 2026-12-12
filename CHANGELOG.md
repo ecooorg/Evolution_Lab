@@ -1,3 +1,9 @@
+## 4.57 — Lab: the ledger is started by the worker, not by workflow_run
+
+- Observed on GitHub (session of 5 worker runs `48947463380`..`48947582884` on `67ce77a`): the worker, benchmark and Gemini accounting ran; `lab-ledger.yml` never started because `workflow_run` does not fire for runs that were dispatched with `GITHUB_TOKEN`. The ledger workflow now takes `workflow_dispatch` with `run_id`, first checks that the run is a worker run on `main`, and the worker dispatches it after storing the artifact (`continue-on-error`, so a ledger problem never stops experiments).
+- Tests: ledger workflow assertions changed from `workflow_run` to dispatch; new tests for the run-id check and the worker step.
+- Not changed: gates, Critic, limits, `evolution_enabled=false`. Not verified yet: the ledger branch on GitHub.
+
 ## 4.56 — Lab P1: reliable benchmark, Gemini error policy, lab-ledger
 
 - Benchmark (`aether_lab/benchmark.py`): warm-up, baseline/candidate/control interleaved in rotating order, 9 paired rounds on 4 input sets, median ratio, relative spread (MAD), a noise floor from the control, all measurements stored in the report. Accepted only if on every set the median ratio exceeds 1.10 and 3x the noise, the candidate wins at least 90% of rounds and the ratio is stable; outputs must also match on the benchmark inputs. The old 3-sample 5% gate is gone; a candidate equal to the baseline is rejected.
@@ -142,15 +148,6 @@
 - New tests: `test_outcome_predictor.py` plus ops cases in `test_e4_sandbox.py` and `test_candidate_prescreen.py`. No test was changed, weakened or removed.
 - Not changed: `evolution_enabled=false`, allowlist, protected paths, Critic threshold, sandbox limits, remote checks, rollback, the 147 ceiling. Not verified: the ops counters inside the real Docker sandbox on GitHub.
 
-## 4.31 — archive/ files renamed to NAME_arch.EXT and frozen
-
-- Owner instruction (quoted): "Добавь в обоих репо к именам всех файлов в папке archive и вложенных в нее папках суффикс _arch. ... Чтобы не было путаницы из-за файлов с одинаковыми именами. ... В документации необходимо зафиксировать что файлы в архиве не изменяются и не удаляются."
-- All 30 files under `archive/` (including `docs/` and `research/`) were renamed with `git mv` (for example `AUDIT.md` became `AUDIT_arch.md`); their content is unchanged. Every pointer outside the archive (`NEXT.md`, `CHANGELOG.md`, `docs/*.md`, `tests/aether/test_docs_budget.py`) now uses the new names.
-- Rule recorded in `AGENTS.md` section 1 and `docs/INDEX.md` rule 6: archived files are never edited or deleted; condensing adds a new `_arch` copy.
-- Tests: `test_archive_is_documented_...` uses the new names; new `test_every_archive_file_carries_the_arch_suffix_and_the_freeze_rule_is_documented`. No test was disabled, since none became red.
-- Also in this release: `docs/EXECUTION_STATE.md` rewritten as a current checkpoint (it described 3.1.71).
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.31 were removed from this file (before 4.0 in 4.19, 4.1-4.30 in 4.23-4.56; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.32 were removed from this file (before 4.0 in 4.19, 4.1-4.31 in 4.23-4.57; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

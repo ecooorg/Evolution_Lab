@@ -1,15 +1,19 @@
 name: Aether Lab Ledger
 
 # Trusted writer of the long-term experiment memory on the `lab-ledger` branch.
-# It runs from main, reads the finished worker run's artifact as DATA, validates every entry against the schema and
-# commits only entries/, candidates/ and summary.json. The worker (which runs model-generated candidates) has no
-# write permission to contents, and this workflow never executes candidate code.
+# Started by the worker (workflow_dispatch with the run id; a workflow_run trigger does not fire for runs that were
+# themselves dispatched with GITHUB_TOKEN, observed on 2026-12-12). It runs from main, checks that the run id is a
+# worker run on main, reads that run's artifact as DATA, validates every entry against the schema and commits only
+# entries/, candidates/ and summary.json. The worker (which runs model-generated candidates) has no write permission
+# to contents, and this workflow never executes candidate code.
 
 on:
-  workflow_run:
-    workflows: ["Aether Lab Session Worker"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of an Aether Lab Session Worker run on main (digits)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -21,10 +25,22 @@ concurrency:
 
 jobs:
   record:
-    if: ${{ github.event.workflow_run.event == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Check that the run is a worker run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in ''|*[!0-9]*) echo "run_id must be digits"; exit 1;; esac
+          info="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID" --jq '[.path, .head_branch, .event] | join(" ")')"
+          if [ "$info" != ".github/workflows/lab-session-worker.yml main workflow_dispatch" ]; then
+            echo "Run $RUN_ID is not a worker run on main: $info"; exit 1
+          fi
+
       - name: Check out trusted code from main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,15 +75,15 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: aether-evolution-lab-session-${{ github.event.workflow_run.id }}
-          run-id: ${{ github.event.workflow_run.id }}
+          name: aether-evolution-lab-session-${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: artifact
 
       - name: Validate and append the entry
         if: ${{ steps.artifact.outcome == 'success' }}
         env:
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
           cd trusted
@@ -80,7 +96,7 @@ jobs:
           cd ledger
           git add -A
           if git diff --cached --quiet; then echo "Nothing new to record."; exit 0; fi
-          git -c user.name="aether-lab-ledger" -c user.email="noreply@github.com" commit -q -m "ledger: run ${{ github.event.workflow_run.id }}"
+          git -c user.name="aether-lab-ledger" -c user.email="noreply@github.com" commit -q -m "ledger: run ${{ inputs.run_id }}"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:lab-ledger; then exit 0; fi
             git fetch -q --depth=1 origin lab-ledger
