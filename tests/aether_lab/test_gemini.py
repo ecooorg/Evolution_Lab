@@ -130,15 +130,59 @@ class GeminiCarouselTests(unittest.TestCase):
         self.assertIn("sorted(set(values))", result)
 
     def test_429_on_every_key_waits_a_bounded_delay_then_gives_up(self):
-        _, error, calls, sleeps = self.run_with(["a", "b"], *[http_error(429)] * 20)
+        with patch.dict(os.environ, {"AETHER_LAB_MODEL": gemini.FALLBACK_MODEL}):  # one model only: the policy within a model
+            _, error, calls, sleeps = self.run_with(["a", "b"], *[http_error(429)] * 20)
         self.assertEqual(error.kind, "quota")
         self.assertEqual(sleeps, [5.0, 15.0])
         self.assertEqual(len(calls), 6)  # three rounds over two keys
 
     def test_429_everywhere_then_success_after_the_delay(self):
-        result, error, calls, sleeps = self.run_with(["a", "b"], http_error(429), http_error(429), OK)
+        with patch.dict(os.environ, {"AETHER_LAB_MODEL": gemini.FALLBACK_MODEL}):  # one model only: the policy within a model
+            result, error, calls, sleeps = self.run_with(["a", "b"], http_error(429), http_error(429), OK)
         self.assertIsNone(error)
         self.assertEqual(sleeps, [5.0])
+
+    def test_when_every_key_is_limited_on_the_first_model_the_second_model_is_tried_without_waiting(self):
+        urls = []
+        fake, calls = scripted(http_error(429), http_error(429), OK)
+        original = fake
+
+        def spy(request, timeout):
+            urls.append(request.full_url)
+            return original(request, timeout)
+
+        for name, value in zip(KEY_NAMES, ["a", "b"]):
+            os.environ[name] = value
+        with patch.dict(os.environ, {"AETHER_LAB_MODEL": "gemini-3.5-flash-lite"}), patch("urllib.request.urlopen", spy), \
+                patch.object(gemini, "_wait") as wait:
+            text = gemini.complete("prompt")
+        self.assertIn("unique_sorted", text)
+        self.assertEqual(calls, ["a", "b", "a"])  # both keys on the first model, then the first key on the second model
+        self.assertIn("gemini-3.5-flash-lite", urls[0])
+        self.assertIn("gemini-3.1-flash-lite", urls[2])
+        wait.assert_not_called()
+        self.assertEqual(gemini.usage()["status_counts"].get("fallback_model"), 1)
+
+    def test_the_fallback_model_failing_too_gives_up_after_the_bounded_waits(self):
+        fake, calls = scripted(*[http_error(429)] * 30)
+        for name, value in zip(KEY_NAMES, ["a", "b"]):
+            os.environ[name] = value
+        with patch.dict(os.environ, {"AETHER_LAB_MODEL": "gemini-3.5-flash-lite"}), patch("urllib.request.urlopen", fake), \
+                patch.object(gemini, "_wait") as wait:
+            with self.assertRaises(gemini.GeminiError) as caught:
+                gemini.complete("prompt")
+        self.assertEqual(caught.exception.kind, "quota")
+        self.assertEqual([c.args[0] for c in wait.call_args_list], [5.0, 15.0])
+        self.assertEqual(len(calls), 8)  # 2 keys on the first model, then 3 rounds over 2 keys on the fallback
+
+    def test_the_fallback_is_not_used_for_other_errors(self):
+        fake, calls = scripted(http_error(401))
+        os.environ[KEY_NAMES[0]] = "a"
+        with patch.dict(os.environ, {"AETHER_LAB_MODEL": "gemini-3.5-flash-lite"}), patch("urllib.request.urlopen", fake), \
+                patch.object(gemini, "_wait"):
+            with self.assertRaises(gemini.GeminiError):
+                gemini.complete("prompt")
+        self.assertEqual(calls, ["a"])
 
     def test_5xx_retries_the_same_key_with_exponential_backoff_then_stops(self):
         _, error, calls, sleeps = self.run_with(["a", "b", "c"], *[http_error(503)] * 10)

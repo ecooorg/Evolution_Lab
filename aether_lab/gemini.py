@@ -111,16 +111,31 @@ def propose_source(current_source: str, task: str, contract: str | None = None) 
     return complete(prompt)
 
 
+FALLBACK_MODEL = "gemini-3.1-flash-lite"  # the second allowed model: a separate quota pool when every key is limited on the first
+
+
 def complete(prompt: str) -> str:
-    """One bounded model call with key rotation, retries and the request cap; returns the response text."""
+    """One bounded model call. All keys are tried on the configured model; when every key is rate limited there, the same keys are
+    tried once on the fallback model (separate quota). The request cap and the usage counters cover both."""
     reset_usage()
     keys = _configured_api_keys()
     if not keys:
         raise GeminiError(
             "No Gemini key is configured; set GEMINI_API_KEY or GEMINI_API_KEY_4 through GEMINI_API_KEY_9", "stop"
         )
+    primary = os.environ.get("AETHER_LAB_MODEL", DEFAULT_MODEL)
+    models = [primary] + ([FALLBACK_MODEL] if primary != FALLBACK_MODEL else [])
+    for index, model in enumerate(models):
+        try:
+            return _complete_on(prompt, model, keys, quota_rounds=MAX_QUOTA_ROUNDS if index == len(models) - 1 else 0)
+        except GeminiError as error:
+            if error.kind != "quota" or index == len(models) - 1:
+                raise
+            _count("fallback_model")
+    raise GeminiError("no model available", "stop")  # pragma: no cover
 
-    model = os.environ.get("AETHER_LAB_MODEL", DEFAULT_MODEL)
+
+def _complete_on(prompt: str, model: str, keys: list[str], quota_rounds: int) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     failures: list[str] = []
@@ -165,7 +180,7 @@ def complete(prompt: str) -> str:
         _usage["estimated_tokens"] = (_usage["prompt_chars"] + _usage["response_chars"]) // 4
         return ("ok", text)
 
-    for round_index in range(MAX_QUOTA_ROUNDS + 1):
+    for round_index in range(quota_rounds + 1):
         quota_hits = 0
         for api_key in keys:
             attempt = 0
@@ -180,7 +195,7 @@ def complete(prompt: str) -> str:
                     raise fail(kind)
                 _wait(BACKOFF_SECONDS[attempt])
                 attempt += 1
-        if quota_hits == len(keys) and round_index < MAX_QUOTA_ROUNDS:
+        if quota_hits == len(keys) and round_index < quota_rounds:
             _wait(QUOTA_DELAY_SECONDS[round_index])
             continue
         raise fail("quota", "all keys rate limited")
