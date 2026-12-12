@@ -1,0 +1,23 @@
+{
+  "api_requests_total": 1,
+  "best": null,
+  "by_status": {
+    "accepted": 0,
+    "failed": 0,
+    "rejected": 1
+  },
+  "entries": 1,
+  "estimated_tokens_total": 384,
+  "failure_reasons": {
+    "dense_duplicates: median ratio # below required #": 1
+  },
+  "recent": [
+    {
+      "failure_class": "experimental",
+      "run_id": "48948005047",
+      "speedup_min": 0.9883749586365477,
+      "status": "rejected"
+    }
+  ],
+  "schema": "aether-lab-ledger-summary@1"
+}
