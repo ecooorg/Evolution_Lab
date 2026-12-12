@@ -1,3 +1,8 @@
+## 4.53 — Production 4.52-4.53 synced
+
+- Synced: audit 2 archived (`archive/AUDIT2_MOTIVATION_AND_SELF_IMPROVEMENT_arch.md`) with decisions in `docs/AETHER_MOTIVATION.md` section 13 and NEXT.md AD-1 to AD-3; production digest workflow refresh (no lab workflow); EV-11 reached 20 scored attempts in production (`better_than_base` true, shadow).
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.51 — One task ledger (synced from production)
 
 - `docs/INDEX.md` rule 2 and `test_task_ids_have_one_ledger_in_next_md`: NEXT.md is the only task ledger; other documents cite ids without a status. See production 4.51.

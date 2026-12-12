@@ -422,3 +422,17 @@ def test_controlled_evolution_chains_extra_attempts_inside_the_job_under_the_sam
     assert ">= 147" in script and "test_validated" in script and "the attempt recorded nothing" in script
     assert "gh workflow run" not in script + text and "evolution_enabled" not in script
     assert subprocess.run(["bash", "-n", str(ROOT / "scripts/aether-chain-attempts.sh")]).returncode == 0
+
+
+@production_workflow_only
+def test_status_digest_also_refreshes_after_attempts_but_not_more_than_every_five_hours():
+    """C3/WF-03: scheduled runs were skipped by GitHub for a day; workflow_run refreshes it under a freshness guard."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/aether_six_hourly_digest.yml").read_text(encoding="utf-8"))
+    assert workflow[True]["schedule"] and workflow[True]["workflow_run"]["workflows"] == [
+        "Aether sleep", "Aether controlled test evolution"]
+    steps = workflow["jobs"]["digest"]["steps"]
+    guard = next(step for step in steps if step.get("id") == "fresh")
+    assert guard["if"] == "github.event_name == 'workflow_run'" and "-lt 18000" in guard["run"]
+    for step in steps[1:]:
+        assert "steps.fresh.outputs.skip != 'true'" in step["if"]
+    assert workflow["permissions"] == {"contents": "read", "actions": "read", "issues": "write"}
