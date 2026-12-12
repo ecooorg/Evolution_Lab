@@ -9,7 +9,7 @@ This repository holds three things, and these rules apply to every assistant tha
 2. **Aether** — an optional Python 3.12 cognitive subsystem (`aether/`) with persistent memory, a truth-valued knowledge graph, an owner chat (Issues and a private Cloudflare-hosted PWA) and a guarded, currently disabled, autonomous evolution pipeline.
 3. **The delivery machinery** — GitHub Actions workflows, the Owner Console (`aether-ui/`) and the chat Worker (`aether-api/`).
 
-Last reviewed against product version **4.65.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
+Last reviewed against product version **4.66.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
 
 ## 1. Orientation: read before you change anything
 
@@ -224,6 +224,7 @@ The product is **Reverse**: CLI command `reverse`, npm package `reverse-compact`
 
 - Answer in the user's language. Keep repository files in English, except the Russian stage documents (section 5).
 - Say what you are about to do in one sentence, do it, then report briefly: what changed, how it was verified (run IDs), what was not verified, and the next natural step. Do not narrate every step.
+- Report format (owner rule, 2026-12-12): reports to the owner are extremely short and concrete: a few sentences on the work done, very short next steps, owner actions only when needed. If every task of the stage was completed without remarks, write only that all planned work is done, with no explanation. Details belong in the repo documents, not in the reply.
 - Ask a question only when the answer changes what you build and cannot be decided from the roadmap, the code or sensible defaults. Otherwise decide and state the decision.
 - If you find a defect outside the current task, neither fix it silently nor hide it: report it and propose where it belongs in the roadmap.
 - Owner decisions listed in the stage specifications (marked `D-n`) are the owner's to make. Present the options and the default, and proceed on the default only when the specification says it is safe.
