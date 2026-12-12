@@ -46,3 +46,27 @@ class SessionPlannerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailureEvidenceTests(unittest.TestCase):
+    def test_a_failed_experiment_writes_a_classifiable_error_file_and_fails_the_run(self):
+        import sys
+        from unittest import mock
+
+        from aether_lab import session
+
+        def failing_proposer(source, task):
+            raise RuntimeError("Gemini proposal failed after 2 configured key(s); sanitized attempts: key1:HTTP_503")
+
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "out"
+            with mock.patch.object(session, "propose_source", failing_proposer), \
+                    mock.patch.object(sys, "argv", ["session", "--output-dir", str(out)]):
+                with self.assertRaises(SystemExit) as raised:
+                    session.main()
+            self.assertEqual(raised.exception.code, 1)
+            error = json.loads((out / "experiment-error.json").read_text(encoding="utf-8"))
+            self.assertEqual(error["error_type"], "RuntimeError")
+            self.assertTrue((out / "diagnostics.jsonl").is_file())
+            from aether_lab.control import classify_failure
+            self.assertEqual(classify_failure(error["error_type"], error["message"])[0], "temporary")

@@ -128,11 +128,11 @@ The following values are the specification's safe defaults, not inferred owner a
 
 | Decision | Recorded default / state | Boundary |
 |---|---|---|
-| D-1 | `Ring-Change` enforcement remains `warn` | Do not switch to `enforce` before T2-07 parity acceptance. |
+| D-1 | `Ring-Change` enforcement remains `warn` in production; the lab may run `enforce` as a trial (owner, 2026-12-12) | Do not switch to `enforce` before T2-07 parity acceptance. |
 | D-2 | Prior-family expansion requires an assistant ADR proposal and explicit owner approval | No family expansion is approved by this record. |
 | D-3 | A separate Auditor GitHub App is not required for this stage; shared-token identity remains a documented residual risk | Revisit before T3. |
 | D-4 | World mode is deferred (`later`) | T-K8 is not active; no world-mode execution is authorized. |
-| D-5 | **Pending measurement and owner decision.** The provisional ceiling remains 2 controlled candidate-verification runs/week; the 280-second/4.67-runner-minute remote-gate baseline is only a lower bound and is not the full candidate-cycle cost. | Set the Actions-minute budget and `verification_runs_per_week` only after a valid T0-07 full-cycle sample and explicit owner decision. |
+| D-5 | **Owner decision 2026-12-12:** `verification_runs_per_week` = 100 in production (this lab copy: no cap; attempt ceiling 400); the budget is not a measured cost (cycle about 5.4 minutes, remote gate 280 seconds). | Revisit when Actions minutes become the limit. |
 | D-6 | Live evolution remains disabled | A fresh explicit owner instruction is required after ELG-1…ELG-9 and mandatory drills. |
 | D-6′ | A3→A4 promotion remains disabled | Requires a separate explicit owner decision after A3 criteria. |
 

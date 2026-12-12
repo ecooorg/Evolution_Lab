@@ -3,8 +3,8 @@ name: Aether Lab Session Worker
 on:
   workflow_dispatch:
     inputs:
-      interval_minutes:
-        description: "Internal interval in minutes"
+      max_experiments:
+        description: "Maximum number of experiments in the session"
         required: true
         type: string
       duration_hours:
@@ -36,7 +36,7 @@ concurrency:
 jobs:
   experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 25
     env:
       AETHER_LAB_MODEL: ${{ vars.AETHER_LAB_MODEL || 'gemini-3.5-flash-lite' }}
     steps:
@@ -84,7 +84,7 @@ jobs:
         if: ${{ steps.gate.outputs.active == 'true' }}
         env:
           SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          MAX_EXPERIMENTS: ${{ inputs.max_experiments }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
           CYCLE_NUMBER: ${{ inputs.cycle_number }}
           PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
@@ -95,7 +95,7 @@ jobs:
           python - <<'PY'
           import json, os
           from pathlib import Path
-          names = ("SESSION_STARTED_AT", "INTERVAL_MINUTES", "DURATION_HOURS", "CYCLE_NUMBER", "PREVIOUS_RUN_ID", "CURRENT_RUN_ID", "SOURCE_SHA", "MODEL")
+          names = ("SESSION_STARTED_AT", "MAX_EXPERIMENTS", "DURATION_HOURS", "CYCLE_NUMBER", "PREVIOUS_RUN_ID", "CURRENT_RUN_ID", "SOURCE_SHA", "MODEL")
           data = {name.lower(): os.environ.get(name, "") for name in names}
           Path("aether-lab-output/session-metadata.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
           PY
@@ -119,8 +119,25 @@ jobs:
           GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
         run: python -m aether_lab.session --previous-dir aether-lab-previous --output-dir aether-lab-output
 
-      - name: Upload cycle evidence
-        if: ${{ steps.gate.outputs.active == 'true' }}
+      - name: Decide whether to continue (classify the experiment result, update counters)
+        if: ${{ always() && steps.gate.outputs.active == 'true' }}
+        id: continuation
+        env:
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          EXPERIMENT_OUTCOME: ${{ steps.experiment.outcome }}
+          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
+          DURATION_HOURS: ${{ inputs.duration_hours }}
+          MAX_EXPERIMENTS: ${{ inputs.max_experiments }}
+          PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          python -m aether_lab.control \
+            --tests-outcome "$TESTS_OUTCOME" --experiment-outcome "${EXPERIMENT_OUTCOME:-skipped}" \
+            --started-at "$SESSION_STARTED_AT" --duration-hours "$DURATION_HOURS" \
+            --max-experiments "$MAX_EXPERIMENTS" --previous-run-id "$PREVIOUS_RUN_ID" --run-id "$CURRENT_RUN_ID"
+
+      - name: Upload cycle evidence and session state
+        if: ${{ always() && steps.gate.outputs.active == 'true' }}
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -129,43 +146,31 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - name: Decide whether to continue
-        if: ${{ always() && steps.gate.outputs.active == 'true' }}
-        id: continuation
-        env:
-          TESTS_OUTCOME: ${{ steps.tests.outcome }}
-          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
-          SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
-          DURATION_HOURS: ${{ inputs.duration_hours }}
+      - name: Confirm the artifact before starting the next run
+        if: ${{ always() && steps.gate.outputs.active == 'true' && steps.continuation.outputs.continue == 'true' && steps.upload.outcome != 'success' }}
         run: |
-          python - <<'PY'
-          import os
-          from datetime import datetime, timedelta, timezone
-          started = datetime.fromisoformat(os.environ["SESSION_STARTED_AT"].replace("Z", "+00:00"))
-          deadline = started + timedelta(hours=int(os.environ["DURATION_HOURS"]))
-          interval = int(os.environ["INTERVAL_MINUTES"])
-          tests_ok = os.environ.get("TESTS_OUTCOME") == "success"
-          upload_ok = os.environ.get("UPLOAD_OUTCOME") == "success"
-          active = tests_ok and upload_ok and datetime.now(timezone.utc) + timedelta(minutes=interval) < deadline
-          reason = "" if active else ("regression_tests_failed" if not tests_ok else "artifact_upload_failed" if not upload_ok else "duration_elapsed")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-              stream.write(f"continue={'true' if active else 'false'}\n")
-              stream.write(f"stop_reason={reason}\n")
-          print(f"Continue: {active}; reason: {reason or 'next cycle scheduled within deadline'}")
-          PY
+          echo "The evidence artifact was not stored; the session stops here so no state is lost."
+          exit 1
 
-      - name: Wait configured interval
-        if: ${{ steps.continuation.outputs.continue == 'true' }}
-        run: sleep "$((${{ inputs.interval_minutes }} * 60))"
+      - name: Report a stop
+        if: ${{ always() && steps.gate.outputs.active == 'true' && steps.continuation.outputs.continue != 'true' }}
+        env:
+          STOP_REASON: ${{ steps.continuation.outputs.stop_reason }}
+          NOTIFY_OWNER: ${{ steps.continuation.outputs.notify_owner }}
+        run: |
+          echo "Lab session stopped: ${STOP_REASON:-no_decision}. Owner notification needed: ${NOTIFY_OWNER:-false}."
+          echo "## Lab session stopped: ${STOP_REASON:-no_decision}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${NOTIFY_OWNER:-false}" = "true" ]; then
+            echo "::error title=Lab session needs the owner::API authorization failed (HTTP 401/403); check the Gemini secrets."
+          fi
 
-      - name: Dispatch next experiment
-        if: ${{ steps.continuation.outputs.continue == 'true' }}
+      - name: Dispatch the next experiment (no waiting in this runner)
+        if: ${{ steps.continuation.outputs.continue == 'true' && steps.upload.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           SESSION_STARTED_AT: ${{ inputs.session_started_at }}
-          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          MAX_EXPERIMENTS: ${{ inputs.max_experiments }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
           CYCLE_NUMBER: ${{ inputs.cycle_number }}
           CURRENT_RUN_ID: ${{ github.run_id }}
@@ -173,7 +178,7 @@ jobs:
           set -euo pipefail
           next_cycle="$((CYCLE_NUMBER + 1))"
           gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
-            -f interval_minutes="$INTERVAL_MINUTES" \
+            -f max_experiments="$MAX_EXPERIMENTS" \
             -f duration_hours="$DURATION_HOURS" \
             -f session_started_at="$SESSION_STARTED_AT" \
             -f cycle_number="$next_cycle" \

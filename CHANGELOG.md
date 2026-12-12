@@ -1,3 +1,10 @@
+## 4.55 — Lab: owner-approved limits and P0 event-driven sessions
+
+- Owner decision 2026-12-12 (quoted: "все твои рекомендации я принимаю и утверждаю. примени их прямо сейчас"), lab only: attempt ceiling 400; `src/core-util.ts` added to `allowed_evolution_paths` and `max_changed_files` 1 to 2 (an explicit list in `aether/config/settings.yaml`; the system cannot change it); D-5 has no lab cap. Production 4.55 changes synced (`verification_cost.py`, decisions document, tests).
+- P0 of the owner lab instructions (archived verbatim in `archive/OWNER_LAB_INSTRUCTIONS_2026-12-12_arch.md`): `lab-session-worker.yml` no longer sleeps (timeout 25 min, one experiment per run); new `aether_lab/control.py` classifies the real experiment outcome (temporary / critical / experimental / system), keeps `session-state.json`, stops after three consecutive system errors, on a repeated identical failure, on a missing previous state, on a failed artifact upload, at the experiment budget or the deadline. `session.py` writes `experiment-error.json` and fails the run on error. Start workflow takes `max_experiments` instead of minutes.
+- Tests changed: `tests/aether/test_workflow_safety.py` and `test_verification_cost.py` as in production 4.55 (ceiling and D-5 values). New: `test_control.py`, `test_workflows.py`, failure evidence test in `test_session.py`.
+- Not changed: gates, thresholds, Critic, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`. Not verified: a real Actions run of the new worker.
+
 ## 4.54 — C3/WF-03 confirmed on GitHub
 
 - Documentation only. After 4.52 the digest ran three times from `workflow_run` (03:00-03:02 UTC on 2026-12-12): `48922575352` collected the status and updated tracking issue 63, and the next two (`48922753841`, `48922778166`) skipped as fresh, so the guard works. The scheduled trigger itself is still unreliable on GitHub.

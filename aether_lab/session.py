@@ -60,7 +60,14 @@ def main() -> None:
     (args.output_dir / "task-decision.json").write_text(
         json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    result = run_cycle(propose_source, args.output_dir, task=task)
+    try:
+        result = run_cycle(propose_source, args.output_dir, task=task)
+    except Exception as exc:  # keep the evidence for the control step; the run itself must fail visibly
+        error = {"error_type": type(exc).__name__, "message": str(exc)[:500]}
+        (args.output_dir / "experiment-error.json").write_text(
+            json.dumps(error, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps({"decision": decision, "error": error}, indent=2, sort_keys=True))
+        raise SystemExit(1) from exc
     print(json.dumps({"decision": decision, "result": result}, indent=2, sort_keys=True))
 
 

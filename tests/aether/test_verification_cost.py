@@ -33,7 +33,7 @@ def test_t0_07_cost_report_uses_only_observed_complete_cycles():
     assert report["status"] == "measured"
     assert report["sample_count"] == 1
     assert report["median_wall_minutes"] == 5.0
-    assert report["verification_runs_per_week"] is None
+    assert report["verification_runs_per_week"] == 100
     assert report["evolution_authority"] is False
 
 
@@ -42,7 +42,7 @@ def test_t0_07_does_not_substitute_synthetic_probe_or_remote_lower_bound():
     assert report["status"] == "pending_observation"
     assert report["sample_count"] == 0
     assert report["p95_wall_minutes"] is None
-    assert report["verification_runs_per_week"] is None
+    assert report["verification_runs_per_week"] == 100
     assert report["limitations"]
 
 

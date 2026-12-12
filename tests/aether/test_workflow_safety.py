@@ -206,8 +206,8 @@ def test_package_one_documentation_matches_owner_acceptance_and_signing_state():
 def test_controlled_test_evolution_keeps_history_and_uses_extended_bounded_cap():
     runner = (ROOT / "aether/scripts/run_test_evolution.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
-    assert "MAX_ATTEMPTS = 147" in runner
-    assert "run_trial = attempts < 147" in workflow
+    assert "MAX_ATTEMPTS = 250" in runner
+    assert "run_trial = attempts < 250" in workflow
     assert "github.repository == 'ecooorg/Aether_Reverse'" in workflow
     assert '"attempt_history": history[-MAX_ATTEMPTS:]' in runner
     assert '"global_evolution_enabled": False' in runner
@@ -224,7 +224,7 @@ def test_sleep_pipeline_propagates_python_failures_and_only_counts_dispatch_fail
 @production_workflow_only
 def test_controlled_trial_guard_allows_only_remaining_cumulative_attempts():
     workflow = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
-    assert "run_trial = attempts < 147" in workflow
+    assert "run_trial = attempts < 250" in workflow
     assert "complete = state.get(\"complete\") is True" not in workflow
 
 
@@ -354,7 +354,7 @@ def test_controlled_evolution_takes_the_cognitive_lock_only_when_it_runs():
     assert "github.event.workflow_run.event == 'push'" in job["if"]
     assert evolution[True]["workflow_run"]["workflows"] == ["Aether sleep"]
     assert evolution["jobs"]["route"]["permissions"] == {"contents": "read"}
-    assert "run_trial = attempts < 147" in evolution_text
+    assert "run_trial = attempts < 250" in evolution_text
     measure_core = {path for path in _push_path_list(measure, "paths") if path.startswith(("aether/core", "tests/aether/**"))}
     assert measure_core <= set(_push_path_list(sleep, "paths"))
     for workflow in (sleep, measure):
@@ -419,7 +419,7 @@ def test_controlled_evolution_chains_extra_attempts_inside_the_job_under_the_sam
     assert chain["env"]["CHAIN_MAX"] == "3" and chain["run"] == "bash scripts/aether-chain-attempts.sh"
     assert job["timeout-minutes"] >= 90 and job["concurrency"]["group"] == "aether-cognitive-lock"
     script = (ROOT / "scripts/aether-chain-attempts.sh").read_text(encoding="utf-8")
-    assert ">= 147" in script and "test_validated" in script and "the attempt recorded nothing" in script
+    assert ">= 250" in script and "test_validated" in script and "the attempt recorded nothing" in script
     assert "gh workflow run" not in script + text and "evolution_enabled" not in script
     assert subprocess.run(["bash", "-n", str(ROOT / "scripts/aether-chain-attempts.sh")]).returncode == 0
 

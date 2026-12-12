@@ -3,10 +3,10 @@ name: Start Aether Lab Session
 on:
   workflow_dispatch:
     inputs:
-      minutes:
-        description: "Минуты между экспериментами (от 5 до 300)"
+      max_experiments:
+        description: "Maximum number of experiments (1 to 200)"
         required: true
-        default: "15"
+        default: "20"
         type: string
       duration_hours:
         description: "Продолжительность сессии в часах (от 1 до 24)"
@@ -30,17 +30,17 @@ jobs:
       - name: Validate settings and check for an active session
         env:
           GH_TOKEN: ${{ github.token }}
-          MINUTES: ${{ inputs.minutes }}
+          MAX_EXPERIMENTS: ${{ inputs.max_experiments }}
           DURATION_HOURS: ${{ inputs.duration_hours }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           python - <<'PY'
           import os
-          interval = int(os.environ["MINUTES"])
+          limit = int(os.environ["MAX_EXPERIMENTS"])
           duration = int(os.environ["DURATION_HOURS"])
-          if not 5 <= interval <= 300:
-              raise SystemExit("minutes must be between 5 and 300")
+          if not 1 <= limit <= 200:
+              raise SystemExit("max_experiments must be between 1 and 200")
           if not 1 <= duration <= 24:
               raise SystemExit("duration_hours must be between 1 and 24")
           PY
@@ -50,9 +50,9 @@ jobs:
             exit 1
           fi
           started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "Starting bounded lab session: every $MINUTES minutes, duration $DURATION_HOURS hours."
+          echo "Starting bounded lab session: up to $MAX_EXPERIMENTS experiments, duration $DURATION_HOURS hours."
           gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
-            -f interval_minutes="$MINUTES" \
+            -f max_experiments="$MAX_EXPERIMENTS" \
             -f duration_hours="$DURATION_HOURS" \
             -f session_started_at="$started_at" \
             -f cycle_number=1 \

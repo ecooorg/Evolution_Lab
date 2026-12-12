@@ -8,6 +8,10 @@ import statistics
 from aether.storage.db import connect
 
 
+# D-5 (owner decision 2026-12-12): weekly budget of controlled candidate-verification runs.
+OWNER_VERIFICATION_RUNS_PER_WEEK = 100
+
+
 def summarize_verification_cycles(rows):
     """Summarize observed full cycles; never substitute the T0-05 microbenchmark."""
     samples = []
@@ -68,13 +72,13 @@ def summarize_verification_cycles(rows):
         "p95_wall_minutes": round(ordered[p95_index], 4) if ordered else None,
         "max_wall_minutes": round(max(ordered), 4) if ordered else None,
         "samples": samples[-20:],
-        "verification_runs_per_week": None,
+        "verification_runs_per_week": OWNER_VERIFICATION_RUNS_PER_WEEK,
         "limitations": (
             [] if samples else [
                 "No complete candidate verification cycle has been observed.",
                 "Evolution remains disabled; T0-05 synthetic enumeration and the prior 4.67 runner-minute remote-gate lower bound are not substitutes.",
             ]
-        ) + ["D-5 owner budget is not set; no weekly run cap is inferred."],
+        ) + ["D-5 owner budget: 100 verification runs per week (owner, 2026-12-12); it is a budget, not a measured cost."],
         "evolution_authority": False,
     }
 
