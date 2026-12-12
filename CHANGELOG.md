@@ -1,3 +1,8 @@
+## 4.74 — Lab: wider reference contract, five draft attempts
+
+- Observed at 66 entries (worker `48999758770`): forms refused for `values.count`-style attributes, `next`, and a description over 120 characters.
+- The reference expression may use `values.count`, `values.index`, `enumerate`, `zip` and `next` (side-effect free; the reference only defines expected results). A reference that raises on a fixture is a refusal. Up to 5 model calls per turn (was 3). Refusal texts name the rule ("description must be one line of 5-120 characters"). Baseline syntax, policy limits, verifier and one open PR are unchanged. Tests extended.
+
 ## 4.73 — Lab: annotation builtins join the drafted policy; task shapes in the prompt
 
 - Observed at 60 entries (worker `48997997064`): the registry precheck now returned "baseline failed (ValueError: candidate references a name outside the lab's safe subset)" to the model. Cause: drafting let the baseline use `list`/`int` (annotations) without listing them, but the policy built from the form did not include them, so the lab's own validator refused the baseline. Two other forms used arithmetic and `<`.

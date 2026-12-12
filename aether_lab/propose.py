@@ -24,16 +24,17 @@ from typing import Callable
 
 from . import proposals, research, targets
 
-DRAFT_ATTEMPTS = 3  # model calls per proposal turn; a refused form is sent back once or twice with the validator's reason
+DRAFT_ATTEMPTS = 5  # model calls per proposal turn; each refused form is sent back with the validator's reason
 PROPOSE_EVERY = 6  # ledger entries between two attempts: about one session apart (owner decision 2026-12-12), not on every run
 MIN_SATURATED_SHARE = 2 / 3
 ID = re.compile(r"^[a-z][a-z0-9_]{2,30}$")
 IDENT = re.compile(r"^[a-z][a-z0-9_]{0,20}$")
-REFERENCE_NAMES = {"values", "sorted", "set", "list", "len", "sum", "min", "max", "abs", "int", "tuple", "reversed", "any", "all", "dict", "range"}
+REFERENCE_NAMES = {"values", "sorted", "set", "list", "len", "sum", "min", "max", "abs", "int", "tuple", "reversed", "any", "all", "dict", "range", "enumerate", "zip", "next"}
 REFERENCE_NODES = (ast.Expression, ast.Call, ast.Name, ast.Load, ast.Store, ast.Constant, ast.BinOp, ast.Add, ast.Sub, ast.Mult,
                    ast.Mod, ast.FloorDiv, ast.Compare, ast.Eq, ast.NotEq, ast.In, ast.NotIn, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.ListComp,
                    ast.SetComp, ast.GeneratorExp, ast.comprehension, ast.IfExp, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.USub,
                    ast.Not, ast.Subscript, ast.Slice, ast.Tuple, ast.List, ast.Attribute, ast.keyword)
+REFERENCE_ATTRS = {("dict", "fromkeys"), ("values", "count"), ("values", "index")}  # side-effect free
 OUTPUTS = {"list", "int"}
 METHODS = {("result", "append"), ("result", "sort"), ("seen", "add")}
 CALLS = proposals.SAFE_CALLS
@@ -78,10 +79,10 @@ def build_prompt(summary: dict) -> str:
         "Return ONLY one JSON object with exactly these keys: "
         '"id" (snake_case, 3-31 chars, also the function name), "description" (one sentence), "output" ("list" or "int"), '
         '"reference" (ONE Python expression over `values` that is the correct result; allowed names: '
-        f"{', '.join(sorted(REFERENCE_NAMES))}; no attributes or method calls except dict.fromkeys (so no values.count, "
-        "values.index, str methods); comprehensions, comparisons including `in`/`not in`, conditional expressions, slices "
+        f"{', '.join(sorted(REFERENCE_NAMES))}; no attributes or method calls except dict.fromkeys, values.count and "
+        "values.index; comprehensions, comparisons including `in`/`not in`, conditional expressions, slices "
         "and + - * % // are allowed; integers up to 1000; examples: sorted(set(values)), "
-        "[v for v in values if v % 2 == 0], sum(1 for v in set(values) if values.count(v) > 1) is NOT allowed), "
+        "[v for v in values if values.count(v) > 1]; NOT allowed: sorted(values, key=...), str or set methods), "
         '"baseline" (complete source of one function named like the id with parameter `values: list[int]`, the slow correct version, '
         "no imports, at most 20 lines; syntax limited to def, annotated or plain assignment, for, if, the single comparison `not in`, "
         "calls, list literals and subscripts, return; NO arithmetic, no other comparison operators, no while, no comprehensions, no and/or; every name it uses must be in `names`; "
@@ -127,8 +128,8 @@ def _reference_expression(expression: str) -> str:
         if isinstance(node, ast.Constant) and not (node.value is None or isinstance(node.value, (bool, str)) or
                                                    (isinstance(node.value, int) and abs(node.value) <= 1000)):
             raise ProposalDraftError("reference constants must be small integers")
-        if isinstance(node, ast.Attribute) and not (isinstance(node.value, ast.Name) and node.value.id == "dict" and node.attr == "fromkeys"):
-            raise ProposalDraftError("reference attributes: only dict.fromkeys")
+        if isinstance(node, ast.Attribute) and not (isinstance(node.value, ast.Name) and (node.value.id, node.attr) in REFERENCE_ATTRS):
+            raise ProposalDraftError("reference attributes: only " + ", ".join(f"{o}.{a}" for o, a in sorted(REFERENCE_ATTRS)))
     return expression
 
 
@@ -136,7 +137,10 @@ def _check_reference_runs(expression: str, output: str) -> None:
     namespace = {"__builtins__": {name: getattr(builtins, name) for name in REFERENCE_NAMES - {"values"}}}
     function = eval(compile(ast.parse(f"lambda values: {expression}", mode="eval"), "<reference>", "eval"), namespace)  # noqa: S307
     for values in targets.get("unique_sorted").fixtures:
-        value = function(list(values))
+        try:
+            value = function(list(values))
+        except Exception as exc:  # the model's expression failing on a fixture is a refusal, not a crash
+            raise ProposalDraftError(f"reference raised {type(exc).__name__} on the fixture {list(values)[:6]}") from exc
         if output == "int" and not isinstance(value, int) or output == "list" and not isinstance(value, list):
             raise ProposalDraftError("reference does not return the declared output type")
 
@@ -160,7 +164,7 @@ def draft_entry(raw: dict) -> dict:
         raise ProposalDraftError("bad or reused id")
     description = raw["description"]
     if not isinstance(description, str) or not 5 <= len(description) <= 120 or "\n" in description:
-        raise ProposalDraftError("bad description")
+        raise ProposalDraftError("description must be one line of 5-120 characters")
     output = raw["output"]
     if output not in OUTPUTS:
         raise ProposalDraftError("output must be list or int")

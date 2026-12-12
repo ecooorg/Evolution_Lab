@@ -64,8 +64,11 @@ class DraftTests(unittest.TestCase):
     def test_membership_and_range_are_allowed_in_a_reference(self):
         draft = self.draft(reference="[v for v in values if v in range(0, 1000)]")
         self.assertIn("range(0, 1000)", draft["entry"])
-        with self.assertRaises(propose.ProposalDraftError):
-            self.draft(reference="[v for v in values if values.count(v) > 1]")
+        self.draft(reference="[v for v in values if values.count(v) > 1]")
+        self.draft(reference="next((v for v in values if values.count(v) > 1), 0)", output="int")
+        for bad in ("[values.index(1000)]", "[v for v in values if values.pop()]", "set(values).union(values)", "values.__len__()"):
+            with self.assertRaises(propose.ProposalDraftError, msg=bad):
+                self.draft(reference=bad)
 
     def test_annotation_builtins_used_by_the_baseline_join_the_policy(self):
         names = [n for n in FORM["names"] if n not in ("list", "int")]
