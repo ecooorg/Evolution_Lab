@@ -1,0 +1,38 @@
+{
+  "api": {
+    "estimated_tokens": 518,
+    "reported_total_tokens": 480,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "96cdc7155d876a52a44e0b0ebb6756c593d375ed2cb8d3dcef1b825fc1a26fef",
+  "benchmark_reasons": [
+    "dense_duplicates: median ratio 0.992 below required 1.100",
+    "dense_duplicates: candidate won only 0.11 of paired rounds",
+    "mixed: median ratio 1.011 below required 1.100",
+    "mixed: candidate won only 0.56 of paired rounds",
+    "mostly_unique: median ratio 0.998 below required 1.100",
+    "mostly_unique: candidate won only 0.44 of paired rounds"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "5e9971c0529441c07744f587aa3ce22a72f53a15a811382111d294f537c23c42",
+  "correctness": "pass",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For count_distinct: return an int, not a list; keep exact results on empty input.",
+  "noise": 0.01579178346523126,
+  "recorded_at": "2026-12-12T21:21:46.677101+00:00",
+  "run_id": "49027583372",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 0.9963972076877581,
+  "speedup_min": 0.9920143881261384,
+  "spread": 0.010895501121161898,
+  "status": "rejected",
+  "stop_reason": "",
+  "target": "count_distinct",
+  "task_kind": "explore"
+}
