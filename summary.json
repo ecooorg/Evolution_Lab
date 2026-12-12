@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 91,
+  "api_requests_total": 92,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.005583968281140939,
@@ -8,7 +8,7 @@
     "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 55,
+    "accepted": 56,
     "failed": 3,
     "rejected": 31
   },
@@ -101,21 +101,21 @@
       "since_last_accepted": 0
     },
     "duplicates_sorted": {
-      "accepted": 3,
+      "accepted": 4,
       "best_candidate_sha256": "75e533a66c7a485c4a84f2198633d809b2fd520db82e80c9e9c2b7ee4e8899c6",
       "best_speedup_min": 1.9906683410067845,
-      "entries": 5,
+      "entries": 6,
       "failed": 1,
-      "last_run_id": "49018855469",
+      "last_run_id": "49019053388",
       "last_status": "accepted",
       "recent": [
         {
           "failure_class": "experimental",
-          "status": "failed"
+          "status": "rejected"
         },
         {
-          "failure_class": "experimental",
-          "status": "rejected"
+          "failure_class": "none",
+          "status": "accepted"
         },
         {
           "failure_class": "none",
@@ -234,19 +234,13 @@
       "since_last_accepted": 0
     }
   },
-  "entries": 89,
-  "estimated_tokens_total": 42021,
+  "entries": 90,
+  "estimated_tokens_total": 42678,
   "failure_reasons": {
     "candidate_rejected_by_policy": 3,
     "dense_duplicates: median ratio # below required #": 31
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49000526636",
-      "speedup_min": 0.9995011888367822,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "49000748867",
@@ -359,6 +353,12 @@
       "failure_class": "none",
       "run_id": "49018855469",
       "speedup_min": 1.9906683410067845,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49019053388",
+      "speedup_min": 1.9830230044103732,
       "status": "accepted"
     }
   ],
