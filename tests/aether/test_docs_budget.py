@@ -108,3 +108,26 @@ def test_documents_do_not_state_a_stale_product_version_as_current():
                 continue
             for found in re.findall(r"(?<![\w.])(\d+\.\d+(?:\.\d+)?)(?![\w.]*\d)", line[hit.start():hit.end() + 80]):
                 assert found in (version, short), f"{relative}:{number} names version {found}, package.json has {version}"
+
+
+def test_task_ids_have_one_ledger_in_next_md():
+    """Protocol (docs/INDEX.md rule 2): ids cited elsewhere exist in NEXT.md; delivered ids are done there."""
+    import re
+    task_id = re.compile(r"\b(?:EV|CG|WF)-\d+\b")
+    next_text = (ROOT / "NEXT.md").read_text(encoding="utf-8")
+    status = {}
+    for line in next_text.splitlines():
+        if line.startswith("|"):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            for found in task_id.findall(" ".join(cells[:2])):
+                status.setdefault(found, cells[-1])
+        elif line.startswith("- Done:"):
+            for found in task_id.findall(line):
+                status.setdefault(found, "done")
+    for relative in ("docs/ROADMAP.md", "docs/EXECUTION_STATE.md", "docs/AETHER_EVOLUTION.md"):
+        for found in sorted(set(task_id.findall((ROOT / relative).read_text(encoding="utf-8")))):
+            assert found in status, f"{relative} cites {found}, which has no row or Done line in NEXT.md"
+    state = (ROOT / "docs/EXECUTION_STATE.md").read_text(encoding="utf-8")
+    delivered = state.split("## Delivered", 1)[1].split("\n## ", 1)[0]
+    for found in sorted(set(task_id.findall(delivered))):
+        assert status[found].lower().startswith("done"), f"EXECUTION_STATE lists {found} as delivered; NEXT.md says: {status[found][:40]}"

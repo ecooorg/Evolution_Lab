@@ -5,7 +5,7 @@ Read this first. It names the one authoritative document per topic, so nothing i
 ## Rules (enforced by `tests/aether/test_docs_budget.py`)
 
 1. Every `docs/*.md` file is listed below. A new document needs a row here and a size limit in the test. Prefer editing an existing one.
-2. One topic, one document. Status lives only in `docs/ROADMAP.md` (*Status at a glance*) and `NEXT.md`. Other documents link there and never restate status.
+2. One topic, one document. Task status has one ledger: `NEXT.md` (table row or `- Done:` line). Other documents cite ids (EV-, CG-, WF-) without a status of their own; add a new id to NEXT.md first; "delivered" elsewhere needs `done` there. Tested in `test_docs_budget.py`.
 3. Per-release changes go in `CHANGELOG.md`: one entry per version, at most 2500 characters, 4.x only. Older text is in git history. Run ids and evidence belong in `NEXT.md` or in the bot state, not copied into several files.
 4. A document that is finished or superseded is deleted, not kept with a "historical" banner. Long documents are kept condensed; their frozen originals are in `archive/` (see `archive/README_arch.md`) and are read only when a task needs old wording. Before condensing another document, copy its original into `archive/`.
 5. Do not paste logs, run output or long evidence into documents; give the run id and the SHA.
@@ -13,7 +13,7 @@ Read this first. It names the one authoritative document per topic, so nothing i
 
 ## Status words
 
-**working** (seen in CI or a recorded run) · **implemented, not accepted** · **planned** · **experimental** (test lane or shadow) · **blocked** (fails closed by design). Words and evidence live only in ROADMAP and NEXT.md.
+**working** (seen in CI or a run) · **implemented, not accepted** · **planned** · **experimental** (test lane, shadow) · **blocked** (fails closed). Words live only in ROADMAP and NEXT.md.
 
 ## Map
 
