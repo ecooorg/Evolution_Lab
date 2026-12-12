@@ -302,7 +302,7 @@ def _route_script() -> str:
     return script[script.index("<<'PY'\n") + len("<<'PY'\n"):script.rindex("PY")]
 
 
-def _route(monkeypatch, tmp_path, event, changed=None, before="a" * 40):
+def _route(monkeypatch, tmp_path, event, changed=None, before="a" * 40, extra_env=None, cwd=None):
     """Execute the embedded route script in-process with a stubbed ``gh`` call.
 
     The evolution sandbox mounts /tmp noexec, so the stub must not be an executable file.
@@ -317,10 +317,11 @@ def _route(monkeypatch, tmp_path, event, changed=None, before="a" * 40):
 
     output = tmp_path / f"out-{len(list(tmp_path.iterdir()))}"
     output.write_text("", encoding="utf-8")
-    monkeypatch.chdir(ROOT)
+    monkeypatch.chdir(cwd or ROOT)
     monkeypatch.setattr(subprocess, "run", fake_run)
     for key, value in {"EVENT_NAME": event, "BEFORE": before, "AFTER": "b" * 40,
-                       "GITHUB_REPOSITORY": "ecooorg/Aether_Reverse", "GITHUB_OUTPUT": str(output)}.items():
+                       "GITHUB_REPOSITORY": "ecooorg/Aether_Reverse", "GITHUB_OUTPUT": str(output),
+                       **(extra_env or {})}.items():
         monkeypatch.setenv(key, value)
     exec(compile(_route_script(), "route", "exec"), {"__name__": "__main__"})
     monkeypatch.undo()
@@ -352,7 +353,7 @@ def test_controlled_evolution_takes_the_cognitive_lock_only_when_it_runs():
     assert job["needs"] == "route" and "needs.route.outputs.run == 'true'" in job["if"]
     assert "github.actor == 'ecooorg'" in job["if"]
     assert "github.event.workflow_run.event == 'push'" in job["if"]
-    assert evolution[True]["workflow_run"]["workflows"] == ["Aether sleep"]
+    assert evolution[True]["workflow_run"]["workflows"] == ["Aether sleep", "Aether controlled test evolution"]
     assert evolution["jobs"]["route"]["permissions"] == {"contents": "read"}
     assert "run_trial = attempts < 147" in evolution_text
     measure_core = {path for path in _push_path_list(measure, "paths") if path.startswith(("aether/core", "tests/aether/**"))}
@@ -405,3 +406,43 @@ def test_evidence_commit_keeps_state_every_attempt_but_the_database_only_sometim
     # The step must still be valid YAML with the heredoc inside the run block.
     assert yaml.safe_load(workflow)["jobs"]["controlled-test-evolution"]["steps"]
 
+
+
+def _chain(monkeypatch, tmp_path, conclusion, history, attempts, run_id=4242):
+    case = tmp_path / f"case-{len(list(tmp_path.iterdir()))}"
+    (case / "aether" / "state").mkdir(parents=True)
+    (case / "aether" / "state" / "test_evolution_trial.json").write_text(
+        json.dumps({"attempt_count": attempts, "workflow_run_id": run_id,
+                    "attempt_history": [{"status": status} for status in history]}), encoding="utf-8")
+    env = {"TRIGGER_WORKFLOW": "Aether controlled test evolution", "TRIGGER_CONCLUSION": conclusion,
+           "TRIGGER_RUN_ID": "4242"}
+    return _route(monkeypatch, tmp_path, "workflow_run", None, extra_env=env, cwd=case)
+
+
+@production_workflow_only
+def test_controlled_evolution_chains_only_after_a_successful_attempt_with_budget_and_progress(monkeypatch, tmp_path):
+    """A finished attempt starts the next one; failure, an exhausted budget or three failed attempts stop the chain."""
+    ok = ["rolled_back", "test_validated", "rolled_back"]
+    assert _chain(monkeypatch, tmp_path, "success", ok, 90) == "run=true"
+    assert _chain(monkeypatch, tmp_path, "failure", ok, 90) == "run=false"
+    assert _chain(monkeypatch, tmp_path, "cancelled", ok, 90) == "run=false"
+    assert _chain(monkeypatch, tmp_path, "success", ok, 147) == "run=false"
+    assert _chain(monkeypatch, tmp_path, "success", ["rolled_back"] * 3, 90) == "run=false"
+    assert _chain(monkeypatch, tmp_path, "success", ["rolled_back", "rolled_back"], 90) == "run=true"
+    assert _chain(monkeypatch, tmp_path, "success", ok, 90, run_id=1) == "run=false"
+    missing = tmp_path / "empty"
+    missing.mkdir()
+    env = {"TRIGGER_WORKFLOW": "Aether controlled test evolution", "TRIGGER_CONCLUSION": "success", "TRIGGER_RUN_ID": "4242"}
+    assert _route(monkeypatch, tmp_path, "workflow_run", None, extra_env=env, cwd=missing) == "run=false"
+    sleep_env = {"TRIGGER_WORKFLOW": "Aether sleep", "TRIGGER_CONCLUSION": "failure"}
+    assert _route(monkeypatch, tmp_path, "workflow_run", None, extra_env=sleep_env) == "run=true"
+
+
+@production_workflow_only
+def test_controlled_evolution_route_checks_out_the_state_file_it_reads_and_never_dispatches():
+    text = (ROOT / ".github/workflows/aether_test_evolution.yml").read_text(encoding="utf-8")
+    route = yaml.safe_load(text)["jobs"]["route"]
+    checkout = next(step for step in route["steps"] if str(step.get("uses", "")).startswith("actions/checkout"))
+    assert "/aether/state/test_evolution_trial.json" in checkout["with"]["sparse-checkout"]
+    assert checkout["with"]["sparse-checkout-cone-mode"] is False and route["permissions"] == {"contents": "read"}
+    assert "gh workflow run" not in text and "workflow_dispatch" in text.split("jobs:")[0]

@@ -1,3 +1,8 @@
+## 4.47 — Attempts chain without a push (production workflow)
+
+- Production-only change (`aether_test_evolution.yml` chains a finished attempt into the next via `workflow_run`, success only, budget and streak guards); this lab has no such workflow. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.46 — Trim CHANGELOG to its size budget
 
 - Documentation only. The lab CHANGELOG reached 24667 bytes (limit 24000) with 4.45 and the lab docs-budget test failed on `06479cd`; the entries 4.25-4.27 were removed from both repos (see `git log -- CHANGELOG.md`). The test was not changed. Lesson: the push of 4.45 in the lab was not gated on the preflight result; every push is now gated on it.
@@ -128,6 +133,6 @@
 
 ## Older releases
 
-Releases before 4.28 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.46; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.28 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.47; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
