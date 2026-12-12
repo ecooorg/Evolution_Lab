@@ -20,7 +20,7 @@ CONFIG_PATH = ".github/lab-conductor.json"
 BOUNDS = {
     "experiments_per_session": (1, 20),
     "duration_hours": (1, 6),
-    "max_worker_runs_per_24h": (1, 96),
+    "max_worker_runs_per_24h": (1, 192),
     "max_failure_streak": (1, 10),
     "max_ledger_entries": (10, 2000),
 }
@@ -28,7 +28,7 @@ DEFAULTS = {
     "enabled": True,
     "experiments_per_session": 6,
     "duration_hours": 3,
-    "max_worker_runs_per_24h": 48,
+    "max_worker_runs_per_24h": 120,
     "max_failure_streak": 3,
     "max_ledger_entries": 400,
 }
