@@ -1,0 +1,31 @@
+{
+  "api": {
+    "estimated_tokens": 376,
+    "reported_total_tokens": 353,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 2,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For first_repeat: membership in a set is constant time.",
+  "noise": null,
+  "recorded_at": "2026-12-12T17:27:08.587805+00:00",
+  "run_id": "49003539402",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "repeated_same_failure",
+  "target": "first_repeat",
+  "task_kind": "first"
+}
