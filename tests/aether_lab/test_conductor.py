@@ -60,7 +60,7 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(conductor.worker_facts(runs, NOW)["failure_streak"], 2)
 
     def test_budgets_apply_even_when_forced(self):
-        many = [run(10 + i, number=i) for i in range(120)]
+        many = [run(10 + i, number=i) for i in range(conductor.DEFAULTS["max_worker_runs_per_24h"])]
         self.assertIn("daily", decide(many)["reason"])
         self.assertEqual(decide(many, force=True)["action"], "skip")
         self.assertEqual(decide(summary={"entries": 400})["action"], "skip")

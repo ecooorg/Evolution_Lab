@@ -20,7 +20,7 @@ from typing import Callable
 
 from . import proposals, research, targets
 
-PROPOSE_EVERY = 12  # ledger entries between two attempts, so a session or two apart, not on every run
+PROPOSE_EVERY = 6  # ledger entries between two attempts: about one session apart (owner decision 2026-12-12), not on every run
 MIN_SATURATED_SHARE = 2 / 3
 ID = re.compile(r"^[a-z][a-z0-9_]{2,30}$")
 IDENT = re.compile(r"^[a-z][a-z0-9_]{0,20}$")

@@ -41,6 +41,13 @@ class ReadinessTests(unittest.TestCase):
         self.assertFalse(propose.ready({})[0])
         self.assertFalse(propose.ready({"entries": "12"})[0])
 
+    def test_proposal_turn_every_six_entries(self):
+        self.assertEqual(propose.PROPOSE_EVERY, 6)
+        self.assertTrue(propose.ready(summary(entries=36))[0])
+        self.assertTrue(propose.ready(summary(entries=42))[0])
+        self.assertFalse(propose.ready(summary(entries=33))[0])
+        self.assertFalse(propose.ready(summary(entries=3))[0])
+
 
 class DraftTests(unittest.TestCase):
     def draft(self, **changes):

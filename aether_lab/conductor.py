@@ -28,7 +28,7 @@ DEFAULTS = {
     "enabled": True,
     "experiments_per_session": 6,
     "duration_hours": 3,
-    "max_worker_runs_per_24h": 120,
+    "max_worker_runs_per_24h": 192,
     "max_failure_streak": 3,
     "max_ledger_entries": 400,
 }
