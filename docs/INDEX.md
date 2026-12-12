@@ -11,6 +11,10 @@ Read this first. It names the one authoritative document per topic, so nothing i
 5. Do not paste logs, run output or long evidence into documents; give the run id and the SHA.
 6. `archive/` is frozen (owner rule, 2026-12-11): every file there is named `NAME_arch.EXT` (for example `AUDIT_arch.md`, `docs/ROADMAP_arch.md`) so it never shares a name with a live file, and archived files are never edited or deleted. Condensing another document adds a new `_arch` copy; nothing is changed in place. The text inside archived files (including old links and the pre-rename file names in `archive/README_arch.md`) stays as it was.
 
+## Status words
+
+**working** (seen in CI or a recorded run) · **implemented, not accepted** · **planned** · **experimental** (test lane or shadow) · **blocked** (fails closed by design). Words and evidence live only in ROADMAP and NEXT.md.
+
 ## Map
 
 | Need | Read | Kind |

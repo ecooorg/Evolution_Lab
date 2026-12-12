@@ -1,6 +1,6 @@
-## Current release and resource policy (4.6)
+## Current release and resource policy
 
-Production repository: `ecooorg/Aether_Reverse`. Isolated evolution experiments: `ecooorg/Evolution_Lab`. Product versions are decimal only (SemVer carriers `4.6.0`, next `4.7.0`; no patch-digit releases). Owner rule of 2026-12-11 (quoted): "в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую." — every documentation or product-code change on `main` of both repositories raises the version by one decimal step in all carriers (AGENTS.md section 4). The seven configured Gemini project keys are `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `_9`. Per-pulse limits are 98 requests / 84,000 tokens. The controlled test-evolution attempt ceiling is 147; 52 attempts were recorded when this file was rewritten. Standing owner authorization (quoted, 2026-12-11): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Attempts run automatically on every push to `main` and every 15 minutes; they stay confined to the isolated test lane. Global `evolution_enabled=false`; production evolution remains disabled and every safeguard is unchanged.
+Production repository: `ecooorg/Aether_Reverse`. Isolated evolution experiments: `ecooorg/Evolution_Lab`. Product versions are decimal only (the current version is in `package.json`; every change raises it by 0.1; no patch-digit releases). Owner rule of 2026-12-11 (quoted): "в дальнейшем при каждом изменении документации или продуктового кода поднимай версию на одну десятую." — every documentation or product-code change on `main` of both repositories raises the version by one decimal step in all carriers (AGENTS.md section 4). The seven configured Gemini project keys are `GEMINI_API_KEY` and `GEMINI_API_KEY_4` through `_9`. Per-pulse limits are 98 requests / 84,000 tokens. The controlled test-evolution attempt ceiling is 147; 52 attempts were recorded when this file was rewritten. Standing owner authorization (quoted, 2026-12-11): "я разрешаю тебе делать новые попытки и расходовать лимиты если это в интересах развития проекта". Attempts run automatically on every push to `main` and every 15 minutes; they stay confined to the isolated test lane. Global `evolution_enabled=false`; production evolution remains disabled and every safeguard is unchanged.
 
 ## 🚨 CRITICAL EXECUTION PROTOCOL: ATOMIC PACKAGE COMPLETION
 
@@ -44,7 +44,7 @@ If `BLOCKED > 0`, immediately follow the tag with a concise list of the owner ac
 
 Statuses: `not started`, `in progress`, `pending verification`, `blocked external`, `done`. Append newly discovered work at the end of this file; do not remove unresolved tasks.
 
-## Execution order (rewritten 2026-12-11, version 4.6.0)
+## Execution order (rewritten 2026-12-11 at 4.6)
 
 Take rows top to bottom. A row may start when its dependencies are `done` or `pending verification` with recorded evidence. Statuses use only the file vocabulary. Nothing here loosens a safeguard; the Reverse development freeze …
 

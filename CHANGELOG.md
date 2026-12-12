@@ -1,3 +1,8 @@
+## 4.50 — Audit fixes synced from production
+
+- Same changes as production 4.50: chat Worker context fitted to the 65535-character dispatch limit (`fitContext`), stale versions removed from NEXT.md and ARCHITECTURE.md, status words in `docs/INDEX.md`, new version-consistency test. Test expectation in `test_private_messages_are_encrypted_before_workflow_dispatch` changed with the code.
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.49 — Production attempts 97-100 recorded
 
 - Documentation only. In production, one push run chained attempts 97-100 in one job and the baseline cache hit on GitHub (`baseline_cache_hit=1`); calibration scored 14 of 20. Details: production CHANGELOG 4.49.

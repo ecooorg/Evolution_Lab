@@ -23,7 +23,7 @@ def test_private_messages_are_encrypted_before_workflow_dispatch():
     assert 'encrypted_payload:await seal({message:text,conversation_context}' in WORKER
     assert 'private_message=args.owner_message' in (ROOT/'aether/main.py').read_text(encoding='utf-8')
     assert '--conversation-context-file' in (ROOT/'aether/main.py').read_text(encoding='utf-8')
-    assert 'conversation_context=list.slice(-10)' in WORKER
+    assert 'conversation_context=fitContext(text,list)' in WORKER and 'items.slice(-10)' in WORKER
     assert 'persist=not private_message' in (ROOT/'aether/core/loop.py').read_text(encoding='utf-8')
     assert 'encrypted_payload:' in PULSE
     assert 'createDecipheriv("aes-256-gcm"' in PULSE
@@ -162,3 +162,25 @@ def test_package_one_records_deployment_and_owner_confirmed_acceptance_gates():
     assert "full matrix" in queue
     assert "workflow_dispatch acceptance" in queue
     assert "the full matrix and workflow_dispatch acceptance on exact SHA" in queue
+
+
+def test_conversation_context_is_fitted_to_the_github_dispatch_limit():
+    """BUG-01: ten 12000-character replies alone exceed 65535 characters once sealed; the context is cut by real size."""
+    import json
+    import subprocess
+    source = WORKER[WORKER.index("const MAX_SEALED_CHARS"):WORKER.index("async function unseal")]
+    assert "conversation_context=fitContext(text,list)" in WORKER
+    script = source + """
+const reply = "я".repeat(12000);
+const items = Array.from({length: 10}, (_, i) => ({role: i % 2 ? "assistant" : "user", content: reply}));
+const sealed = (text, ctx) => Math.ceil((new TextEncoder().encode(JSON.stringify({message: text, conversation_context: ctx})).length + 28) * 4 / 3);
+const text = "x".repeat(6000);
+const full = fitContext(text, items), huge = fitContext(text, [{role: "assistant", content: "я".repeat(60000)}]);
+const small = fitContext("hi", [{role: "user", content: "a"}, {role: "assistant", content: "b"}]);
+console.log(JSON.stringify({n: full.length, size: sealed(text, full), newest: full.at(-1).content === reply,
+  hugeSize: sealed(text, huge), hugeKept: huge.length, small: small.length}));
+"""
+    out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout
+    result = json.loads(out)
+    assert 1 <= result["n"] < 10 and result["size"] <= 60000 < 65535 and result["newest"]
+    assert result["hugeKept"] == 1 and result["hugeSize"] <= 60000 and result["small"] == 2
