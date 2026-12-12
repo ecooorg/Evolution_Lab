@@ -1,0 +1,132 @@
+name: Aether Lab Conductor
+
+# LAB-P4: unattended operation of the laboratory. Runs trusted code from main only; it never executes candidates.
+# - schedule (every 3 hours): starts one bounded session when none is active and the limits in
+#   .github/lab-conductor.json allow it (daily run budget, ledger entry budget, failure streak, manual stop).
+# - after Aether CI on main: refreshes the status file only.
+# - workflow_dispatch (force=true): the owner resumes after a stop or a failure streak; budget limits still apply.
+# Switch off: repository variable LAB_CONDUCTOR_DISABLED=true, or "enabled": false in the configuration.
+# Output for AI readers: `status.json` on the branch `lab-status` (written only by this workflow).
+
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_run:
+    workflows: ["Aether CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "true: resume after a manual stop or a failure streak (budget limits still apply)"
+        required: false
+        default: "false"
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: aether-lab-conductor
+  cancel-in-progress: false
+
+jobs:
+  conduct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted code from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Collect facts (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          mkdir -p conductor
+          gh api "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" \
+            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, head_branch}]' > conductor/runs.json || echo '[]' > conductor/runs.json
+          gh api "repos/$REPOSITORY/actions/runs?branch=main&per_page=60" \
+            --jq '[.workflow_runs[] | {id, name, head_sha, status, conclusion, created_at}]' > conductor/checks.json || echo '[]' > conductor/checks.json
+          if gh api "repos/$REPOSITORY/contents/summary.json?ref=lab-ledger" --jq .content | base64 -d > conductor/summary.json.tmp; then
+            mv conductor/summary.json.tmp conductor/summary.json
+          else
+            echo '{}' > conductor/summary.json
+          fi
+          git rev-parse HEAD > conductor/main_sha.txt
+
+      - name: Decide and write the status file
+        env:
+          EVENT: ${{ github.event_name }}
+          DISABLED: ${{ vars.LAB_CONDUCTOR_DISABLED }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.conductor \
+            --runs conductor/runs.json --checks conductor/checks.json --summary conductor/summary.json \
+            --event "$EVENT" --main-sha "$(cat conductor/main_sha.txt)" --disabled "${DISABLED:-}" --force "${FORCE:-}" \
+            --decision-out conductor/decision.json --status-out conductor/status.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          print("## Lab conductor")
+          print("```json")
+          print(open("conductor/status.json").read())
+          print("```")
+          PY
+
+      - name: Start one bounded session when the decision says so
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          action="$(python -c "import json; print(json.load(open('conductor/decision.json'))['action'])")"
+          [ "$action" = "start" ] || { echo "No session started."; exit 0; }
+          max_experiments="$(python -c "import json; print(json.load(open('conductor/decision.json'))['session']['max_experiments'])")"
+          duration_hours="$(python -c "import json; print(json.load(open('conductor/decision.json'))['session']['duration_hours'])")"
+          case "$max_experiments$duration_hours" in ''|*[!0-9]*) echo "bad session values"; exit 1;; esac
+          gh workflow run lab-session-worker.yml --repo "$REPOSITORY" --ref main \
+            -f max_experiments="$max_experiments" \
+            -f duration_hours="$duration_hours" \
+            -f session_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -f cycle_number=1 \
+            -f previous_run_id=""
+
+      - name: Publish status.json on the lab-status branch
+        if: ${{ always() }}
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -f conductor/status.json ] || { echo "No status to publish."; exit 0; }
+          git init -q status
+          cd status
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git"
+          if git ls-remote --exit-code --heads origin lab-status >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin lab-status
+            git checkout -q -B lab-status FETCH_HEAD
+          else
+            git checkout -q --orphan lab-status
+            printf '# Aether lab status\n\nWritten only by the `Aether Lab Conductor` workflow. Do not edit by hand.\n' > README.md
+          fi
+          cp ../conductor/status.json status.json
+          git add -A
+          if git diff --cached --quiet; then echo "Status unchanged."; exit 0; fi
+          git -c user.name="aether-lab-conductor" -c user.email="noreply@github.com" commit -q -m "status: ${GITHUB_RUN_ID}"
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:lab-status; then exit 0; fi
+            git fetch -q --depth=1 origin lab-status
+            git rebase -q FETCH_HEAD || { git rebase --abort; git reset -q --hard FETCH_HEAD; cp ../conductor/status.json status.json; git add -A; git -c user.name="aether-lab-conductor" -c user.email="noreply@github.com" commit -q -m "status: ${GITHUB_RUN_ID}"; }
+          done
+          exit 1

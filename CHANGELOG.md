@@ -1,3 +1,9 @@
+## 4.62 — Lab: unattended sessions and a status file for AI readers (LAB-P4)
+
+- `.github/workflows/lab-conductor.yml` (trusted code from `main`, never runs candidates): every 3 hours it starts one bounded worker session (6 experiments, 3 h) when none is active. Pauses: repository variable `LAB_CONDUCTOR_DISABLED=true`, `"enabled": false`, a cancelled worker run (manual stop), 3 failed worker runs in a row. Budgets that even `force=true` cannot bypass: 48 worker runs per 24 h, 400 ledger entries. Limits are in `.github/lab-conductor.json`, bounded and validated in `aether_lab/conductor.py`; an invalid file keeps it off.
+- It also refreshes after `Aether CI` on main and writes `status.json` (main SHA, CI per workflow, recent worker runs, ledger counts, the decision with its reason) to the branch `lab-status`, written only by this workflow.
+- Tests: `test_conductor.py` (20: decisions, bounds, status, workflow rules). Not changed: gates, limits, isolation, `evolution_enabled=false`, production. Not verified on GitHub at the time of writing.
+
 ## 4.61 — Lab: proposals are verified independently and become pull requests (LAB-P3)
 
 - `aether_lab/proposals.py`: a proposal (`aether-lab-proposal@1`, ≤5 files, ≤40 KB, evidence run ids) may only add baselines, `test_*.py` files and `docs/proposals/*.md`, or add ≤2 research targets to `targets.py` (checked on the syntax tree: existing entries and the rest of the module unchanged; policies limited to safe calls/methods). Workflows, control, isolation, benchmark, ledger, agent and docs cannot be proposed. Secrets and network/process imports are refused.
@@ -146,12 +152,7 @@
 - Tests: `test_mutation_operators.py`, more cases in `test_outcome_predictor.py`; fixture `tests/aether/fixtures/analysis-source-baseline.ts.txt`. No test changed.
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.35 — Record attempt 83 (exact operation counts observed on GitHub)
 
-- Documentation only. Attempt 83 (`48824236235`, base `502885e`, 4.34.0) was `test_validated`; the exact operation count worked in the real sandbox (7 pairs, noise floor 0, effect 0.0) and the behaviour-changing candidate ranked last. No E4 evidence yet. Details in NEXT.md.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-
-Releases before 4.35 were removed from this file (before 4.0 in 4.19, 4.1-4.34 in 4.23-4.61; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.36 were removed from this file (before 4.0 in 4.19, 4.1-4.35 in 4.23-4.62; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

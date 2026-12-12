@@ -76,6 +76,7 @@ Take rows top to bottom. A row may start when its dependencies are `done` or `pe
 | LAB-P0 | LAB-P0 | No sleep, one experiment per run, real result check, 3-error stop, state restore. | done (4.55) |
 | LAB-P1 | LAB-P1 | Benchmark, `lab-ledger`, Gemini errors and cost, isolation. | benchmark, Gemini policy ran on GitHub (4.56); ledger fixed 4.57; isolation done (4.58, local checks) |
 | LAB-P2 | LAB-P2 | Target Registry, self-chosen experiments. | registry (3 targets), selection from ledger, 11-step record done (4.59, local checks); knowledge reuse done (4.60, local checks) |
+| LAB-P4 | LAB-P4 | Unattended sessions, status file, stop rules. | conductor + `lab-status` done (4.62, local checks) |
 | LAB-P3 | LAB-P3 | Lab proposes architecture PRs. | verifier + PR workflow done (4.61, local checks); proposal generation by the lab not started |
 | AD-1 | audit2 §2.6 | Self-Model snapshot: read-only, deterministic file built from metrics, `outcome_forecast.calibration`, the attempt archive and budgets (no LLM, shadow, tested). | planned (next) |
 | AD-2 | audit2 §2.2 | Goal lifecycle (proposed, approved, active, done, dropped; review date) in `goals.py`; Research Goals stay proposals. | planned (after G5-G7 acceptance) |

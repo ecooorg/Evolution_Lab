@@ -1,0 +1,164 @@
+import json
+import re
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from aether_lab import conductor
+
+ROOT = Path(__file__).resolve().parents[2]
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+CONFIG = dict(conductor.DEFAULTS)
+
+
+def run(minutes_ago, status="completed", conclusion="success", number=1):
+    created = (NOW - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"id": number, "status": status, "conclusion": conclusion, "created_at": created, "head_branch": "main"}
+
+
+def decide(runs=(), summary=None, event="schedule", disabled=False, force=False, **config):
+    return conductor.decide({**CONFIG, **config}, list(runs), summary or {"entries": 10}, NOW, event, disabled, force)
+
+
+class DecisionTests(unittest.TestCase):
+    def test_it_starts_a_bounded_session_when_idle(self):
+        result = decide([run(200)])
+        self.assertEqual(result["action"], "start")
+        self.assertEqual(result["session"], {"max_experiments": 6, "duration_hours": 3})
+
+    def test_it_never_starts_while_a_worker_is_active(self):
+        for status in ("queued", "in_progress", "waiting"):
+            self.assertEqual(decide([run(5, status=status, conclusion=None)])["action"], "skip")
+        self.assertEqual(decide([run(5, status="in_progress", conclusion=None)], force=True)["action"], "skip")
+
+    def test_switches_stop_it(self):
+        self.assertIn("variable", decide(disabled=True)["reason"])
+        self.assertIn("lab-conductor.json", decide(enabled=False)["reason"])
+        self.assertEqual(decide(disabled=True, force=True)["action"], "skip")
+
+    def test_a_status_refresh_never_starts_anything(self):
+        self.assertEqual(decide(event="workflow_run")["action"], "skip")
+        self.assertEqual(decide(event="workflow_run", force=True)["action"], "skip")
+
+    def test_a_manual_stop_pauses_until_forced(self):
+        runs = [run(60, conclusion="cancelled", number=2), run(200, number=1)]
+        self.assertIn("cancelled", decide(runs)["reason"])
+        self.assertEqual(decide(runs, force=True)["action"], "start")
+
+    def test_a_failure_streak_pauses_until_forced_and_success_resets_it(self):
+        failed = [run(60 * i, conclusion="failure", number=i) for i in range(1, 4)]
+        self.assertEqual(decide(failed)["action"], "skip")
+        self.assertEqual(decide(failed, force=True)["action"], "start")
+        self.assertEqual(decide(failed[:2])["action"], "start")
+        healed = [run(30, number=9)] + failed
+        self.assertEqual(decide(healed)["action"], "start")
+        self.assertEqual(decide(healed)["facts"]["failure_streak"], 0)
+
+    def test_cancelled_runs_do_not_count_as_failures(self):
+        runs = [run(10, conclusion="failure", number=1), run(20, conclusion="cancelled", number=2), run(30, conclusion="failure", number=3)]
+        self.assertEqual(conductor.worker_facts(runs, NOW)["failure_streak"], 2)
+
+    def test_budgets_apply_even_when_forced(self):
+        many = [run(10 + i, number=i) for i in range(48)]
+        self.assertIn("daily", decide(many)["reason"])
+        self.assertEqual(decide(many, force=True)["action"], "skip")
+        self.assertEqual(decide(summary={"entries": 400})["action"], "skip")
+        self.assertEqual(decide(summary={"entries": 400}, force=True)["action"], "skip")
+        self.assertEqual(decide([run(60 * 25 + i, number=i) for i in range(60)])["action"], "start")  # older than 24 h
+
+    def test_other_branches_are_ignored_and_junk_summaries_are_safe(self):
+        other = dict(run(5, status="in_progress", conclusion=None), head_branch="feature")
+        self.assertEqual(decide([other])["action"], "start")
+        self.assertEqual(decide(summary={"entries": "many"})["facts"]["ledger_entries"], 0)
+        self.assertEqual(conductor.decide(CONFIG, [], [], NOW, "schedule", False, False)["action"], "start")
+
+
+class ConfigTests(unittest.TestCase):
+    def test_the_committed_configuration_is_valid_and_matches_the_defaults(self):
+        text = (ROOT / conductor.CONFIG_PATH).read_text(encoding="utf-8")
+        self.assertEqual(conductor.parse_config(text), conductor.DEFAULTS)
+
+    def test_bad_configurations_are_refused(self):
+        good = dict(conductor.DEFAULTS)
+        for bad in ("not json", "[]", json.dumps({**good, "extra": 1}), json.dumps({k: v for k, v in good.items() if k != "enabled"}),
+                    json.dumps({**good, "enabled": "yes"}), json.dumps({**good, "duration_hours": 0}),
+                    json.dumps({**good, "duration_hours": 7}), json.dumps({**good, "experiments_per_session": True}),
+                    json.dumps({**good, "max_worker_runs_per_24h": 97}), json.dumps({**good, "max_failure_streak": "3"})):
+            with self.assertRaises(conductor.ConfigError, msg=bad):
+                conductor.parse_config(bad)
+
+    def test_an_invalid_file_leaves_the_conductor_off(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "c.json").write_text("{}")
+            code = conductor.main(["--config", str(root / "c.json"), "--decision-out", str(root / "d.json"), "--status-out", str(root / "s.json")])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads((root / "d.json").read_text())["action"], "skip")
+
+
+class StatusTests(unittest.TestCase):
+    def test_status_summarises_ci_runs_and_the_ledger(self):
+        summary = {"entries": 19, "by_target": {"unique_sorted": {"entries": 14, "accepted": 12, "rejected": 2, "failed": 0,
+                                                                 "best_speedup_min": 55.7, "last_status": "accepted", "secret": "x"}}}
+        checks = [{"id": 1, "name": "Aether CI", "head_sha": "a" * 40, "status": "completed", "conclusion": "failure", "created_at": "2026-12-12T08:00:00Z"},
+                  {"id": 2, "name": "Aether CI", "head_sha": "b" * 40, "status": "completed", "conclusion": "success", "created_at": "2026-12-12T09:00:00Z"}]
+        decision = decide([run(30)], summary)
+        status = conductor.build_status(decision, [run(30)], checks, summary, "b" * 40, NOW)
+        self.assertEqual(status["schema"], conductor.SCHEMA)
+        self.assertEqual(status["generated_at"], "2026-12-12T12:00:00Z")
+        self.assertEqual([c["run_id"] for c in status["ci_on_main"]], [2])
+        self.assertEqual(status["ledger"]["entries"], 19)
+        self.assertNotIn("secret", status["ledger"]["by_target"]["unique_sorted"])
+        self.assertEqual(status["decision"]["action"], "start")
+
+    def test_command_line_writes_both_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "runs.json").write_text(json.dumps([run(30)]))
+            code = conductor.main(["--runs", str(root / "runs.json"), "--now", "2026-12-12T12:00:00Z", "--config", str(ROOT / conductor.CONFIG_PATH),
+                                   "--decision-out", str(root / "d.json"), "--status-out", str(root / "s.json")])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads((root / "d.json").read_text())["action"], "start")
+            self.assertEqual(json.loads((root / "s.json").read_text())["schema"], conductor.SCHEMA)
+
+
+CONDUCTOR = (ROOT / ".github/workflows/lab-conductor.yml").read_text(encoding="utf-8")
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_triggers_are_schedule_status_refresh_and_manual(self):
+        self.assertRegex(CONDUCTOR, r'cron: "\d+ \*/3 \* \* \*"')
+        self.assertIn('workflows: ["Aether CI"]', CONDUCTOR)
+        self.assertIn("branches: [main]", CONDUCTOR)
+        self.assertNotIn("pull_request", CONDUCTOR)
+
+    def test_it_runs_trusted_main_code_and_never_candidate_code(self):
+        self.assertIn("ref: main", CONDUCTOR)
+        self.assertIn("persist-credentials: false", CONDUCTOR)
+        self.assertNotRegex(CONDUCTOR, r"download-artifact|aether_lab\.session|aether_lab\.agent|--force-with-lease|gh pr merge")
+
+    def test_inputs_reach_the_shell_only_through_the_environment(self):
+        for line in CONDUCTOR.splitlines():
+            if line.strip().startswith(("run:", "python -m", "gh ")):
+                self.assertNotIn("${{ inputs", line)
+        self.assertIn("FORCE: ${{ inputs.force }}", CONDUCTOR)
+        self.assertIn("vars.LAB_CONDUCTOR_DISABLED", CONDUCTOR)
+
+    def test_it_dispatches_only_the_worker_with_the_configured_bounds(self):
+        self.assertEqual(len(re.findall(r"gh workflow run ", CONDUCTOR)), 1)
+        self.assertIn("gh workflow run lab-session-worker.yml", CONDUCTOR)
+        self.assertIn("cycle_number=1", CONDUCTOR)
+
+    def test_status_is_published_to_its_own_branch_only(self):
+        self.assertIn("HEAD:lab-status", CONDUCTOR)
+        self.assertNotRegex(CONDUCTOR, r"HEAD:(main|lab-ledger)")
+
+    def test_actions_are_pinned(self):
+        for line in CONDUCTOR.splitlines():
+            if "uses:" in line:
+                self.assertRegex(line, r"@[0-9a-f]{40}\b")
+
+
+if __name__ == "__main__":
+    unittest.main()
