@@ -1,3 +1,8 @@
+## 4.48 — Attempts chain inside the job (production workflow)
+
+- Production-only: the self-`workflow_run` design of 4.47 was rejected by GitHub and replaced by a job step running `scripts/aether-chain-attempts.sh`. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
+- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
+
 ## 4.47 — Attempts chain without a push (production workflow)
 
 - Production-only change (`aether_test_evolution.yml` chains a finished attempt into the next via `workflow_run`, success only, budget and streak guards); this lab has no such workflow. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
@@ -133,6 +138,6 @@
 
 ## Older releases
 
-Releases before 4.28 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.47; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.28 were removed from this file (before 4.0 in 4.19, 4.1-4.27 in 4.23-4.48; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
