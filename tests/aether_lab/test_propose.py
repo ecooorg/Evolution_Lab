@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 import tempfile
@@ -65,6 +66,12 @@ class DraftTests(unittest.TestCase):
         self.assertIn("range(0, 1000)", draft["entry"])
         with self.assertRaises(propose.ProposalDraftError):
             self.draft(reference="[v for v in values if values.count(v) > 1]")
+
+    def test_annotation_builtins_used_by_the_baseline_join_the_policy(self):
+        names = [n for n in FORM["names"] if n not in ("list", "int")]
+        draft = self.draft(names=names)
+        policy_names = ast.literal_eval(draft["entry"].split("policy=_policy(", 1)[1].split("}, {", 1)[0] + "}")
+        self.assertTrue({"list", "int"} <= policy_names, policy_names)
 
     def test_bad_forms_are_refused(self):
         bad = [{"id": "unique_sorted"}, {"id": "Bad-Id"}, {"id": "x"}, {"output": "dict"}, {"description": "x\ny" * 3},

@@ -84,7 +84,9 @@ def build_prompt(summary: dict) -> str:
         "[v for v in values if v % 2 == 0], sum(1 for v in set(values) if values.count(v) > 1) is NOT allowed), "
         '"baseline" (complete source of one function named like the id with parameter `values: list[int]`, the slow correct version, '
         "no imports, at most 20 lines; syntax limited to def, annotated or plain assignment, for, if, the single comparison `not in`, "
-        "calls, list literals and subscripts, return; NO arithmetic, no other comparison operators, no while, no comprehensions, no and/or; every name it uses must be in `names`), "
+        "calls, list literals and subscripts, return; NO arithmetic, no other comparison operators, no while, no comprehensions, no and/or; every name it uses must be in `names`; "
+        "so choose a task that needs only membership tests, e.g. values that occur more than once, distinct values in reverse order, "
+        "the first value that repeats; a task that needs < or + cannot be written in this subset), "
         '"names" (list of identifiers the candidate may use: the function name, values, and any local variables and builtins), '
         '"calls" (subset of sorted, set, list, len, int), "methods" (subset of "result.append", "result.sort", "seen.add"), '
         '"hints" (3 short strings that guide an optimiser).\n'
@@ -177,7 +179,9 @@ def draft_entry(raw: dict) -> dict:
     outside = sorted({type(node).__name__ for node in ast.walk(module) if not isinstance(node, targets.BASE_NODES)})
     if outside:
         raise ProposalDraftError("baseline syntax outside the lab subset: " + ", ".join(outside[:4]))
-    unknown = sorted({node.id for node in ast.walk(module) if isinstance(node, ast.Name)} - set(names) - {"list", "int"})
+    used = {node.id for node in ast.walk(module) if isinstance(node, ast.Name)}
+    names = sorted(set(names) | (used & {"list", "int"}))  # annotation builtins the baseline uses must be in the policy too
+    unknown = sorted(used - set(names))
     if unknown:
         raise ProposalDraftError("baseline uses names that the policy does not list: " + ", ".join(unknown[:4]))
     calls = raw["calls"]

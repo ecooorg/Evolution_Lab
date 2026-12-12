@@ -1,3 +1,8 @@
+## 4.73 — Lab: annotation builtins join the drafted policy; task shapes in the prompt
+
+- Observed at 60 entries (worker `48997997064`): the registry precheck now returned "baseline failed (ValueError: candidate references a name outside the lab's safe subset)" to the model. Cause: drafting let the baseline use `list`/`int` (annotations) without listing them, but the policy built from the form did not include them, so the lab's own validator refused the baseline. Two other forms used arithmetic and `<`.
+- Drafting adds `list`/`int` to the policy names when the baseline uses them (all existing targets list them). The prompt names task shapes that fit the membership-only baseline syntax. New test `test_annotation_builtins_used_by_the_baseline_join_the_policy` (fails without the change).
+
 ## 4.72 — Lab: clearer reference contract for proposal forms
 
 - Observed at 54 entries (worker `48996398593`): all three forms were refused on the reference expression ("reference uses In", "only dict.fromkeys", "the name range").
