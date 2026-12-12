@@ -1,3 +1,9 @@
+## 4.80 — Lab: the chain survives a session stop; clearer syntax contract; futility penalty
+
+- Found while triaging the owner's list (2026-12-12): the unattended chain had stopped at 17:27. Session `49003281668` ended after two experiments with `repeated_same_failure` (two candidates for the new targets refused by policy), 4.75 handed back to the conductor only on `max_experiments_reached`, and the 30-minute cron never fired. Now every stop that does not need the owner (`notify_owner` false) hands back to the conductor; its budget, failure streak and manual-stop rules still decide. Test updated.
+- `duplicates_sorted` and `first_repeat` had one experiment each, both refused as "syntax outside the lab's safe subset". The refusal now names the node types, and each target's contract prompt lists the allowed syntax (only `not in`; if/else; no `in`, `==`, `<`, and/or, arithmetic, comprehensions).
+- `count_distinct`: 2 accepted, then about 20 rejections, all "dense_duplicates: median ratio 1.00 below 1.10" (with few distinct values the list baseline is already fast, so that input set has no headroom). Research adds `futility_penalty` -0.8 once a target with accepts has 6 or more entries since its last accept; it is still tried, less often. The acceptance rule (every input set above 1.10) is unchanged; whether a set without headroom should count is an owner question in the launch plan. Test `test_a_target_that_keeps_failing_after_early_accepts_is_deprioritised`.
+
 ## 4.79 — Lab: conductor cron every 30 minutes
 
 - Owner decision 2026-12-12 (48-hour data plan, "делай всё что ты предложил"): `lab-conductor.yml` cron `23 */3 * * *` → `7,37 * * * *`, so a chain stopped by a limit or an error is picked up within minutes instead of hours (the 3-hour cron rarely fired). The conductor starts nothing while a session is active; all limits unchanged. Test updated.
@@ -144,26 +150,6 @@
 - Synced: audit 2 archived (`archive/AUDIT2_MOTIVATION_AND_SELF_IMPROVEMENT_arch.md`) with decisions in `docs/AETHER_MOTIVATION.md` section 13 and NEXT.md AD-1 to AD-3; production digest workflow refresh (no lab workflow); EV-11 reached 20 scored attempts in production (`better_than_base` true, shadow).
 - Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
 
-## 4.51 — One task ledger (synced from production)
-
-- `docs/INDEX.md` rule 2 and `test_task_ids_have_one_ledger_in_next_md`: NEXT.md is the only task ledger; other documents cite ids without a status. See production 4.51.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.50 — Audit fixes synced from production
-
-- Same changes as production 4.50: chat Worker context fitted to the 65535-character dispatch limit (`fitContext`), stale versions removed from NEXT.md and ARCHITECTURE.md, status words in `docs/INDEX.md`, new version-consistency test. Test expectation in `test_private_messages_are_encrypted_before_workflow_dispatch` changed with the code.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.49 — Production attempts 97-100 recorded
-
-- Documentation only. In production, one push run chained attempts 97-100 in one job and the baseline cache hit on GitHub (`baseline_cache_hit=1`); calibration scored 14 of 20. Details: production CHANGELOG 4.49.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.48 — Attempts chain inside the job (production workflow)
-
-- Production-only: the self-`workflow_run` design of 4.47 was rejected by GitHub and replaced by a job step running `scripts/aether-chain-attempts.sh`. The lab copy of `test_workflow_safety.py` is synced (its workflow tests are skipped here).
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.48 were removed from this file (before 4.0 in 4.19, 4.1-4.40 in 4.23-4.67, 4.41-4.47 in 4.75-4.78; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
+Releases before 4.52 were removed from this file (before 4.0 in 4.19, 4.1-4.40 in 4.23-4.67, 4.41-4.51 in 4.75-4.80; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
 
 Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.

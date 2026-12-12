@@ -92,6 +92,12 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("unique_sorted", [row["target"] for row in ranking])
         self.assertLess(ranking[-1]["terms"]["stagnation_penalty"], 0)
 
+    def test_a_target_that_keeps_failing_after_early_accepts_is_deprioritised(self):
+        data = summary(count_distinct=stats(31, 2, 46.0, 20), unique_sorted=stats(5, 3, 55.0, 0))
+        row = next(r for r in self.rank(data) if r["target"] == "count_distinct")
+        self.assertLess(row["terms"]["futility_penalty"], 0)
+        self.assertNotEqual(self.rank(data)[0]["target"], "count_distinct")
+
     def test_selection_is_deterministic_and_explains_itself(self):
         data = summary(unique_sorted=stats(3, 2, 40.0))
         first, second = research.decide(data, {}), research.decide(data, {})
@@ -99,7 +105,7 @@ class SelectionTests(unittest.TestCase):
         decision = first[2]
         self.assertEqual(decision["target"], decision["ranking"][0]["target"])
         self.assertEqual(set(decision["ranking"][0]["terms"]), {"exploration", "unproven", "headroom", "repeat_penalty",
-                                                                "stagnation_penalty", "saturation_penalty"})
+                                                                "stagnation_penalty", "futility_penalty", "saturation_penalty"})
 
     def test_a_broken_or_hostile_summary_means_no_experience(self):
         with tempfile.TemporaryDirectory() as directory:

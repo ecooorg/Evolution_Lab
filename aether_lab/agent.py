@@ -63,8 +63,9 @@ def validate_source(source: str, target: targets.Target | None = None) -> ast.Mo
     function = body[0]
     if function.name != target.function or len(function.args.args) != 1:
         raise ValueError(f"candidate must define {target.function}(values)")
-    if any(not isinstance(node, _ALLOWED_NODES) for node in ast.walk(tree)):
-        raise ValueError("candidate contains syntax outside the lab's safe subset")
+    outside = sorted({type(node).__name__ for node in ast.walk(tree) if not isinstance(node, _ALLOWED_NODES)})
+    if outside:
+        raise ValueError("candidate contains syntax outside the lab's safe subset: " + ", ".join(outside[:5]))
     if any(isinstance(node, ast.Name) and node.id not in policy.names for node in ast.walk(tree)):
         raise ValueError("candidate references a name outside the lab's safe subset")
     for node in ast.walk(tree):

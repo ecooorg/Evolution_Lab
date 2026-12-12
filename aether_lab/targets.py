@@ -65,7 +65,9 @@ class Target:
             f"source. The candidate is evaluated by a strict AST allowlist. Use only one function named {self.function} "
             f"with the single parameter values. Allowed identifiers are exactly {names}. Do not add helper functions, "
             f"imports, aliases or extra variable names. Permitted attribute calls: {methods}. "
-            "Use ordinary return/call/list/set syntax only. "
+            "Allowed syntax only: def, assignment, for, if/else, the comparison `not in` (no `in`, `==`, `<` or other "
+            "comparisons, no and/or, no arithmetic, no while, no comprehensions, no lambda), calls, list literals, "
+            "subscripts and return. To test membership write `if value not in seen:` and use else for the other case. "
         )
 
 

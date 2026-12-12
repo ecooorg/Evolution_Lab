@@ -32,7 +32,7 @@ class EventDrivenWorkerTests(unittest.TestCase):
         self.assertIn("gh workflow run lab-conductor.yml", block)
         self.assertIn("-f force=false", block)
         self.assertNotIn("force=true", WORKER)
-        self.assertIn("max_experiments_reached", block)
+        self.assertIn("steps.continuation.outputs.notify_owner != 'true'", block)  # a stop that needs the owner stays stopped
         self.assertIn("steps.gate.outputs.active != 'true'", block)
         self.assertEqual(WORKER.count("gh workflow run lab-conductor.yml"), 1)
 

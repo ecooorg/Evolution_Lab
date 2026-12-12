@@ -106,6 +106,8 @@ def opportunities(experience: dict) -> list[dict]:
             "repeat_penalty": -1.0 if experience["previous_target"] == target_id else 0.0,
             "stagnation_penalty": -0.8 if item["entries"] >= STAGNATION and item["accepted"] == 0
             and item["since_last_accepted"] >= STAGNATION else 0.0,
+            # count_distinct: 2 accepted, then about 20 rejections on one input set without headroom (4.80)
+            "futility_penalty": -0.8 if item["accepted"] and item["since_last_accepted"] >= 2 * STAGNATION else 0.0,
             "saturation_penalty": -1.0 if item["accepted"] >= SATURATED_ACCEPTS
             and (item["best_speedup_min"] or 0) >= SATURATED_SPEEDUP else 0.0,
         }
