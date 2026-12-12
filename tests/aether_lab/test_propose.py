@@ -34,7 +34,7 @@ def ask_with(form):
 class ReadinessTests(unittest.TestCase):
     def test_it_proposes_only_on_a_turn_and_only_when_targets_are_saturated(self):
         self.assertTrue(propose.ready(summary())[0])
-        self.assertFalse(propose.ready(summary(entries=25))[0])
+        self.assertFalse(propose.ready(summary(entries=26))[0])
         self.assertFalse(propose.ready(summary(entries=0))[0])
         weak = {t: {"accepted": 0, "best_speedup_min": None} for t in targets.ids()}
         self.assertFalse(propose.ready(summary(**weak))[0])
@@ -45,7 +45,9 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(propose.PROPOSE_EVERY, 6)
         self.assertTrue(propose.ready(summary(entries=36))[0])
         self.assertTrue(propose.ready(summary(entries=42))[0])
+        self.assertTrue(propose.ready(summary(entries=37))[0])  # the summary may lag by one entry
         self.assertFalse(propose.ready(summary(entries=33))[0])
+        self.assertFalse(propose.ready(summary(entries=38))[0])
         self.assertFalse(propose.ready(summary(entries=3))[0])
 
 
@@ -107,7 +109,7 @@ class ProposalTests(unittest.TestCase):
         self.assertTrue(any("baseline differs" in item for item in result["dynamic"]["registry"]["problems"]))
 
     def test_every_failure_is_a_reason_not_an_exception(self):
-        self.assertIsNone(propose.generate(summary(entries=7), "1", ROOT, ask_with(FORM))[0])
+        self.assertIsNone(propose.generate(summary(entries=8), "1", ROOT, ask_with(FORM))[0])
         for text in ("not json", "[]", "{}", "```json\n{}\n```"):
             proposal, reason = propose.generate(summary(), "1", ROOT, lambda _p, t=text: t)
             self.assertIsNone(proposal)

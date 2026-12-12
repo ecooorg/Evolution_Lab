@@ -57,7 +57,9 @@ def saturated_ids(summary: dict) -> list[str]:
 def ready(summary: dict) -> tuple[bool, str]:
     """Propose only when most targets are saturated, and only every PROPOSE_EVERY ledger entries."""
     entries = summary.get("entries", 0) if isinstance(summary, dict) else 0
-    if not isinstance(entries, int) or entries < PROPOSE_EVERY or entries % PROPOSE_EVERY != 0:
+    # The ledger write of the previous experiment can land after the next worker read the summary (observed: two workers
+    # read 47), so the turn is a multiple of PROPOSE_EVERY or the entry right after it; one open PR bounds the duplicates.
+    if not isinstance(entries, int) or entries < PROPOSE_EVERY or entries % PROPOSE_EVERY > 1:
         return False, f"not a proposal turn (entries {entries}, every {PROPOSE_EVERY})"
     done = saturated_ids(summary)
     if len(done) < MIN_SATURATED_SHARE * len(targets.ids()):
