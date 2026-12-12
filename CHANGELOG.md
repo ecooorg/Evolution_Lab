@@ -1,3 +1,7 @@
+## 4.77 — Lab: daily worker budget 300
+
+- Owner command 2026-12-12, quoted: "подними дневной лимит до 300". Conductor `max_worker_runs_per_24h` 192 → 300 (configuration, default and hard bound; the bad-configuration test now refuses 301). Unchanged: 400 ledger entries, failure streak 3, one active session, gates, isolation, `evolution_enabled=false`.
+
 ## 4.76 — Docs budget fix
 
 - 4.75 left `docs/ROADMAP.md` 71 bytes over its 53000-byte budget (`test_docs_budget.py`). Version-index rows 4.7-4.21 are merged into one row. Documentation only.

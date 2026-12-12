@@ -84,7 +84,7 @@ class ConfigTests(unittest.TestCase):
         for bad in ("not json", "[]", json.dumps({**good, "extra": 1}), json.dumps({k: v for k, v in good.items() if k != "enabled"}),
                     json.dumps({**good, "enabled": "yes"}), json.dumps({**good, "duration_hours": 0}),
                     json.dumps({**good, "duration_hours": 7}), json.dumps({**good, "experiments_per_session": True}),
-                    json.dumps({**good, "max_worker_runs_per_24h": 193}), json.dumps({**good, "max_failure_streak": "3"})):
+                    json.dumps({**good, "max_worker_runs_per_24h": 301}), json.dumps({**good, "max_failure_streak": "3"})):
             with self.assertRaises(conductor.ConfigError, msg=bad):
                 conductor.parse_config(bad)
 
