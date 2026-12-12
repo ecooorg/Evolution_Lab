@@ -3,8 +3,8 @@
     {
       "conclusion": "success",
       "name": "Aether CI",
-      "run_id": 48985913416,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987065849,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "completed"
     },
     {
@@ -17,8 +17,8 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 48986291067,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987429128,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "in_progress"
     },
     {
@@ -45,29 +45,29 @@
     {
       "conclusion": "success",
       "name": "Aether workflow dispatch probe",
-      "run_id": 48986268966,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987405594,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "completed"
     },
     {
       "conclusion": "success",
       "name": "Capabilities",
-      "run_id": 48985913451,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987065868,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "completed"
     },
     {
       "conclusion": "success",
       "name": "Structure",
-      "run_id": 48985913441,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987065981,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "completed"
     },
     {
-      "conclusion": "success",
+      "conclusion": "failure",
       "name": "Supply chain",
-      "run_id": 48985913553,
-      "sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+      "run_id": 48987065872,
+      "sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
       "status": "completed"
     }
   ],
@@ -81,9 +81,9 @@
     "failure_streak": 0,
     "last_completed": "success",
     "ledger_entries": 33,
-    "runs_24h": 94
+    "runs_24h": 93
   },
-  "generated_at": "2026-12-12T14:35:41Z",
+  "generated_at": "2026-12-12T14:47:19Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -113,7 +113,7 @@
     },
     "entries": 33
   },
-  "main_sha": "350ad376460bd8e0d09bc5227240f7f7873a805a",
+  "main_sha": "9e11296e159910f81c8d27322c7dc2ee1cceb95a",
   "recent_worker_runs": [
     {
       "conclusion": "success",
