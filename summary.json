@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 74,
+  "api_requests_total": 75,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.005583968281140939,
@@ -8,7 +8,7 @@
     "speedup_min": 55.690199180873556
   },
   "by_status": {
-    "accepted": 42,
+    "accepted": 43,
     "failed": 1,
     "rejected": 29
   },
@@ -80,12 +80,12 @@
       "since_last_accepted": 0
     },
     "unique_sorted": {
-      "accepted": 19,
+      "accepted": 20,
       "best_candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
       "best_speedup_min": 55.690199180873556,
-      "entries": 21,
+      "entries": 22,
       "failed": 0,
-      "last_run_id": "48999973995",
+      "last_run_id": "49001202201",
       "last_status": "accepted",
       "recent": [
         {
@@ -113,19 +113,13 @@
       "since_last_accepted": 0
     }
   },
-  "entries": 72,
-  "estimated_tokens_total": 32752,
+  "entries": 73,
+  "estimated_tokens_total": 33226,
   "failure_reasons": {
     "candidate_rejected_by_policy": 1,
     "dense_duplicates: median ratio # below required #": 29
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "48995898203",
-      "speedup_min": 55.31224103208853,
-      "status": "accepted"
-    },
     {
       "failure_class": "experimental",
       "run_id": "48996117480",
@@ -239,6 +233,12 @@
       "run_id": "49000937463",
       "speedup_min": 0.998281809465085,
       "status": "rejected"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49001202201",
+      "speedup_min": 41.24684176040595,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1"
