@@ -1,3 +1,7 @@
+## 4.92 — Hourly health check with e-mail alert
+
+- Owner request 2026-12-13. `health-check.yml` and `scripts/health_check.py` (the same engine as in Evolution_Lab, Aether_Reverse and Cognitive_Lab; rules in `.github/health-check.json`) confirm every hour that the tools work and write every value to the job summary: no red workflow on `main`, the experiment loop has recent successful runs, data branches are fresh (the log archive is started when stale), the other repositories' checks ran. The conductor starts the check when the last run is older than 50 minutes, because the cron rarely fires. A problem opens one issue labelled `health` that mentions the owner, so GitHub sends an e-mail; it repeats at most every 12 hours and closes itself on recovery. Tests: `tests/aether/test_health_check.py`. Unchanged: acceptance rules, limits, `evolution_enabled=false`, D-6.
+
 ## 4.91 — Documentation size limits are kept by a script
 
 - Owner request 2026-12-13. The size limits of CHANGELOG.md and docs/ROADMAP.md stay (documents stay readable in one pass), but moving old text by hand after every version bump is replaced by `python scripts/archive_overflow.py`: the oldest CHANGELOG entries go unchanged to a new `archive/CHANGELOG_<old>_to_<new>_arch.md`, the oldest ROADMAP rows are appended to `archive/ROADMAP_STATUS_HISTORY_arch.md`, the newest 5 of each stay and about 1500 bytes of headroom are left. Nothing is deleted. The budget test names the script when a limit is exceeded. Tested in `tests/aether/test_archive_overflow.py`.

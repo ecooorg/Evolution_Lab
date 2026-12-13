@@ -39,4 +39,4 @@ Read this first. It names the one authoritative document per topic, so nothing i
 | Frozen originals of condensed documents | `archive/` | archive (do not read by default) |
 | Documentation map | `docs/INDEX.md` | this file |
 
-Last reviewed against product version **4.91.0**.
+Last reviewed against product version **4.92.0**.

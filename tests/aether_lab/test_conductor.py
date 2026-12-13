@@ -176,9 +176,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("vars.LAB_CONDUCTOR_DISABLED", CONDUCTOR)
 
     def test_it_dispatches_only_the_worker_and_the_watchdog(self):
-        self.assertEqual(len(re.findall(r"gh workflow run ", CONDUCTOR)), 2)
+        self.assertEqual(len(re.findall(r"gh workflow run ", CONDUCTOR)), 3)  # worker, watchdog and (owner request 2026-12-13) the read-only health check
         self.assertIn("gh workflow run lab-session-worker.yml", CONDUCTOR)
         self.assertIn("gh workflow run lab-watchdog.yml", CONDUCTOR)
+        self.assertIn("gh workflow run health-check.yml", CONDUCTOR)
         self.assertIn("cycle_number=1", CONDUCTOR)
         self.assertIn("RECOVER: ${{ inputs.recover }}", CONDUCTOR)
 

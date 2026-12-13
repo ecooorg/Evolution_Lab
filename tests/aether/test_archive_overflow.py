@@ -1,6 +1,5 @@
 """scripts/archive_overflow.py moves the oldest text to archive/ and never deletes it."""
 import importlib.util
-import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]

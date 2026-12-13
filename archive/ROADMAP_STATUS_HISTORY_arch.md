@@ -42,3 +42,20 @@ Rows moved from docs/ROADMAP.md (version history) on 2026-12-13:
 | 4.2.0 | Fix state-size test for the evolution sandbox, which omits `aether/memory` and `aether/state` by …|
 | 4.4.0 | Mark production-workflow-text tests as not applicable in the isolated lab …|
 | 4.5.0 | Record the T2-03 finding: the S3 PSI limit is unreachable with E0–E3 evidence (documentation …|
+| 4.6.0 | Two-stage T2-03 gate (admission PSI 0.30, publication PSI 0.15 with E4), per-attempt phase …|
+| 4.67.0 | Launch plan pointer (docs) | Exact-SHA Actions verification pending |
+| 4.68.0 | Lab: proposal every 6 entries, worker budget 192 | Exact-SHA Actions verification pending |
+| 4.69.0 | Lab: refused proposal forms are retried | Exact-SHA Actions verification pending |
+| 4.70.0 | Lab: drafting prechecks the registry | Exact-SHA Actions verification pending |
+| 4.71.0 | Lab: proposal turn tolerates a lagging summary | Exact-SHA Actions verification pending |
+| 4.72.0 | Lab: clearer reference contract | Exact-SHA Actions verification pending |
+| 4.73.0 | Lab: annotation builtins join the drafted policy | Exact-SHA Actions verification pending |
+| 4.74.0 | Lab: wider reference contract, 5 draft attempts | Exact-SHA Actions verification pending |
+| 4.75.0 | Unattended conductor chain, 5 targets, VGG | Exact-SHA Actions verification pending |
+| 4.76.0 | Fix docs budget (roadmap rows) | Exact-SHA Actions verification pending |
+| 4.77.0 | Lab: worker budget 300 | Exact-SHA Actions verification pending |
+| 4.78.0 | Lab: ledger ceiling 1500 | Exact-SHA Actions verification pending |
+| 4.79.0 | Lab: conductor cron every 30 min | Exact-SHA Actions verification pending |
+| 4.80.0 | Lab: chain survives stops, clearer syntax contract, futility penalty | Exact-SHA Actions verification pending |
+| 4.81.0 | Proposals state a hypothesis; VGG counts manual runs | Exact-SHA Actions verification pending |
+| 4.82.0 | Lab proposal workflow survives an absent docs/proposals | Exact-SHA Actions verification pending |

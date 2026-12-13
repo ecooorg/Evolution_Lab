@@ -59,6 +59,10 @@ The target of each run is chosen by the registry planner described under *Resear
 
 A watchdog (`lab-watchdog.yml`, 4.86) re-dispatches the conductor every ~20 minutes with `recover=true` and re-arms itself, so the lab restarts after a stop without the cron; after a failure streak it allows one probe session per cooldown and gives up at 12 failures in a row (the owner then dispatches the conductor with `force=true`). A session that ends normally hands the next decision back to the conductor (`lab-conductor.yml`, `force=false`), so the lab keeps running without the rarely firing cron; every conductor limit still applies. Assistants do not poll runs; they analyse only when the owner asks (AGENTS.md 14.5). On request: `python -m aether_lab.vgg --ledger-dir <checkout of lab-ledger>` prints Verified Generalization Growth v0 (targets solved, tries to the first accepted entry per target, accepted rate by ledger half, tokens per accepted entry); it is a measurement, not a gate.
 
+## Health check (4.92)
+
+`health-check.yml` runs hourly (and whenever the conductor sees the last run older than 50 minutes), checks the tools of the experiments (no red workflow, recent successful worker, ledger, conductor and watchdog runs, fresh `lab-ledger`, no unrecorded worker run) and shows each value in the job summary. A problem opens one `health` issue that mentions the owner, which GitHub sends by e-mail. Rules: `.github/health-check.json`.
+
 ## Archive of stepping stones and proposer meta-evolution (4.85)
 
 Owner request 2026-12-13 ("добавляй оба этих механизма"): accepting only the single best candidate is greedy and stalls, and the way the lab asks the model was fixed by hand.
