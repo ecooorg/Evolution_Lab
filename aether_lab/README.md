@@ -1,4 +1,4 @@
-# Aether Evolution Lab (0.1.0)
+# Aether Evolution Lab (research package 0.1.0; the repository's own version line, 4.xx, is in the root README and is not this number)
 
 This is a deliberately small, isolated research copy of Aether. It retains the essential cognitive/evolution loop:
 
@@ -11,7 +11,7 @@ This is a deliberately small, isolated research copy of Aether. It retains the e
 
 ## Object of research
 
-The only mutable research target is `aether_lab/target.py`, which implements `unique_sorted(values)`. The initial implementation is intentionally inefficient. The lab does not evolve its own agent, the main Reverse product, or production Aether.
+The research targets are the functions of the registry in `aether_lab/targets.py` (nine since 4.80: `unique_sorted`, `dedupe_stable`, `count_distinct`, `duplicates_sorted`, `first_repeat`, `singles_sorted`, `count_repeated`, `repeated_in_order`, `uniques_in_order`), each with a deliberately inefficient baseline in `aether_lab/baselines/`. `aether_lab/target.py` is the original single target (`unique_sorted`) and is kept as the first baseline. The lab does not evolve its own agent, the main Reverse product, or production Aether.
 
 ## Run
 
@@ -39,21 +39,21 @@ One workflow run is one bounded experiment (timeout 25 minutes) and no runner ev
 - Budget: `max_experiments` and the deadline are checked after every run.
 - Evidence per run: `diagnostics.jsonl`, `evolution-report.json`, `experiment-error.json` on failure, `session-state.json`, `decision.json`, artifact `aether-evolution-lab-session-<run-id>` for 90 days. Artifacts are diagnostics; durable knowledge moves to the `lab-ledger` branch (P1).
 
-The task planner is still bounded to `unique_sorted` until the Research Target Registry (P2) exists.
+The target of each run is chosen by the registry planner described under *Research targets* (since 4.59); `session.py` keeps `unique_sorted` text templates only as the fallback task.
 
 ## Benchmark, Gemini policy and ledger (P1)
 
 - Acceptance needs a reproducible gain above the measured noise on every input set (`benchmark.py`, `benchmark_evaluation` in `evolution-report.json`, every paired round kept).
 - Gemini errors: 429 other key then bounded delay; 5xx and network bounded backoff on the same key; 400/401/403/404 stop; 12 requests per experiment at most; usage in `api-usage.json`.
-- Memory: branch `lab-ledger` (entries, accepted candidates, summary), written only by `lab-ledger.yml` from trusted `main` code, started by the worker with the run id (`workflow_run` does not fire for token-dispatched runs). A past run can be recorded by starting Lab Ledger by hand with its run id while its artifact is within 90 days. Artifacts stay temporary diagnostics. The branch appears after the first worker run on `main` with this workflow.
+- Memory: branch `lab-ledger` (entries, accepted candidates, summary), written only by `lab-ledger.yml` from trusted `main` code, started by the worker with the run id (`workflow_run` does not fire for token-dispatched runs). A past run can be recorded by starting Lab Ledger by hand with its run id while its artifact is within 90 days. Since 4.89 every Ledger run also records every earlier completed worker run without an entry (7-day window, every page of the run list); since 4.90 a temporary error (the artifact list or the download) is retried and counted in `retries.json` instead of skipping the run, and only an artifact that is really absent or a refused one goes to `skipped.txt`. Artifacts stay temporary diagnostics. The branch appears after the first worker run on `main` with this workflow.
 
 ## Isolation (4.58)
 
 `isolation.py` runs every candidate in a child process (`sandbox_child.py`) with no credentials, a scratch directory and limits on memory, CPU, files and wall time. The parent never executes candidate code: it checks size and the AST allowlist, then recomputes the expected outputs itself on visible, benchmark and hidden inputs and applies the benchmark rule to the raw measurements. A child failure is a rejected report with an `isolation` section.
 
-## Research targets (4.59)
+## Research targets (4.59, scoring 4.80)
 
-`targets.py` is the registry (`unique_sorted`, `dedupe_stable`, `count_distinct`). `research.py` picks the next target from the ledger summary (untried first, no immediate repeat, saturated or stagnating targets last), forms a hypothesis from the target's hints and writes `research-cycle.json` with the eleven steps. Add a target by adding an entry, a baseline file and tests.
+`targets.py` is the registry (nine targets, see above). `research.py::opportunities` scores every target from the ledger summary and the previous report and takes the highest score (ties go to registry order); every term is written to `task-decision.json` for audit: `exploration` 3/(1+entries), `unproven` +1 when nothing was accepted yet (else +0.3), `headroom` +0.5 for an accepted target whose best minimum speed ratio is below 2, and penalties: `repeat_penalty` -1 for the target of the previous cycle, `stagnation_penalty` -0.8 after 3 attempts without acceptance, `futility_penalty` -0.8 after 6 rejections since the last acceptance, `saturation_penalty` -1 after 3 acceptances with a ratio of at least 10. The hypothesis is the target's hint selected by the attempt count, the experiment kind (`first`, `explore`, `correctness`, `performance`) comes from the previous report of the same target, and the prompt strategy and parent come from the archive (next sections). With no ledger the choice falls back to registry order. Add a target by adding an entry, a baseline file and tests.
 
 ## Unattended operation and VGG (4.75)
 

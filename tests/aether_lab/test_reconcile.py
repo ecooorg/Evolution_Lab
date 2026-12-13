@@ -74,3 +74,65 @@ class WorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetryAndPaginationTests(unittest.TestCase):
+    def test_runs_are_read_from_json_lines_as_printed_by_gh_paginate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.ndjson"
+            lines = [json.dumps(run(i, 10 + i)) for i in range(1, 251)]  # 250 runs: three pages of 100 are read, not one
+            path.write_text("\n".join(lines) + "\nnot json\n")
+            runs = reconcile.read_runs(path)
+            self.assertEqual(len(runs), 250)
+            self.assertEqual(len(reconcile.backlog(runs, set(), set(), NOW)), 250)
+            path.write_text(json.dumps([run(1, 5)]))
+            self.assertEqual(len(reconcile.read_runs(path)), 1)
+            self.assertEqual(reconcile.read_runs(Path(tmp) / "missing"), [])
+
+    def test_the_backlog_beyond_one_pass_is_reported_and_continued(self):
+        runs = [run(1000 + i, 100 + i) for i in range(reconcile.LIMIT + 7)]
+        first = reconcile.select(runs, set(), set(), NOW, "")
+        self.assertEqual(len(first), reconcile.LIMIT)
+        second = reconcile.select(runs, set(first), set(), NOW, "")
+        self.assertEqual(len(second), 7)
+        self.assertEqual(set(first) | set(second), {str(r["id"]) for r in runs})
+
+    def test_a_temporary_failure_is_counted_then_cleared_and_never_skipped_early(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp)
+            for attempt in range(1, reconcile.MAX_ATTEMPTS):
+                self.assertEqual(reconcile.bump_retry(ledger, "55"), attempt)
+            self.assertEqual(reconcile.skipped_ids(ledger), set())  # still tried again
+            reconcile.clear_retry(ledger, "55")
+            self.assertFalse((ledger / "retries.json").exists())
+            self.assertEqual(reconcile.bump_retry(ledger, "55"), 1)
+
+    def test_after_the_last_attempt_the_run_is_written_to_skipped_and_stays_visible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp)
+            for _ in range(reconcile.MAX_ATTEMPTS):
+                reconcile.bump_retry(ledger, "56")
+            self.assertEqual(reconcile.skipped_ids(ledger), {"56"})
+            self.assertIn("56 retry-exhausted", (ledger / "skipped.txt").read_text())
+            self.assertEqual(reconcile.select([run(56, 5)], set(), reconcile.skipped_ids(ledger), NOW, ""), [])
+
+    def test_command_line_counts_and_clears(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(reconcile.main(["--ledger-dir", tmp, "--bump-retry", "77"]), 0)
+            self.assertEqual(reconcile.load_retries(Path(tmp)), {"77": 1})
+            self.assertEqual(reconcile.main(["--ledger-dir", tmp, "--clear-retry", "77"]), 0)
+            self.assertEqual(reconcile.load_retries(Path(tmp)), {})
+            self.assertEqual(reconcile.load_retries(Path(tmp) / "nowhere"), {})
+
+    def test_the_workflow_reads_every_page_and_tells_a_temporary_error_from_a_missing_artifact(self):
+        text = (ROOT / ".github/workflows/lab-ledger.yml").read_text(encoding="utf-8")
+        self.assertIn("--paginate", text)
+        self.assertNotIn("per_page=100\\' ", text)
+        self.assertIn("retry_to runs.ndjson", text)
+        self.assertIn("--bump-retry", text)
+        self.assertIn("--clear-retry", text)
+        self.assertIn("actions/runs/$id/artifacts", text)  # an absent artifact is read from the list, not guessed from a failed download
+        self.assertRegex(text, r"(?s)no artifact \(never uploaded or expired\).*no-artifact")
+        # a failed download alone must never write to skipped.txt
+        download = text[text.index("gh run download"):text.index("refused by validation")]
+        self.assertNotIn("skipped.txt", download.split("python -m aether_lab.ledger")[0])

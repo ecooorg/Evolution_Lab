@@ -29,7 +29,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check that the run is a worker run on main
         env:
@@ -81,21 +81,46 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           set -uo pipefail
-          gh api "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" \
-            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, head_branch, event}]' > runs.json || echo '[]' > runs.json
-          ids="$(cd trusted && python -m aether_lab.reconcile --runs ../runs.json --ledger-dir ../ledger --input-run-id "$RUN_ID")"
+          # Try a command up to three times with a growing pause: a temporary API or network error is not a missing artifact.
+          retry() { local n; for n in 1 2 3; do "$@" && return 0; [ "$n" = 3 ] || sleep $((n * 8)); done; return 1; }
+          retry_to() { local out="$1" n; shift; for n in 1 2 3; do "$@" > "$out" && return 0; [ "$n" = 3 ] || sleep $((n * 8)); done; return 1; }
+          since="$(date -u -d '168 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          # Every page of the completed worker runs inside the window (not only the newest 100).
+          if retry_to runs.ndjson gh api --paginate "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100&status=completed&created=%3E%3D$since" \
+              --jq '.workflow_runs[] | {id, status, conclusion, created_at, head_branch, event}'; then
+            echo "Worker runs listed: $(wc -l < runs.ndjson)"
+          else
+            echo "::warning::The worker run list could not be read; only the dispatched run is recorded in this pass."
+            : > runs.ndjson
+          fi
+          ids="$(cd trusted && python -m aether_lab.reconcile --runs ../runs.ndjson --ledger-dir ../ledger --input-run-id "$RUN_ID")"
           echo "Runs to record: $(echo $ids | tr '\n' ' ')"
           input_failed=0
           for id in $ids; do
             case "$id" in ''|*[!0-9]*) continue;; esac
             rm -rf artifact
-            if ! gh run download "$id" --repo "$REPOSITORY" --name "aether-evolution-lab-session-$id" --dir artifact > /dev/null 2>&1; then
-              echo "Run $id: no artifact yet or any more."
+            name="aether-evolution-lab-session-$id"
+            if ! count="$(retry gh api "repos/$REPOSITORY/actions/runs/$id/artifacts?per_page=100" \
+                  --jq "[.artifacts[] | select(.name == \"$name\" and (.expired | not))] | length")"; then
+              echo "Run $id: the artifact list could not be read (temporary); it is tried again next pass."
+              (cd trusted && python -m aether_lab.reconcile --ledger-dir ../ledger --bump-retry "$id") > /dev/null
+              [ "$id" != "$RUN_ID" ] || input_failed=1
+              continue
+            fi
+            if [ "$count" = "0" ]; then
+              echo "Run $id: it has no artifact (never uploaded or expired)."
               [ "$id" = "$RUN_ID" ] || echo "$id no-artifact" >> ledger/skipped.txt
+              continue
+            fi
+            if ! retry gh run download "$id" --repo "$REPOSITORY" --name "$name" --dir artifact > /dev/null 2>&1; then
+              echo "Run $id: the artifact exists but could not be downloaded (temporary); it is tried again next pass."
+              (cd trusted && python -m aether_lab.reconcile --ledger-dir ../ledger --bump-retry "$id") > /dev/null
+              [ "$id" != "$RUN_ID" ] || input_failed=1
               continue
             fi
             if (cd trusted && python -m aether_lab.ledger --artifact-dir ../artifact --ledger-dir ../ledger --run-id "$id"); then
               echo "Run $id: recorded."
+              (cd trusted && python -m aether_lab.reconcile --ledger-dir ../ledger --clear-retry "$id")
             else
               echo "Run $id: refused by validation."
               echo "$id refused" >> ledger/skipped.txt

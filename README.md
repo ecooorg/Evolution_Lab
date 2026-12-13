@@ -1,10 +1,10 @@
 # Evolution Lab repository
 
-This is the isolated research/test repository. Production Aether/Reverse is maintained in [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). Lab changes and candidates are not production releases.
+This is the isolated research/test repository. Production Aether/Reverse is maintained in [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse). Lab changes and candidates are not production releases. **Versions:** the number below (4.xx) is this lab's own line, raised on every change here (code, tests, lab workflows, documentation), and `aether_lab.__version__` (0.1.0) is the version of the small research package; neither is comparable with the production release number in Aether_Reverse, and a higher number here does not mean the lab is ahead of production.
 
 # Aether and Reverse (A&R)
 
-Product release: **4.89** (SemVer metadata `4.89.0`). Future product versions advance only as 4.1, 4.2, etc. Production repository: [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse); isolated evolution lab: [ecooorg/Evolution_Lab](https://github.com/ecooorg/Evolution_Lab).
+Product release: **4.90** (SemVer metadata `4.90.0`). Future product versions advance only as 4.1, 4.2, etc. Production repository: [ecooorg/Aether_Reverse](https://github.com/ecooorg/Aether_Reverse); isolated evolution lab: [ecooorg/Evolution_Lab](https://github.com/ecooorg/Evolution_Lab).
 
 The Aether Owner Console uses the authenticated private Worker chat; the composer never falls back to public GitHub Issues. The CLI exposes `environment-registry` for a read-only compatibility-runtime inventory, `compatibility-knowledge` for the sourced Windows/Linux/Mac/Android knowledge base, and `unified-preservation --input FILE` for conservative cross-family L0–L3 oracle reporting. The Aether PWA includes an evidence-backed [Evolution Readiness dashboard](./aether-ui/readiness.html); it is diagnostic-only.
 
@@ -16,7 +16,7 @@ This repository contains two cooperating systems.
 
 **Aether** is an optional Python 3.12 cognitive subsystem that works with Reverse. It keeps persistent memory and a truth-valued knowledge graph, talks to its owner through an authenticated private Worker chat (with a separate legacy Issues integration), consolidates memory nightly, and contains a guarded pipeline for autonomous source evolution that is **currently disabled**.
 
-> **Project status (4.89.0; Package 1 blocked external, Package 2 in progress):** Reverse patches A–P are complete (Patch P closed at 1.5.22). Partial: **Patch Q** remains partial. The authoritative product version, GROUND/TRACE phase status, verification evidence and open limitations are maintained in [Roadmap → Status at a glance](docs/ROADMAP.md#status-at-a-glance). Read [CAPABILITIES.md](docs/CAPABILITIES.md) before relying on any result. GROUND writes remain shadow-only; autonomous evolution remains disabled.
+> **Project status (4.90.0; Package 1 blocked external, Package 2 in progress):** Reverse patches A–P are complete (Patch P closed at 1.5.22). Partial: **Patch Q** remains partial. The authoritative product version, GROUND/TRACE phase status, verification evidence and open limitations are maintained in [Roadmap → Status at a glance](docs/ROADMAP.md#status-at-a-glance). Read [CAPABILITIES.md](docs/CAPABILITIES.md) before relying on any result. GROUND writes remain shadow-only; autonomous evolution remains disabled.
 
 ## Contents
 

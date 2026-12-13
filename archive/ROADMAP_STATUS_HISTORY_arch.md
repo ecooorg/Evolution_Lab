@@ -40,3 +40,5 @@ Rows moved from docs/ROADMAP.md (version history) on 2026-12-13:
 | 4.0.0 | Decimal release baseline; canonical repository split; sevenfold Gemini/evolution budgets | …|
 | 4.1.0 | Candidate-generation hardening (search/replace edits, bounded repair, early applicability check); …|
 | 4.2.0 | Fix state-size test for the evolution sandbox, which omits `aether/memory` and `aether/state` by …|
+| 4.4.0 | Mark production-workflow-text tests as not applicable in the isolated lab …|
+| 4.5.0 | Record the T2-03 finding: the S3 PSI limit is unreachable with E0–E3 evidence (documentation …|

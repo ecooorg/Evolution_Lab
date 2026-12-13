@@ -131,3 +131,14 @@ def test_task_ids_have_one_ledger_in_next_md():
     delivered = state.split("## Delivered", 1)[1].split("\n## ", 1)[0]
     for found in sorted(set(task_id.findall(delivered))):
         assert status[found].lower().startswith("done"), f"EXECUTION_STATE lists {found} as delivered; NEXT.md says: {status[found][:40]}"
+
+
+def test_review_versions_match_package_version():
+    """Audit 2026-12-13: docs/INDEX.md claimed 4.18.0 for months. The review line of each map must equal package.json."""
+    import json
+    import re
+    version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+    for relative in ("AGENTS.md", "docs/INDEX.md"):
+        text = (ROOT / relative).read_text(encoding="utf-8")
+        found = re.findall(r"Last reviewed against product version \*\*(\d+\.\d+\.\d+)\*\*", text)
+        assert found == [version], f"{relative}: {found} != {version}"
