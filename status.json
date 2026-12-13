@@ -17,16 +17,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49081879751,
+      "run_id": 49082342198,
       "sha": "17ac034a9643bf14f7ce2237ade33bc3cadec887",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49081799227,
+      "run_id": 49082340552,
       "sha": "17ac034a9643bf14f7ce2237ade33bc3cadec887",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -36,11 +36,11 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
-      "run_id": 49081801357,
+      "run_id": 49082176728,
       "sha": "17ac034a9643bf14f7ce2237ade33bc3cadec887",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
@@ -79,19 +79,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "last_completed_at": "2026-12-13T07:26:36Z",
-    "ledger_entries": 299,
+    "last_completed_at": "2026-12-13T07:32:43Z",
+    "ledger_entries": 301,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-13T07:27:37Z",
+  "generated_at": "2026-12-13T07:32:50Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -111,11 +114,11 @@
         "rejected": 0
       },
       "dedupe_stable": {
-        "accepted": 25,
+        "accepted": 26,
         "best_speedup_min": 32.99829650125783,
-        "entries": 29,
+        "entries": 30,
         "failed": 4,
-        "last_status": "failed",
+        "last_status": "accepted",
         "rejected": 0
       },
       "duplicates_sorted": {
@@ -161,21 +164,33 @@
       "uniques_in_order": {
         "accepted": 0,
         "best_speedup_min": null,
-        "entries": 54,
-        "failed": 23,
-        "last_status": "rejected",
+        "entries": 55,
+        "failed": 24,
+        "last_status": "failed",
         "rejected": 31
       }
     },
-    "entries": 299
+    "entries": 301
   },
   "main_sha": "17ac034a9643bf14f7ce2237ade33bc3cadec887",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
+      "created_at": "2026-12-13T07:30:49Z",
+      "run_id": 49082176728,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-13T07:28:33Z",
+      "run_id": 49081969697,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "created_at": "2026-12-13T07:26:32Z",
       "run_id": 49081801357,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -217,18 +232,6 @@
       "conclusion": "success",
       "created_at": "2026-12-13T07:11:06Z",
       "run_id": 49080468075,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T07:09:05Z",
-      "run_id": 49080291433,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T07:06:34Z",
-      "run_id": 49080083795,
       "status": "completed"
     }
   ],
