@@ -35,6 +35,10 @@ The owner does not need a local terminal. Do not ask for npm ci, npm test, shell
 - Jobs have explicit timeouts. Concurrency must not cancel a required acceptance run for a newer push.
 - Use manual cross-platform matrices only when platform coverage is required; never claim a matrix passed unless its run is recorded.
 
+## Workflow log archive
+
+GitHub deletes run logs and artifacts after their retention period. `archive_workflow_logs.yml` (hourly cron, manual) runs `.github/scripts/archive_workflow_logs.py` from `main` and copies the full log of every completed run attempt to the branch `workflow-logs`: `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, plus `_index/<day>.tsv` and a `_state.json` cursor. Nothing there is deleted. The branch has no workflows, so its commits start nothing; at most 200 downloads per pass keep the token's API budget for the lab. Read a log with `zcat` or Python `gzip`.
+
 ## Diagnostics in the workflows
 
 The established workflows (`Capabilities`, `Structure`, `Supply chain` and `Mutation testing`) publish downloadable diagnostics on success or failure. Their final artifact is named `<workflow>-<run id>` and contains `AI-DEBUG-SUMMARY.md`, `RUN-INFO.json` and `detailed-logs.zip`. `Mutation testing` also carries the score table and Stryker JSON report (`mutation-report.json`). `Nightly Full Verification` is the deliberate exception: it publishes separate per-OS/Node logs and status tables, an AI debugging summary per matrix cell, and a separate Stryker report when mutation testing is enabled. The Patch N Linux golden expectations remain exercised inside the combined reference-trial suite. The standalone artifacts below describe the established workflow content:
