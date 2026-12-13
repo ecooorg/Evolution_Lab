@@ -1,0 +1,41 @@
+{
+  "api": {
+    "estimated_tokens": 927,
+    "reported_total_tokens": 469,
+    "requests": 2,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 1,
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 5,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For elements_in_order: Use a set to track seen elements in O(1) time..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T15:46:19.255029+00:00",
+  "run_id": "49129536313",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 1,
+      "parent": "random_niche",
+      "style": "crossover"
+    },
+    "id": "s-a6f7560881"
+  },
+  "target": "elements_in_order",
+  "task_kind": "explore"
+}
