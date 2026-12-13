@@ -1,0 +1,48 @@
+{
+  "api": {
+    "estimated_tokens": 744,
+    "reported_total_tokens": 748,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "6d57373bcaac65ff514faad562a884c45bcbd43bfb15694c3d43fc832fd0cdef",
+  "benchmark_reasons": [
+    "dense_duplicates: median ratio 0.999 below required 1.100",
+    "dense_duplicates: candidate won only 0.44 of paired rounds",
+    "mixed: median ratio 1.000 below required 1.100",
+    "mixed: candidate won only 0.67 of paired rounds",
+    "mostly_unique: median ratio 1.005 below required 1.100",
+    "mostly_unique: candidate won only 0.78 of paired rounds"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "10fae6292feb192ca78565affd0441aab17e728d8313423f5422eb2ae1e7ad72",
+  "correctness": "pass",
+  "cycle": 4,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For singles_sorted: build the result in one pass over the seen values, then sort.",
+  "niche": ".append+.sort|loops2|l",
+  "noise": 0.004814337472084355,
+  "parent_sha256": "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640",
+  "recorded_at": "2026-12-13T13:13:04.377426+00:00",
+  "run_id": "49113690937",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 0.9996950105381355,
+  "speedup_min": 0.9973390579470138,
+  "spread": 0.005433150292147299,
+  "status": "rejected",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "random_niche",
+      "style": "legacy"
+    },
+    "id": "s-5e651d93c1"
+  },
+  "target": "singles_sorted",
+  "task_kind": "explore"
+}

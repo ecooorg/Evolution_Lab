@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 519,
+  "api_requests_total": 520,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -97,9 +97,9 @@
     },
     "singles_sorted": {
       "children": {
-        "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640": 10
+        "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640": 11
       },
-      "correct": 36,
+      "correct": 37,
       "elites": {
         ".add+.append+.sort+set|loops2|l": {
           "candidate_sha256": "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640",
@@ -174,7 +174,7 @@
   "by_status": {
     "accepted": 239,
     "failed": 87,
-    "rejected": 133
+    "rejected": 134
   },
   "by_target": {
     "count_distinct": {
@@ -379,10 +379,10 @@
       "accepted": 35,
       "best_candidate_sha256": "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640",
       "best_speedup_min": 35.447667959996245,
-      "entries": 37,
+      "entries": 38,
       "failed": 1,
-      "last_run_id": "49109583395",
-      "last_status": "accepted",
+      "last_run_id": "49113690937",
+      "last_status": "rejected",
       "recent": [
         {
           "failure_class": "none",
@@ -401,12 +401,12 @@
           "status": "accepted"
         },
         {
-          "failure_class": "none",
-          "status": "accepted"
+          "failure_class": "experimental",
+          "status": "rejected"
         }
       ],
-      "rejected": 1,
-      "since_last_accepted": 0
+      "rejected": 2,
+      "since_last_accepted": 1
     },
     "unique_sorted": {
       "accepted": 29,
@@ -475,23 +475,17 @@
       "since_last_accepted": 151
     }
   },
-  "entries": 459,
-  "estimated_tokens_total": 273605,
+  "entries": 460,
+  "estimated_tokens_total": 274349,
   "failure_reasons": {
     "IndentationError": 2,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 73,
     "correctness failed; no timing": 5,
-    "dense_duplicates: median ratio # below required #": 124,
+    "dense_duplicates: median ratio # below required #": 125,
     "regression_tests_failed": 4
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49108816441",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49109080702",
@@ -605,6 +599,12 @@
       "run_id": "49113439281",
       "speedup_min": 0.9919278069228123,
       "status": "rejected"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49113690937",
+      "speedup_min": 0.9973390579470138,
+      "status": "rejected"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -666,14 +666,14 @@
     },
     "s-5e651d93c1": {
       "accepted": 2,
-      "accepted_per_attempt": 0.3333,
-      "correct": 6,
+      "accepted_per_attempt": 0.2857,
+      "correct": 7,
       "genome": {
         "inspirations": 0,
         "parent": "random_niche",
         "style": "legacy"
       },
-      "trials": 6
+      "trials": 7
     },
     "s-65fa6bd4ac": {
       "accepted": 0,
