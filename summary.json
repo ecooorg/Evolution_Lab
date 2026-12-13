@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 246,
+  "api_requests_total": 248,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -143,7 +143,7 @@
   },
   "by_status": {
     "accepted": 178,
-    "failed": 16,
+    "failed": 17,
     "rejected": 48
   },
   "by_target": {
@@ -415,15 +415,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 16,
-      "failed": 7,
-      "last_run_id": "49069741276",
+      "entries": 17,
+      "failed": 8,
+      "last_run_id": "49069916674",
       "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "system",
           "status": "failed"
@@ -439,29 +435,27 @@
         {
           "failure_class": "experimental",
           "status": "failed"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 9,
-      "since_last_accepted": 16
+      "since_last_accepted": 17
     }
   },
-  "entries": 242,
-  "estimated_tokens_total": 135574,
+  "entries": 243,
+  "estimated_tokens_total": 136400,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 2,
-    "candidate_rejected_by_policy": 10,
+    "candidate_rejected_by_policy": 11,
     "correctness failed; no timing": 1,
     "dense_duplicates: median ratio # below required #": 47,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49048708480",
-      "speedup_min": 50.60994315345799,
-      "status": "accepted"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49048975486",
@@ -573,6 +567,12 @@
     {
       "failure_class": "experimental",
       "run_id": "49069741276",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49069916674",
       "speedup_min": null,
       "status": "failed"
     }
