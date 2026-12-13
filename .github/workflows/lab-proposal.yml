@@ -108,6 +108,7 @@ jobs:
           git checkout -q -b "$branch"
           PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.proposals apply --proposal artifact/proposal.json --repo .
           title="$(python -c "import json; print(json.load(open('artifact/proposal.json'))['title'])")"
+          mkdir -p docs/proposals  # the directory may be absent on main; a missing pathspec makes git add fail
           git add -A -- aether_lab tests/aether_lab docs/proposals
           git -c user.name="aether-lab-proposal" -c user.email="noreply@github.com" commit -q -m "lab proposal $id: $title"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"

@@ -196,6 +196,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("git add -A -- aether_lab tests/aether_lab docs/proposals", WORKFLOW)
         self.assertIn("lab-proposal/", WORKFLOW)
 
+    def test_staging_survives_an_absent_proposals_directory(self):
+        create = step("Create the proposal branch and open a pull request (never merged here)")
+        self.assertIn("mkdir -p docs/proposals", create)
+        self.assertLess(create.index("mkdir -p docs/proposals"), create.index("git add -A --"))
+
     def test_only_a_worker_run_on_main_is_accepted_and_actions_are_pinned(self):
         self.assertIn(".github/workflows/lab-session-worker.yml main workflow_dispatch", WORKFLOW)
         for line in WORKFLOW.splitlines():

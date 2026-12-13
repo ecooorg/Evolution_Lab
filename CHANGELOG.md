@@ -1,3 +1,7 @@
+## 4.82 — Lab: proposal workflow no longer fails when docs/proposals is absent
+
+- `Aether Lab Proposal` failed on every accepted proposal since 21:52 UTC 2026-12-12 (runs on `f136073` and `0847d2f`, last 49042496183): `git add -A -- aether_lab tests/aether_lab docs/proposals` exits 128 with "pathspec 'docs/proposals' did not match any files" because the directory does not exist on main, so no `lab-proposal/*` branch or pull request was created. The step now runs `mkdir -p docs/proposals` first; staged paths and verification rules are unchanged. Test `test_staging_survives_an_absent_proposals_directory`.
+
 ## 4.81 — Lab: every proposal states its hypothesis; VGG counts manual runs
 
 - Owner approval 2026-12-12 (specification "Evolutionary Autonomous Improvement", sections 3.2 and 6; audit 6 block D). A target proposal must carry `hypothesis` {claim, control, metric, falsified_if, stop_if}; the verifier refuses one without it, and the pull request body shows it. `propose.hypothesis()` fills it from the acceptance rule (speed ratio >= 1.10 on every set, digest equal) and the research stagnation limit. Verification rules otherwise unchanged.
@@ -144,17 +148,3 @@
 - P0 of the owner lab instructions (archived verbatim in `archive/OWNER_LAB_INSTRUCTIONS_2026-12-12_arch.md`): `lab-session-worker.yml` no longer sleeps (timeout 25 min, one experiment per run); new `aether_lab/control.py` classifies the real experiment outcome (temporary / critical / experimental / system), keeps `session-state.json`, stops after three consecutive system errors, on a repeated identical failure, on a missing previous state, on a failed artifact upload, at the experiment budget or the deadline. `session.py` writes `experiment-error.json` and fails the run on error. Start workflow takes `max_experiments` instead of minutes.
 - Tests changed: `tests/aether/test_workflow_safety.py` and `test_verification_cost.py` as in production 4.55 (ceiling and D-5 values). New: `test_control.py`, `test_workflows.py`, failure evidence test in `test_session.py`.
 - Not changed: gates, thresholds, Critic, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`. Not verified: a real Actions run of the new worker.
-
-## 4.54 — C3/WF-03 confirmed on GitHub
-
-- Documentation only. After 4.52 the digest ran three times from `workflow_run` (03:00-03:02 UTC on 2026-12-12): `48922575352` collected the status and updated tracking issue 63, and the next two (`48922753841`, `48922778166`) skipped as fresh, so the guard works. The scheduled trigger itself is still unreliable on GitHub.
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-## 4.53 — Production 4.52-4.53 synced
-
-- Synced: audit 2 archived (`archive/AUDIT2_MOTIVATION_AND_SELF_IMPROVEMENT_arch.md`) with decisions in `docs/AETHER_MOTIVATION.md` section 13 and NEXT.md AD-1 to AD-3; production digest workflow refresh (no lab workflow); EV-11 reached 20 scored attempts in production (`better_than_base` true, shadow).
-- Not changed: gates, thresholds, allowlist, protected paths, sandbox limits, remote checks, rollback, `evolution_enabled=false`, the 147 ceiling.
-
-Releases before 4.52 were removed from this file (before 4.0 in 4.19, 4.1-4.40 in 4.23-4.67, 4.41-4.51 in 4.75-4.80; this lab has no 4.3 entry). Use `git log -- CHANGELOG.md` to read them. Do not re-add them.
-
-Full text of every release up to 4.18, including those before 4.0, is in `archive/CHANGELOG_to_4.18_arch.md`.
