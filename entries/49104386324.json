@@ -1,0 +1,48 @@
+{
+  "api": {
+    "estimated_tokens": 463,
+    "reported_total_tokens": 438,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "5d81ece615905f2212db6be3a97b9edb7ffd7c66c11228001f6765dbc09733ec",
+  "benchmark_reasons": [
+    "dense_duplicates: median ratio 1.004 below required 1.100",
+    "dense_duplicates: candidate won only 0.67 of paired rounds",
+    "mixed: median ratio 1.006 below required 1.100",
+    "mixed: candidate won only 0.56 of paired rounds",
+    "mostly_unique: median ratio 0.996 below required 1.100",
+    "mostly_unique: candidate won only 0.33 of paired rounds"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "546427a3934171492b8b7bbfe8649a9e3652357d2082ba60b60e783889c92b1a",
+  "correctness": "pass",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For uniques_in_order: Use a set to track seen elements in O(1) time..",
+  "niche": ".append|loops1|m",
+  "noise": 0.004783813322863714,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T11:35:53.000562+00:00",
+  "run_id": "49104386324",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 1.0020213233938726,
+  "speedup_min": 0.9961615212834705,
+  "spread": 0.027391738910895125,
+  "status": "rejected",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "best",
+      "style": "refine_parent"
+    },
+    "id": "s-af5dd07fa3"
+  },
+  "target": "uniques_in_order",
+  "task_kind": "explore"
+}
