@@ -1,3 +1,9 @@
+## 4.86 — Lab watchdog: the 48-hour trial recovers by itself
+
+- Owner request 2026-12-13: make the 48-hour trial continue without failures. Two stops had needed a manual restart: three failed worker runs in a row (a test of mine, 4.83) left the conductor skipping until `force=true`, and GitHub runs the conductor's cron late or not at all. New `lab-watchdog.yml` (dispatch-only, trusted `main` code, `contents: read`, one at a time) waits 20 minutes, asks the conductor to decide with `recover=true`, then arms its own next run; the conductor also arms one whenever none is waiting. After a failure streak `recover` allows ONE probe session per 20-minute cooldown (`RECOVER_STREAK_CAP` 12, then it gives up and waits for `force=true`); a manual stop, `LAB_CONDUCTOR_DISABLED`, `enabled:false` and the budgets are never overridden, and the watchdog stops re-arming in those cases.
+- Limits raised (owner: any limit that helps the project): `max_worker_runs_per_24h` 300→700 (bound 1000; the lab runs about 24 experiments an hour, so 300 would have paused session starts after about 12 hours), `max_ledger_entries` 1500→2000 (about 1400 entries are expected after 48 hours).
+- Unchanged: acceptance rule, AST policy, isolation, targets, proposals. Tests in `tests/aether_lab/test_conductor.py` (recovery, cap, manual stop, budgets, rearm rules, watchdog workflow).
+
 ## 4.85 — Lab: archive of stepping stones and proposer meta-evolution
 
 - Owner request 2026-12-13, quoted: "добавляй оба этих механизма". `aether_lab/archive.py` (MAP-Elites): every correct candidate is kept with an AST niche; parents and up to two inspirations come from the elites. `aether_lab/strategy.py`: the proposer strategy (style, parent mode, inspirations) is selected by Thompson sampling on accepted per attempt, with one-gene mutation; `legacy` (the old prompt) stays as the control. Wired into `research.decide`, `ledger.build_entry` and `summary.json` (`archive`, `strategies`).

@@ -10,6 +10,8 @@ on:
       - ".github/workflows/lab-session-start.yml"
       - ".github/workflows/lab-session-worker.yml"
       - ".github/workflows/lab-session-stop.yml"
+      - ".github/workflows/lab-conductor.yml"
+      - ".github/workflows/lab-watchdog.yml"
   workflow_dispatch:
 
 permissions:

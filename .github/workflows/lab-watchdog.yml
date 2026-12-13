@@ -1,0 +1,69 @@
+name: Aether Lab Watchdog
+
+# Keeps the laboratory running unattended (4.86). GitHub runs scheduled workflows late or not at all, so the schedule alone
+# cannot restart a stopped chain. This workflow waits, asks the conductor to apply its normal rules with recover=true, and
+# arms its own next run while the laboratory should keep running. It starts nothing itself and runs only trusted code from main.
+# Stops re-arming when the conductor is switched off, the owner stopped a session, the ledger budget is spent, or automatic
+# recovery gave up after a long failure streak. The conductor re-arms it whenever it runs and no watchdog is waiting.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: aether-lab-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out trusted code from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Wait
+        run: sleep 1200
+
+      - name: Ask the conductor to decide (it starts a session only when its rules allow)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh workflow run lab-conductor.yml --repo "$REPOSITORY" --ref main -f recover=true
+
+      - name: Arm the next watchdog while the laboratory should keep running
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          DISABLED: ${{ vars.LAB_CONDUCTOR_DISABLED }}
+        run: |
+          set -uo pipefail
+          mkdir -p watchdog
+          gh api "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" \
+            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, updated_at, head_branch}]' > watchdog/runs.json || echo '[]' > watchdog/runs.json
+          if gh api "repos/$REPOSITORY/contents/summary.json?ref=lab-ledger" --jq .content | base64 -d > watchdog/summary.json.tmp; then
+            mv watchdog/summary.json.tmp watchdog/summary.json
+          else
+            echo '{}' > watchdog/summary.json
+          fi
+          PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.conductor --runs watchdog/runs.json --summary watchdog/summary.json \
+            --event watchdog --disabled "${DISABLED:-}" --recover true \
+            --decision-out watchdog/decision.json --status-out watchdog/status.json
+          rearm="$(python -c "import json; print(str(json.load(open('watchdog/decision.json')).get('rearm_watchdog', False)).lower())")"
+          if [ "$rearm" = "true" ]; then
+            gh workflow run lab-watchdog.yml --repo "$REPOSITORY" --ref main && echo "Next watchdog armed."
+          else
+            echo "Watchdog stops: the laboratory is switched off, stopped by the owner, out of budget or gave up."
+          fi

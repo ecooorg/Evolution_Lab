@@ -2,7 +2,7 @@
   "enabled": true,
   "experiments_per_session": 6,
   "duration_hours": 3,
-  "max_worker_runs_per_24h": 300,
+  "max_worker_runs_per_24h": 700,
   "max_failure_streak": 3,
-  "max_ledger_entries": 1500
+  "max_ledger_entries": 2000
 }

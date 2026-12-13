@@ -5,6 +5,9 @@ name: Aether Lab Conductor
 #   .github/lab-conductor.json allow it (daily run budget, ledger entry budget, failure streak, manual stop).
 # - after Aether CI on main: refreshes the status file only.
 # - workflow_dispatch (force=true): the owner resumes after a stop or a failure streak; budget limits still apply.
+# - workflow_dispatch (recover=true, sent by the watchdog every ~20 minutes): after a failure streak, starts ONE probe session per
+#   cooldown (transient causes heal without the owner; gives up at a cap and then waits for force=true).
+# - it also keeps one watchdog (lab-watchdog.yml) alive, so the laboratory does not depend on GitHub running the cron above.
 # Switch off: repository variable LAB_CONDUCTOR_DISABLED=true, or "enabled": false in the configuration.
 # Output for AI readers: `status.json` on the branch `lab-status` (written only by this workflow).
 
@@ -19,6 +22,11 @@ on:
     inputs:
       force:
         description: "true: resume after a manual stop or a failure streak (budget limits still apply)"
+        required: false
+        default: "false"
+        type: string
+      recover:
+        description: "true (sent by the watchdog): one automatic probe session after a failure streak, with a cooldown and a cap"
         required: false
         default: "false"
         type: string
@@ -55,7 +63,7 @@ jobs:
           set -uo pipefail
           mkdir -p conductor
           gh api "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" \
-            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, head_branch}]' > conductor/runs.json || echo '[]' > conductor/runs.json
+            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, updated_at, head_branch}]' > conductor/runs.json || echo '[]' > conductor/runs.json
           gh api "repos/$REPOSITORY/actions/runs?branch=main&per_page=60" \
             --jq '[.workflow_runs[] | {id, name, head_sha, status, conclusion, created_at}]' > conductor/checks.json || echo '[]' > conductor/checks.json
           if gh api "repos/$REPOSITORY/contents/summary.json?ref=lab-ledger" --jq .content | base64 -d > conductor/summary.json.tmp; then
@@ -70,11 +78,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           DISABLED: ${{ vars.LAB_CONDUCTOR_DISABLED }}
           FORCE: ${{ inputs.force }}
+          RECOVER: ${{ inputs.recover }}
         run: |
           set -euo pipefail
           PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.conductor \
             --runs conductor/runs.json --checks conductor/checks.json --summary conductor/summary.json \
-            --event "$EVENT" --main-sha "$(cat conductor/main_sha.txt)" --disabled "${DISABLED:-}" --force "${FORCE:-}" \
+            --event "$EVENT" --main-sha "$(cat conductor/main_sha.txt)" --disabled "${DISABLED:-}" --force "${FORCE:-}" --recover "${RECOVER:-}" \
             --decision-out conductor/decision.json --status-out conductor/status.json
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -101,6 +110,22 @@ jobs:
             -f session_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -f cycle_number=1 \
             -f previous_run_id=""
+
+      - name: Keep one watchdog alive while the laboratory should run
+        # The watchdog re-dispatches this workflow every ~20 minutes and itself again, whether or not GitHub runs the cron.
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          [ -f conductor/decision.json ] || exit 0
+          rearm="$(python -c "import json; print(str(json.load(open('conductor/decision.json')).get('rearm_watchdog', False)).lower())")"
+          [ "$rearm" = "true" ] || { echo "No watchdog needed."; exit 0; }
+          active="$(gh api "repos/$REPOSITORY/actions/workflows/lab-watchdog.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending")] | length' || echo 0)"
+          [ "$active" = "0" ] || { echo "A watchdog is already waiting."; exit 0; }
+          gh workflow run lab-watchdog.yml --repo "$REPOSITORY" --ref main && echo "Watchdog armed."
 
       - name: Publish status.json on the lab-status branch
         if: ${{ always() }}

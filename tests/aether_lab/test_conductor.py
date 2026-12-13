@@ -14,11 +14,11 @@ CONFIG = dict(conductor.DEFAULTS)
 
 def run(minutes_ago, status="completed", conclusion="success", number=1):
     created = (NOW - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return {"id": number, "status": status, "conclusion": conclusion, "created_at": created, "head_branch": "main"}
+    return {"id": number, "status": status, "conclusion": conclusion, "created_at": created, "updated_at": created, "head_branch": "main"}
 
 
-def decide(runs=(), summary=None, event="schedule", disabled=False, force=False, **config):
-    return conductor.decide({**CONFIG, **config}, list(runs), summary or {"entries": 10}, NOW, event, disabled, force)
+def decide(runs=(), summary=None, event="schedule", disabled=False, force=False, recover=False, **config):
+    return conductor.decide({**CONFIG, **config}, list(runs), summary or {"entries": 10}, NOW, event, disabled, force, recover)
 
 
 class DecisionTests(unittest.TestCase):
@@ -55,6 +55,36 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(decide(healed)["action"], "start")
         self.assertEqual(decide(healed)["facts"]["failure_streak"], 0)
 
+    def test_the_watchdog_recovers_one_probe_per_cooldown_after_a_failure_streak(self):
+        failed = [run(30 + 10 * i, conclusion="failure", number=i) for i in range(1, 4)]  # newest finished 40 minutes ago
+        self.assertEqual(decide(failed)["action"], "skip")  # no recover flag: the old rule holds
+        probe = decide(failed, recover=True)
+        self.assertEqual(probe["action"], "start")
+        self.assertIn("recovery probe", probe["reason"])
+        fresh = [run(5, conclusion="failure", number=9)] + failed  # a failure only 5 minutes ago: wait for the cooldown
+        self.assertEqual(decide(fresh, recover=True)["action"], "skip")
+        self.assertEqual(decide([run(5, status="in_progress", conclusion=None)] + failed, recover=True)["action"], "skip")
+
+    def test_recovery_gives_up_at_the_cap_and_never_overrides_a_manual_stop_or_a_budget(self):
+        many = [run(30 + 10 * i, conclusion="failure", number=i) for i in range(1, conductor.RECOVER_STREAK_CAP + 1)]
+        gave_up = decide(many, recover=True)
+        self.assertEqual(gave_up["action"], "skip")
+        self.assertIn("gave up", gave_up["reason"])
+        self.assertFalse(gave_up["rearm_watchdog"])
+        stopped = [run(60, conclusion="cancelled", number=5)] + [run(100 + i, conclusion="failure", number=i) for i in range(3)]
+        self.assertEqual(decide(stopped, recover=True)["action"], "skip")
+        failed = [run(30 + 10 * i, conclusion="failure", number=i) for i in range(1, 4)]
+        self.assertEqual(decide(failed, recover=True, summary={"entries": conductor.DEFAULTS["max_ledger_entries"]})["action"], "skip")
+        self.assertEqual(decide(failed, recover=True, disabled=True)["action"], "skip")
+
+    def test_the_watchdog_keeps_watching_only_while_the_laboratory_should_run(self):
+        self.assertTrue(decide([run(30)])["rearm_watchdog"])
+        self.assertTrue(decide([run(30, conclusion="failure")] * 3)["rearm_watchdog"])  # a streak is what it is there for
+        self.assertFalse(decide([run(30)], disabled=True)["rearm_watchdog"])
+        self.assertFalse(decide([run(30)], enabled=False)["rearm_watchdog"])
+        self.assertFalse(decide([run(30, conclusion="cancelled")])["rearm_watchdog"])
+        self.assertFalse(decide([run(30)], summary={"entries": conductor.DEFAULTS["max_ledger_entries"]})["rearm_watchdog"])
+
     def test_cancelled_runs_do_not_count_as_failures(self):
         runs = [run(10, conclusion="failure", number=1), run(20, conclusion="cancelled", number=2), run(30, conclusion="failure", number=3)]
         self.assertEqual(conductor.worker_facts(runs, NOW)["failure_streak"], 2)
@@ -84,7 +114,7 @@ class ConfigTests(unittest.TestCase):
         for bad in ("not json", "[]", json.dumps({**good, "extra": 1}), json.dumps({k: v for k, v in good.items() if k != "enabled"}),
                     json.dumps({**good, "enabled": "yes"}), json.dumps({**good, "duration_hours": 0}),
                     json.dumps({**good, "duration_hours": 7}), json.dumps({**good, "experiments_per_session": True}),
-                    json.dumps({**good, "max_worker_runs_per_24h": 301}), json.dumps({**good, "max_failure_streak": "3"})):
+                    json.dumps({**good, "max_worker_runs_per_24h": 1001}), json.dumps({**good, "max_failure_streak": "3"})):
             with self.assertRaises(conductor.ConfigError, msg=bad):
                 conductor.parse_config(bad)
 
@@ -145,10 +175,39 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("FORCE: ${{ inputs.force }}", CONDUCTOR)
         self.assertIn("vars.LAB_CONDUCTOR_DISABLED", CONDUCTOR)
 
-    def test_it_dispatches_only_the_worker_with_the_configured_bounds(self):
-        self.assertEqual(len(re.findall(r"gh workflow run ", CONDUCTOR)), 1)
+    def test_it_dispatches_only_the_worker_and_the_watchdog(self):
+        self.assertEqual(len(re.findall(r"gh workflow run ", CONDUCTOR)), 2)
         self.assertIn("gh workflow run lab-session-worker.yml", CONDUCTOR)
+        self.assertIn("gh workflow run lab-watchdog.yml", CONDUCTOR)
         self.assertIn("cycle_number=1", CONDUCTOR)
+        self.assertIn("RECOVER: ${{ inputs.recover }}", CONDUCTOR)
+
+
+WATCHDOG = (ROOT / ".github/workflows/lab-watchdog.yml").read_text(encoding="utf-8")
+
+
+class WatchdogWorkflowTests(unittest.TestCase):
+    def test_it_is_manual_only_and_has_no_schedule_to_depend_on(self):
+        self.assertIn("workflow_dispatch:", WATCHDOG)
+        self.assertNotRegex(WATCHDOG, r"\n  (schedule|push|pull_request|workflow_run):")
+
+    def test_it_runs_trusted_main_code_with_the_least_permissions(self):
+        self.assertIn("ref: main", WATCHDOG)
+        self.assertIn("persist-credentials: false", WATCHDOG)
+        self.assertIn("contents: read", WATCHDOG)
+        self.assertNotIn("contents: write", WATCHDOG)
+        self.assertNotRegex(WATCHDOG, r"download-artifact|aether_lab\.session|aether_lab\.agent|\$\{\{ inputs")
+
+    def test_it_dispatches_only_the_conductor_and_itself_and_never_overlaps(self):
+        self.assertEqual(sorted(re.findall(r"gh workflow run (\S+)", WATCHDOG)), ["lab-conductor.yml", "lab-watchdog.yml"])
+        self.assertIn("-f recover=true", WATCHDOG)
+        self.assertIn("group: aether-lab-watchdog", WATCHDOG)
+        self.assertIn("cancel-in-progress: false", WATCHDOG)
+
+    def test_actions_are_pinned(self):
+        for line in WATCHDOG.splitlines():
+            if "uses:" in line:
+                self.assertRegex(line, r"@[0-9a-f]{40}\b")
 
     def test_status_is_published_to_its_own_branch_only(self):
         self.assertIn("HEAD:lab-status", CONDUCTOR)

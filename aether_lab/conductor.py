@@ -20,7 +20,7 @@ CONFIG_PATH = ".github/lab-conductor.json"
 BOUNDS = {
     "experiments_per_session": (1, 20),
     "duration_hours": (1, 6),
-    "max_worker_runs_per_24h": (1, 300),
+    "max_worker_runs_per_24h": (1, 1000),
     "max_failure_streak": (1, 10),
     "max_ledger_entries": (10, 2000),
 }
@@ -28,10 +28,14 @@ DEFAULTS = {
     "enabled": True,
     "experiments_per_session": 6,
     "duration_hours": 3,
-    "max_worker_runs_per_24h": 300,
+    "max_worker_runs_per_24h": 700,
     "max_failure_streak": 3,
-    "max_ledger_entries": 1500,
+    "max_ledger_entries": 2000,
 }
+# Automatic recovery (4.86): after a failure streak the watchdog may start ONE probe session per cooldown, so a transient
+# cause (an API outage, a flaky runner) heals without the owner; a persistent cause stops at the cap and waits for force=true.
+RECOVER_COOLDOWN_MINUTES = 20
+RECOVER_STREAK_CAP = 12
 
 
 class ConfigError(ValueError):
@@ -76,11 +80,19 @@ def worker_facts(runs: list[dict], now: datetime) -> dict:
         "active": len(active),
         "failure_streak": streak,
         "last_completed": decisive[0]["conclusion"] if decisive else None,
+        "last_completed_at": (decisive[0].get("updated_at") or decisive[0]["created_at"]) if decisive else None,
         "runs_24h": sum(1 for r in runs if _time(r["created_at"]) >= since),
     }
 
 
-def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: str, disabled_variable: bool, force: bool) -> dict:
+def rearm(config: dict, facts: dict, disabled_variable: bool) -> bool:
+    """Whether the watchdog should keep watching: not when switched off, manually stopped, out of ledger budget or given up."""
+    return not (disabled_variable or not config["enabled"] or facts["last_completed"] == "cancelled"
+                or facts["ledger_entries"] >= config["max_ledger_entries"] or facts["failure_streak"] >= RECOVER_STREAK_CAP)
+
+
+def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: str, disabled_variable: bool, force: bool,
+           recover: bool = False) -> dict:
     """Return {action: start|skip, reason, facts, session}. The order of the checks is the order of priority."""
     facts = worker_facts(runs, now)
     entries = summary.get("entries", 0) if isinstance(summary, dict) else 0
@@ -88,7 +100,8 @@ def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: 
     session = {"max_experiments": config["experiments_per_session"], "duration_hours": config["duration_hours"]}
 
     def result(action: str, reason: str) -> dict:
-        return {"action": action, "reason": reason, "facts": facts, "session": session if action == "start" else None}
+        return {"action": action, "reason": reason, "facts": facts, "session": session if action == "start" else None,
+                "rearm_watchdog": rearm(config, facts, disabled_variable)}
 
     if event == "workflow_run":
         return result("skip", "status refresh only")
@@ -105,6 +118,12 @@ def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: 
     if facts["last_completed"] == "cancelled":
         return result("skip", "the last worker run was cancelled (manual stop); dispatch the conductor with force=true to resume")
     if facts["failure_streak"] >= config["max_failure_streak"]:
+        waited = (now - _time(facts["last_completed_at"])).total_seconds() / 60 if facts["last_completed_at"] else 0.0
+        if recover and facts["failure_streak"] < RECOVER_STREAK_CAP and waited >= RECOVER_COOLDOWN_MINUTES \
+                and facts["runs_24h"] < config["max_worker_runs_per_24h"] and facts["ledger_entries"] < config["max_ledger_entries"]:
+            return result("start", f"automatic recovery probe after {facts['failure_streak']} failed worker runs (waited {int(waited)} min)")
+        if recover and facts["failure_streak"] >= RECOVER_STREAK_CAP:
+            return result("skip", f"{facts['failure_streak']} failed worker runs in a row; automatic recovery gave up, fix the cause, then dispatch with force=true")
         return result("skip", f"{facts['failure_streak']} failed worker runs in a row; fix the cause, then dispatch with force=true")
     if facts["runs_24h"] >= config["max_worker_runs_per_24h"]:
         return result("skip", "daily limit of worker runs reached")
@@ -157,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--main-sha", default="")
     parser.add_argument("--disabled", default="")
     parser.add_argument("--force", default="")
+    parser.add_argument("--recover", default="")
     parser.add_argument("--decision-out", type=Path, required=True)
     parser.add_argument("--status-out", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -171,7 +191,8 @@ def main(argv: list[str] | None = None) -> int:
     checks = _load(args.checks, [])
     checks = [c for c in checks if isinstance(c, dict)] if isinstance(checks, list) else []
     summary = _load(args.summary, {})
-    decision = decide(config, runs, summary, now, args.event, args.disabled.lower() == "true", args.force.lower() == "true")
+    decision = decide(config, runs, summary, now, args.event, args.disabled.lower() == "true", args.force.lower() == "true",
+                      args.recover.lower() == "true")
     args.decision_out.write_text(json.dumps(decision, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     status = build_status(decision, runs, checks, summary, args.main_sha, now)
     args.status_out.write_text(json.dumps(status, indent=2, sort_keys=True) + "\n", encoding="utf-8")
