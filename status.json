@@ -17,16 +17,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49082865074,
+      "run_id": 49083519676,
       "sha": "684e7c6f903161e50856cde9682a5530060d8fe1",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49082723672,
+      "run_id": 49083517733,
       "sha": "684e7c6f903161e50856cde9682a5530060d8fe1",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -36,11 +36,11 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
-      "run_id": 49082725613,
+      "run_id": 49083326502,
       "sha": "684e7c6f903161e50856cde9682a5530060d8fe1",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
@@ -79,19 +79,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "status refresh only",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "last_completed_at": "2026-12-13T07:37:08Z",
-    "ledger_entries": 309,
+    "last_completed_at": "2026-12-13T07:46:15Z",
+    "ledger_entries": 319,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-13T07:38:54Z",
+  "generated_at": "2026-12-13T07:46:23Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -127,9 +130,9 @@
         "rejected": 1
       },
       "first_repeat": {
-        "accepted": 28,
+        "accepted": 29,
         "best_speedup_min": 13.70244655507351,
-        "entries": 29,
+        "entries": 30,
         "failed": 1,
         "last_status": "accepted",
         "rejected": 0
@@ -151,31 +154,49 @@
         "rejected": 0
       },
       "unique_sorted": {
-        "accepted": 24,
+        "accepted": 29,
         "best_speedup_min": 59.46955549127717,
-        "entries": 35,
-        "failed": 6,
-        "last_status": "rejected",
-        "rejected": 5
+        "entries": 42,
+        "failed": 7,
+        "last_status": "accepted",
+        "rejected": 6
       },
       "uniques_in_order": {
         "accepted": 0,
         "best_speedup_min": null,
-        "entries": 57,
+        "entries": 59,
         "failed": 25,
         "last_status": "rejected",
-        "rejected": 32
+        "rejected": 34
       }
     },
-    "entries": 309
+    "entries": 319
   },
   "main_sha": "684e7c6f903161e50856cde9682a5530060d8fe1",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
+      "created_at": "2026-12-13T07:44:01Z",
+      "run_id": 49083326502,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-13T07:41:51Z",
+      "run_id": 49083141759,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-13T07:39:08Z",
+      "run_id": 49082897246,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "created_at": "2026-12-13T07:37:06Z",
       "run_id": 49082725613,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -211,24 +232,6 @@
       "conclusion": "success",
       "created_at": "2026-12-13T07:24:12Z",
       "run_id": 49081600736,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T07:22:05Z",
-      "run_id": 49081418812,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T07:19:28Z",
-      "run_id": 49081186223,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T07:17:12Z",
-      "run_id": 49080995925,
       "status": "completed"
     }
   ],
