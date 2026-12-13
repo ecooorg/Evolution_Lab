@@ -1,0 +1,49 @@
+{
+  "api": {
+    "estimated_tokens": 817,
+    "reported_total_tokens": 412,
+    "requests": 2,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 1,
+    "ok": 1
+  },
+  "baseline_sha256": "5d81ece615905f2212db6be3a97b9edb7ffd7c66c11228001f6765dbc09733ec",
+  "benchmark_reasons": [
+    "dense_duplicates: median ratio 0.989 below required 1.100",
+    "dense_duplicates: candidate won only 0.00 of paired rounds",
+    "mixed: median ratio 1.000 below required 1.100",
+    "mixed: candidate won only 0.44 of paired rounds",
+    "mostly_unique: median ratio 1.002 below required 1.100",
+    "mostly_unique: candidate won only 0.67 of paired rounds"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "7ac705ce9e587784fddab961b8b11f385c73d557576e8bce20647ead53678529",
+  "correctness": "pass",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For uniques_in_order: Preserve order while achieving linear time complexity..",
+  "niche": ".append|loops1|m",
+  "noise": 0.0038194800248481276,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T05:11:50.994800+00:00",
+  "run_id": "49070186755",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 1.000130646377421,
+  "speedup_min": 0.9885622230642689,
+  "spread": 0.0017855344436072814,
+  "status": "rejected",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "best",
+      "style": "legacy"
+    },
+    "id": "s-a1aeeda6c0"
+  },
+  "target": "uniques_in_order",
+  "task_kind": "explore"
+}
