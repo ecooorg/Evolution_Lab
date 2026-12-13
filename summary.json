@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 241,
+  "api_requests_total": 243,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -143,7 +143,7 @@
   },
   "by_status": {
     "accepted": 178,
-    "failed": 14,
+    "failed": 15,
     "rejected": 47
   },
   "by_target": {
@@ -415,15 +415,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 13,
-      "failed": 5,
-      "last_run_id": "49069167961",
+      "entries": 14,
+      "failed": 6,
+      "last_run_id": "49069323286",
       "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "failed"
@@ -439,29 +435,27 @@
         {
           "failure_class": "system",
           "status": "failed"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 8,
-      "since_last_accepted": 13
+      "since_last_accepted": 14
     }
   },
-  "entries": 239,
-  "estimated_tokens_total": 133480,
+  "entries": 240,
+  "estimated_tokens_total": 134253,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 2,
-    "candidate_rejected_by_policy": 8,
+    "candidate_rejected_by_policy": 9,
     "correctness failed; no timing": 1,
     "dense_duplicates: median ratio # below required #": 46,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49048124460",
-      "speedup_min": 30.473583421621505,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49048291635",
@@ -575,10 +569,27 @@
       "run_id": "49069167961",
       "speedup_min": null,
       "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49069323286",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
   "strategies": {
+    "s-5e651d93c1": {
+      "accepted": 0,
+      "accepted_per_attempt": null,
+      "correct": 0,
+      "genome": {
+        "inspirations": 0,
+        "parent": "random_niche",
+        "style": "legacy"
+      },
+      "trials": 0
+    },
     "s-65fa6bd4ac": {
       "accepted": 0,
       "accepted_per_attempt": null,
