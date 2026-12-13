@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 231,
+  "api_requests_total": 232,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.009012989063257733,
@@ -10,7 +10,7 @@
   "by_status": {
     "accepted": 178,
     "failed": 7,
-    "rejected": 43
+    "rejected": 44
   },
   "by_target": {
     "count_distinct": {
@@ -281,15 +281,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 5,
+      "entries": 6,
       "failed": 1,
-      "last_run_id": "49049869354",
+      "last_run_id": "49050021732",
       "last_status": "rejected",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "failed"
@@ -305,28 +301,26 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "rejected"
         }
       ],
-      "rejected": 4,
-      "since_last_accepted": 5
+      "rejected": 5,
+      "since_last_accepted": 6
     }
   },
-  "entries": 228,
-  "estimated_tokens_total": 129096,
+  "entries": 229,
+  "estimated_tokens_total": 129537,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 1,
     "candidate_rejected_by_policy": 5,
     "correctness failed; no timing": 1,
-    "dense_duplicates: median ratio # below required #": 42
+    "dense_duplicates: median ratio # below required #": 43
   },
   "recent": [
-    {
-      "failure_class": "system",
-      "run_id": "49045714627",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "none",
       "run_id": "49045898380",
@@ -439,6 +433,12 @@
       "failure_class": "experimental",
       "run_id": "49049869354",
       "speedup_min": 0.9991609459931317,
+      "status": "rejected"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49050021732",
+      "speedup_min": 0.9925402512433379,
       "status": "rejected"
     }
   ],
