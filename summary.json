@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 410,
+  "api_requests_total": 411,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -153,7 +153,7 @@
     },
     "uniques_in_order": {
       "children": {},
-      "correct": 46,
+      "correct": 47,
       "elites": {
         ".append|loops1|m": {
           "candidate_sha256": "7ac705ce9e587784fddab961b8b11f385c73d557576e8bce20647ead53678529",
@@ -174,7 +174,7 @@
   "by_status": {
     "accepted": 210,
     "failed": 48,
-    "rejected": 92
+    "rejected": 93
   },
   "by_target": {
     "count_distinct": {
@@ -445,9 +445,9 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 77,
+      "entries": 78,
       "failed": 30,
-      "last_run_id": "49089112410",
+      "last_run_id": "49089548979",
       "last_status": "rejected",
       "recent": [
         {
@@ -471,27 +471,21 @@
           "status": "rejected"
         }
       ],
-      "rejected": 47,
-      "since_last_accepted": 77
+      "rejected": 48,
+      "since_last_accepted": 78
     }
   },
-  "entries": 350,
-  "estimated_tokens_total": 216776,
+  "entries": 351,
+  "estimated_tokens_total": 217241,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 36,
     "correctness failed; no timing": 3,
-    "dense_duplicates: median ratio # below required #": 85,
+    "dense_duplicates: median ratio # below required #": 86,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49085431514",
-      "speedup_min": 0.9836284237959741,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "49085616175",
@@ -605,6 +599,12 @@
       "run_id": "49089292270",
       "speedup_min": 24.177444590803777,
       "status": "accepted"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49089548979",
+      "speedup_min": 0.9956974565038597,
+      "status": "rejected"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -688,14 +688,14 @@
     },
     "s-884fcd8677": {
       "accepted": 2,
-      "accepted_per_attempt": 0.5,
-      "correct": 4,
+      "accepted_per_attempt": 0.4,
+      "correct": 5,
       "genome": {
         "inspirations": 1,
         "parent": "curious",
         "style": "refine_parent"
       },
-      "trials": 4
+      "trials": 5
     },
     "s-9456f2aafc": {
       "accepted": 5,
