@@ -1,3 +1,8 @@
+## 4.88 — Lab ledger fixed (regression of 4.87)
+
+- 4.87 replaced `${{ inputs.run_id }}` by `$RUN_ID` in the commit step of `lab-ledger.yml`, but that step had no `env: RUN_ID`, so every `Aether Lab Ledger` run from 06:15 to 06:25 UTC failed with "unbound variable" and recorded nothing (five experiments). Found from the owner's question. The step now defines `RUN_ID`; test `test_every_step_that_reads_a_shell_variable_defines_it` pins it. The five missed experiments are recorded again from their stored artifacts.
+- Cause of my miss: the workflow was not executed before the push; the unit tests read the file only for text.
+
 ## 4.87 — Workflow hygiene found by the audit
 
 - Owner request 2026-12-13: fix what the audit found. `lab-ledger.yml` no longer interpolates `inputs.run_id` into the commit command (it uses the validated `RUN_ID` variable); dispatch-only workflows (`aether_api_deploy`, `aether_dispatch_probe`, `aether_gemini_smoke`, `aether_remote_dispatch_test`, `aether_rollback`, `aether_rollback_guard_test`) get a `concurrency` group without cancelling; `aether_pages.yml` gets a 10-minute timeout. Push-triggered workflows are not given concurrency groups, because a pending run would be dropped and an exact-SHA verification lost.
@@ -127,16 +132,4 @@
 - `.github/workflows/lab-conductor.yml` (trusted code from `main`, never runs candidates): every 3 hours it starts one bounded worker session (6 experiments, 3 h) when none is active. Pauses: repository variable `LAB_CONDUCTOR_DISABLED=true`, `"enabled": false`, a cancelled worker run (manual stop), 3 failed worker runs in a row. Budgets that even `force=true` cannot bypass: 48 worker runs per 24 h, 400 ledger entries. Limits are in `.github/lab-conductor.json`, bounded and validated in `aether_lab/conductor.py`; an invalid file keeps it off.
 - It also refreshes after `Aether CI` on main and writes `status.json` (main SHA, CI per workflow, recent worker runs, ledger counts, the decision with its reason) to the branch `lab-status`, written only by this workflow.
 - Tests: `test_conductor.py` (20: decisions, bounds, status, workflow rules). Not changed: gates, limits, isolation, `evolution_enabled=false`, production. Observed on GitHub: manual dispatch `48958948354` succeeded and wrote `status.json`; it skipped (24 h budget: 100 worker runs). A forced dispatch after 4.65 started the first session `48981056455` (6 of 6 experiments ok).
-
-## 4.61 — Lab: proposals are verified independently and become pull requests (LAB-P3)
-
-- `aether_lab/proposals.py`: a proposal (`aether-lab-proposal@1`, ≤5 files, ≤40 KB, evidence run ids) may only add baselines, `test_*.py` files and `docs/proposals/*.md`, or add ≤2 research targets to `targets.py` (checked on the syntax tree: existing entries and the rest of the module unchanged; policies limited to safe calls/methods). Workflows, control, isolation, benchmark, ledger, agent and docs cannot be proposed. Secrets and network/process imports are refused.
-- Independent check in a throw-away copy with a stripped environment: registry self-check (baseline equals reference on fixtures and hidden inputs) and the whole lab test suite with the proposal applied.
-- `.github/workflows/lab-proposal.yml` (dispatch with a worker run id): verifies with code from `main` and without credentials, then pushes `lab-proposal/<id>` and opens a PR. It never merges; the owner decides.
-- Tests: `test_proposals.py` (18). Three tests in `test_research.py` assumed exactly three registry targets; they now derive the set from the registry (assertions otherwise unchanged). Not changed: gates, limits, `evolution_enabled=false`. Not verified on GitHub: the workflow itself (no run yet); nothing generates proposals yet.
-
-## 4.60 — Lab: knowledge reuse from the ledger (LAB-P2)
-
-- Summary `by_target` names `best_candidate_sha256`. The worker fetches those accepted sources (valid hashes only, read-only token) next to the summary; `research.recall` re-checks hash, size and the target's own syntax policy and adds the source to the task as data ("do not return it unchanged"). Anything missing, altered or foreign is ignored. `task-decision.json` records `knowledge`.
-- Tests: 4 new in `test_research.py`. Not changed: gates, limits, the isolated execution, `evolution_enabled=false`. Not verified on GitHub yet (4.59 also awaits its first session).
 

@@ -91,6 +91,8 @@ jobs:
 
       - name: Commit and push the ledger branch
         if: ${{ steps.artifact.outcome == 'success' }}
+        env:
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
           cd ledger

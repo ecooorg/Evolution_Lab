@@ -88,3 +88,12 @@ class ResearchRegistryWiringTests(unittest.TestCase):
         upload = step(WORKER, "Upload cycle evidence and session state")
         self.assertIn("path: aether-lab-output/", upload)
         self.assertNotIn("aether-lab-ledger", upload)
+
+
+class LedgerWorkflowTests(unittest.TestCase):
+    def test_every_step_that_reads_a_shell_variable_defines_it(self):
+        # 4.87 used $RUN_ID in a step without `env: RUN_ID`; every ledger run failed with "unbound variable" for 10 minutes.
+        text = (ROOT / ".github/workflows/lab-ledger.yml").read_text(encoding="utf-8")
+        for step in re.split(r"(?m)^      - ", text)[1:]:
+            if re.search(r"\$RUN_ID|\$\{RUN_ID", step):
+                self.assertRegex(step, r"(?m)^\s+RUN_ID: ", step.splitlines()[0])
