@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 269,
+  "api_requests_total": 270,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -153,7 +153,7 @@
   },
   "by_status": {
     "accepted": 181,
-    "failed": 20,
+    "failed": 21,
     "rejected": 54
   },
   "by_target": {
@@ -425,15 +425,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 24,
-      "failed": 9,
-      "last_run_id": "49072498831",
-      "last_status": "rejected",
+      "entries": 25,
+      "failed": 10,
+      "last_run_id": "49072757130",
+      "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "rejected"
@@ -449,29 +445,27 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "system",
+          "status": "failed"
         }
       ],
       "rejected": 15,
-      "since_last_accepted": 24
+      "since_last_accepted": 25
     }
   },
-  "entries": 255,
-  "estimated_tokens_total": 146939,
+  "entries": 256,
+  "estimated_tokens_total": 147350,
   "failure_reasons": {
     "IndentationError": 1,
-    "SyntaxError": 2,
+    "SyntaxError": 3,
     "candidate_rejected_by_policy": 14,
     "correctness failed; no timing": 2,
     "dense_duplicates: median ratio # below required #": 52,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49068575613",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49068809803",
@@ -585,6 +579,12 @@
       "run_id": "49072498831",
       "speedup_min": 0.9856570303519728,
       "status": "rejected"
+    },
+    {
+      "failure_class": "system",
+      "run_id": "49072757130",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
