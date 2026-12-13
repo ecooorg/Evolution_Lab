@@ -155,6 +155,8 @@ def rebuild_summary(ledger_dir: Path) -> dict:
     return {
         "schema": SUMMARY_SCHEMA, "entries": len(entries), "by_target": _by_target(entries),
         "by_status": {s: sum(1 for e in entries if e["status"] == s) for s in sorted(STATUSES)},
+        "distinct_accepted_total": len({e["candidate_sha256"] for e in entries if e["status"] == "accepted" and e.get("candidate_sha256")}),
+        "rate_limited_entries": sum(1 for e in entries if (e.get("api_status_counts") or {}).get("http_429")),
         "best": None if best is None else {k: best[k] for k in ("run_id", "candidate_sha256", "speedup_min", "speedup_median", "noise")},
         "api_requests_total": sum(int(e.get("api", {}).get("requests", 0)) for e in entries),
         "estimated_tokens_total": sum(int(e.get("api", {}).get("estimated_tokens", 0)) for e in entries),
@@ -179,16 +181,22 @@ def _by_target(entries: list[dict]) -> dict:
     for entry in entries:
         item = result.setdefault(entry.get("target", "unique_sorted"), {
             "entries": 0, "accepted": 0, "rejected": 0, "failed": 0, "best_speedup_min": None,
-            "best_candidate_sha256": None, "last_status": None, "last_run_id": None, "since_last_accepted": 0, "recent": []})
+            "best_candidate_sha256": None, "last_status": None, "last_run_id": None, "since_last_accepted": 0, "recent": [],
+            "distinct_accepted": 0, "_accepted_shas": set()})
         item["entries"] += 1
         item[entry["status"]] += 1
         speed = entry.get("speedup_min")
         if entry["status"] == "accepted" and speed and (item["best_speedup_min"] is None or speed > item["best_speedup_min"]):
             item["best_speedup_min"] = speed
             item["best_candidate_sha256"] = entry.get("candidate_sha256")
+        if entry["status"] == "accepted" and entry.get("candidate_sha256"):
+            item["_accepted_shas"].add(entry["candidate_sha256"])  # 4.97: repeats of one candidate are not new knowledge
+            item["distinct_accepted"] = len(item["_accepted_shas"])
         item["since_last_accepted"] = 0 if entry["status"] == "accepted" else item["since_last_accepted"] + 1
         item["last_status"], item["last_run_id"] = entry["status"], entry["run_id"]
         item["recent"] = (item["recent"] + [{"status": entry["status"], "failure_class": entry.get("failure_class", "none")}])[-5:]
+    for item in result.values():
+        item.pop("_accepted_shas", None)
     return dict(sorted(result.items()))
 
 

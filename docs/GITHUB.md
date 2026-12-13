@@ -37,7 +37,7 @@ The owner does not need a local terminal. Do not ask for npm ci, npm test, shell
 
 ## Workflow log archive
 
-GitHub deletes run logs and artifacts after their retention period. `archive_workflow_logs.yml` (hourly cron, manual) runs `.github/scripts/archive_workflow_logs.py` from `main` and copies the full log of every completed run attempt to the branch `workflow-logs`: `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, plus `_index/<day>.tsv` and a `_state.json` cursor. Nothing there is deleted. The branch has no workflows, so its commits start nothing; at most 200 downloads per pass keep the token's API budget for the lab. Read a log with `zcat` or Python `gzip`.
+GitHub deletes run logs and artifacts after their retention period. `archive_workflow_logs.yml` (hourly cron, manual) runs `.github/scripts/archive_workflow_logs.py` from `main` and copies the full log of every completed run attempt to the branch `workflow-logs`: `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, plus `_index/<day>.tsv` and a `_state.json` cursor. Nothing there is deleted. The branch has no workflows, so its commits start nothing; at most 500 downloads per pass (4.97, was 200: the lab produced logs faster than 200 an hour) keep the token's API budget for the lab. Read a log with `zcat` or Python `gzip`.
 
 ## Diagnostics in the workflows
 

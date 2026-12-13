@@ -1,3 +1,12 @@
+## 4.97 — Audit corrections for day two (solvability, distinct candidates, parking, archiver)
+
+- Owner command 2026-12-13: apply every correction from the 24-hour audit (`archive/AUDIT_24H_CONTROL_2026-12-13_arch.md`).
+- Solvability gate: a proposed target must ship `baselines/<id>_fast.py`, a faster correct solution that passes the target's own policy, equals the reference and beats the baseline by the acceptance rule (`proposals.solvability_problems`, run in `registry-report`, so the drafting precheck and the independent verifier both apply it). The drafting form has a new key `fast`. Targets that existed before this rule are exempt; the two repaired targets got their fast files anyway.
+- Distinct candidates: ledger summary adds `by_target.<id>.distinct_accepted`, `distinct_accepted_total` and `rate_limited_entries`. Planner terms: `parked_penalty` (-4.0 when a target has 0 accepted after 18 entries) and `duplicate_penalty` (-1.5 when at least 6 accepted are at most a third distinct), so a stuck or repeating target can no longer win the ranking on novelty alone.
+- Rate limits: no code change; the audit's 429 count mostly reflects retries across the seven keys, which succeed (`rate_limited_entries` now makes this visible). 
+- Log archiver: default 500 downloads per pass (was 200) so the archive catches up with the lab; same change in the other two repositories.
+- Tests: `tests/aether_lab/test_audit_rules.py`, `SolvabilityTests` in `test_proposals.py`, updated proposer form. Unchanged: acceptance rule, isolation, budgets, `evolution_enabled=false`, D-6.
+
 ## 4.96 — Two unsolvable lab targets fixed
 
 - Owner-requested 24-hour control of the 48-hour trial (2026-12-13). Finding: `uniques_in_order` (172 attempts) and `elements_in_order` (45) had 0 accepted: their policy allowed only `len`, `list` and `result.append`, while the hints and the reference solution need a set, so every faster candidate was refused (`candidate_rejected_by_policy`) or equal in speed (`dense_duplicates` below the 1.10 ratio). About 46 % of the last 24 hours of experiments went to them.
@@ -131,27 +140,3 @@
 
 - A1 observation: session `48988972753` (dispatch) ran 6 experiments; the drafting step reached its first proposal turn at 36 entries (worker `48989774545`), Gemini filled the form, and the validator refused it ("reference attributes: only dict.fromkeys"); no PR. Ledger now 39 entries.
 - `aether_lab/propose.generate`: up to `DRAFT_ATTEMPTS` = 3 model calls per turn; after a refusal the same prompt is sent again with the validator's reason. The validator, the verifier, the turn rule and one open PR are unchanged. New test `test_a_refused_form_is_sent_back_with_the_reason_at_most_three_times`.
-
-## 4.68 — Lab: proposal every 6 entries, worker budget 192
-
-- Owner decisions 2026-12-12 (chat answers to the launch-plan questions): "Yes, both" (proposal turn every 6 ledger entries instead of 12; conductor worker budget 192 runs per 24 h, the existing hard bound, instead of 120) and "You, after the verifier" (the assistant may merge a `lab-proposal/*` pull request after the independent verifier and CI are green; workflows still never merge by code).
-- `aether_lab/propose.py`: `PROPOSE_EVERY` 12 → 6. `.github/lab-conductor.json` and `conductor.DEFAULTS`: `max_worker_runs_per_24h` 120 → 192; the budget test now fills the configured budget instead of a literal 120 (assertion unchanged). New test `test_proposal_turn_every_six_entries`. Not changed: saturation rule (2 of 3 targets), one open proposal PR, verifier, isolation, gates, 400 ledger entries, `evolution_enabled=false`.
-- Supply chain `48987065872` on `9e11296e` failed only on an npm registry attestation of `@babel/generator@8.0.10` (the same lockfile passed in `48985913553`); failed job re-run, no check changed.
-
-## 4.67 — Launch plan pointer
-
-- Documentation only: `NEXT.md` points to the single launch plan in production (`docs/EVOLUTION_LAUNCH_PLAN.md`), ceiling text corrected to 300, first observed conductor session recorded in 4.62.
-
-## 4.66 — Owner report format rule
-
-- Documentation only. `AGENTS.md` section 13 records the owner rule of 2026-12-12: replies are extremely short; if all stage tasks were done without remarks, only that is said.
-
-## 4.65 — Lab: daily worker budget 120
-
-- Owner permission to raise lab limits. The daily worker-run budget of the conductor goes from 48 to 120 (hard bound in `conductor.py` from 96 to 192) because 97 runs of earlier manual chains kept it skipping ("budget limit reached even though forced", dispatch `48978363416`). Unchanged: 400 ledger entries, failure streak 3, one active session, gates, isolation, `evolution_enabled=false`.
-- Test changed: the bad-configuration test now refuses 193 instead of 97 (the old upper bound); the budget test uses 120 runs.
-
-## 4.64 — Lab: second model as a separate quota pool
-
-- `gemini.complete()`: when every key is rate limited (HTTP 429) on the configured model, the same keys are tried once on `gemini-3.1-flash-lite` (a separate quota) before the bounded waits begin; other errors do not switch models. Counted as `fallback_model` in the usage. Owner request: 7 keys per project, models 3.5 and 3.1 everywhere; the code already rotated the seven key names.
-- Tests changed: the two tests of the wait policy now pin one model (`AETHER_LAB_MODEL` set to the fallback) so they still check the policy within a model; 3 new tests cover the fallback. Not changed: gates, limits, isolation, `evolution_enabled=false`.

@@ -88,6 +88,8 @@ def build_prompt(summary: dict) -> str:
         "calls, list literals and subscripts, return; NO arithmetic, no other comparison operators, no while, no comprehensions, no and/or; every name it uses must be in `names`; "
         "so choose a task that needs only membership tests, e.g. values that occur more than once, distinct values in reverse order, "
         "the first value that repeats; a task that needs < or + cannot be written in this subset), "
+        '"fast" (complete source of a FASTER correct version of the same function, same syntax limits as the baseline, e.g. using a set '
+        "named seen with seen.add; it proves the task is solvable inside the policy and must be at least 10% faster than the baseline), "
         '"names" (list of identifiers the candidate may use: the function name, values, and any local variables and builtins), '
         '"calls" (subset of sorted, set, list, len, int), "methods" (subset of "result.append", "result.sort", "seen.add"), '
         '"hints" (3 short strings that guide an optimiser).\n'
@@ -156,7 +158,7 @@ def _names(raw, function: str) -> list[str]:
 
 def draft_entry(raw: dict) -> dict:
     """Validate the model's form and return the pieces: id, entry text, baseline source, description."""
-    keys = {"id", "description", "output", "reference", "baseline", "names", "calls", "methods", "hints"}
+    keys = {"id", "description", "output", "reference", "baseline", "fast", "names", "calls", "methods", "hints"}
     if set(raw) != keys:
         raise ProposalDraftError("the form must have exactly the requested keys")
     target_id = raw["id"]
@@ -188,6 +190,21 @@ def draft_entry(raw: dict) -> dict:
     unknown = sorted(used - set(names))
     if unknown:
         raise ProposalDraftError("baseline uses names that the policy does not list: " + ", ".join(unknown[:4]))
+    fast = raw["fast"]
+    if not isinstance(fast, str) or len(fast) > 1500 or fast.count("\n") > 20:
+        raise ProposalDraftError("fast solution too large")
+    try:
+        fast_module = ast.parse(fast)
+    except SyntaxError as exc:
+        raise ProposalDraftError("fast solution has a syntax error") from exc
+    if len(fast_module.body) != 1 or not isinstance(fast_module.body[0], ast.FunctionDef) or fast_module.body[0].name != target_id:
+        raise ProposalDraftError("fast solution must be exactly one function named like the id")
+    fast_outside = sorted({type(node).__name__ for node in ast.walk(fast_module) if not isinstance(node, targets.BASE_NODES)})
+    if fast_outside:
+        raise ProposalDraftError("fast solution syntax outside the lab subset: " + ", ".join(fast_outside[:4]))
+    fast_unknown = sorted({node.id for node in ast.walk(fast_module) if isinstance(node, ast.Name)} - set(names))
+    if fast_unknown:
+        raise ProposalDraftError("fast solution uses names that the policy does not list: " + ", ".join(fast_unknown[:4]))
     calls = raw["calls"]
     methods = raw["methods"]
     if not isinstance(calls, list) or not set(calls) <= CALLS or not isinstance(methods, list) or not all(
@@ -204,7 +221,8 @@ def draft_entry(raw: dict) -> dict:
         f"        policy=_policy({set(names)!r}, {set(calls)!r}, {set(method_pairs)!r}),\n"
         f"        hints={tuple(hints)!r}),\n"
     )
-    return {"id": target_id, "entry": entry, "baseline": baseline if baseline.endswith("\n") else baseline + "\n", "description": description}
+    return {"id": target_id, "entry": entry, "baseline": baseline if baseline.endswith("\n") else baseline + "\n",
+            "fast": fast if fast.endswith("\n") else fast + "\n", "description": description}
 
 
 def insert_entry(targets_source: str, entry: str) -> str:
@@ -271,6 +289,7 @@ def make_proposal(raw_text: str, summary: dict, run_id: str, repo: Path, check: 
         "evidence": [run],
         "changes": [
             {"path": f"aether_lab/baselines/{draft['id']}.py", "op": "add", "content": draft["baseline"]},
+            {"path": f"aether_lab/baselines/{draft['id']}_fast.py", "op": "add", "content": draft["fast"]},
             {"path": "aether_lab/targets.py", "op": "modify", "content": insert_entry(current, draft["entry"])},
         ],
     }

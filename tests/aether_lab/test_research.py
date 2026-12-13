@@ -106,7 +106,7 @@ class SelectionTests(unittest.TestCase):
         decision = first[2]
         self.assertEqual(decision["target"], decision["ranking"][0]["target"])
         self.assertEqual(set(decision["ranking"][0]["terms"]), {"exploration", "unproven", "headroom", "repeat_penalty",
-                                                                "stagnation_penalty", "futility_penalty", "saturation_penalty"})
+                                                                "stagnation_penalty", "futility_penalty", "saturation_penalty", "parked_penalty", "duplicate_penalty"})
 
     def test_a_broken_or_hostile_summary_means_no_experience(self):
         with tempfile.TemporaryDirectory() as directory:

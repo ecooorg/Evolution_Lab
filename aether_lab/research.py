@@ -22,6 +22,8 @@ STEPS = ("analyse_experience", "find_opportunities", "choose_target", "form_hypo
 SATURATED_ACCEPTS = 3
 SATURATED_SPEEDUP = 10.0
 STAGNATION = 3
+PARK_ENTRIES = 6 * STAGNATION
+DUPLICATE_ACCEPTS = 6
 
 TEMPLATES = {
     "first": "First study of {function}: propose a minimal AST-allowlisted {function}(values) candidate that preserves exact behavior on all inputs and is faster than the baseline.",
@@ -88,7 +90,7 @@ def analyse(summary: dict, previous_report: dict) -> dict:
         experience[target_id] = {
             "entries": int(seen.get("entries", 0)), "accepted": int(seen.get("accepted", 0)),
             "best_speedup_min": seen.get("best_speedup_min"), "since_last_accepted": int(seen.get("since_last_accepted", 0)),
-            "recent": list(seen.get("recent", [])),
+            "recent": list(seen.get("recent", [])), "distinct_accepted": int(seen.get("distinct_accepted", seen.get("accepted", 0))),
         }
     previous_target = previous_report.get("target") if isinstance(previous_report.get("target"), str) else None
     return {"targets": experience, "previous_target": previous_target, "ledger_entries": int(summary.get("entries", 0) or 0)}
@@ -108,6 +110,10 @@ def opportunities(experience: dict) -> list[dict]:
             and item["since_last_accepted"] >= STAGNATION else 0.0,
             # count_distinct: 2 accepted, then about 20 rejections on one input set without headroom (4.80)
             "futility_penalty": -0.8 if item["accepted"] and item["since_last_accepted"] >= 2 * STAGNATION else 0.0,
+            # 4.97 (audit 2026-12-13): a target with 0 accepted after 6 stagnation windows is parked; one whose accepts are
+            # repeats of a few candidates (11 accepted, 3 distinct) carries no new information.
+            "parked_penalty": -4.0 if item["accepted"] == 0 and item["entries"] >= PARK_ENTRIES else 0.0,
+            "duplicate_penalty": -1.5 if item["accepted"] >= DUPLICATE_ACCEPTS and item["distinct_accepted"] * 3 <= item["accepted"] else 0.0,
             "saturation_penalty": -1.0 if item["accepted"] >= SATURATED_ACCEPTS
             and (item["best_speedup_min"] or 0) >= SATURATED_SPEEDUP else 0.0,
         }

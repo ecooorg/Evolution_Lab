@@ -227,7 +227,43 @@ def registry_report(repo: Path) -> dict:
                     break
         except Exception as exc:  # report, never crash the checker
             problems.append(f"{target.id}: baseline failed ({type(exc).__name__}: {str(exc)[:120]})")
+    problems += solvability_problems(targets.REGISTRY, repo)
     return {"targets": sorted(targets.REGISTRY), "problems": problems}
+
+
+# Targets that existed before the solvability rule (4.97). Any other target must ship ``baselines/<id>_fast.py``.
+LEGACY_TARGETS = frozenset({
+    "unique_sorted", "dedupe_stable", "count_distinct", "duplicates_sorted", "first_repeat", "singles_sorted",
+    "count_repeated", "repeated_in_order", "uniques_in_order", "elements_in_order"})
+
+
+def solvability_problems(registry: dict, repo: Path) -> list[str]:
+    """A target is acceptable only if a faster correct solution exists INSIDE its own policy (4.97, audit 2026-12-13:
+    two targets whose policy forbade every faster solution took 46 % of 24 hours of experiments and never accepted)."""
+    from aether_lab import agent, benchmark, isolation
+
+    problems: list[str] = []
+    hidden = [list(item) for item in isolation.hidden_fixtures()]
+    for target in registry.values():
+        fast_path = Path(repo) / "aether_lab" / "baselines" / f"{target.id}_fast.py"
+        if not fast_path.is_file():
+            if target.id not in LEGACY_TARGETS:
+                problems.append(f"{target.id}: no baselines/{target.id}_fast.py (a faster solution inside the policy is required)")
+            continue
+        try:
+            fast = agent.load_source(fast_path.read_text(encoding="utf-8"), target)
+            baseline = agent.baseline_function(target)
+            for values in [list(item) for item in target.fixtures] + hidden:
+                if fast(list(values)) != target.reference(list(values)):
+                    problems.append(f"{target.id}: fast solution differs from the reference")
+                    break
+            else:
+                result = benchmark.evaluate(benchmark.measure(baseline, fast, rounds=5, warmup=1))
+                if result["verdict"] != "accepted":
+                    problems.append(f"{target.id}: fast solution is not faster than the baseline ({'; '.join(result['reasons'][:2])})")
+        except Exception as exc:  # report, never crash the checker
+            problems.append(f"{target.id}: fast solution failed ({type(exc).__name__}: {str(exc)[:120]})")
+    return problems
 
 
 def _child_env() -> dict[str, str]:

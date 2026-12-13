@@ -16,6 +16,7 @@ FORM = {
     "reference": "sorted(set(values))",
     "baseline": ("def sorted_distinct(values: list[int]) -> list[int]:\n    result: list[int] = []\n    for value in values:\n"
                  "        if value not in result:\n            result.append(value)\n    result.sort()\n    return result\n"),
+    "fast": "def sorted_distinct(values: list[int]) -> list[int]:\n    return sorted(set(values))\n",
     "names": ["sorted_distinct", "values", "result", "value", "sorted", "set", "list", "int"], "calls": ["sorted", "set", "list"],
     "methods": ["result.append", "result.sort"],
     "hints": ["build a set and sort once", "avoid the membership test on a list", "keep exact results on empty input"],

@@ -13,6 +13,7 @@ if os.environ.get(proposals.NESTED):
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ("def first_item_or_zero(values: list[int]) -> int:\n    result: list[int] = []\n    for value in values:\n"
             "        result.append(value)\n    if result:\n        return result[0]\n    return 0\n")
+FAST = "def first_item_or_zero(values: list[int]) -> int:\n    if values:\n        return values[0]\n    return 0\n"
 ENTRY = '''    "first_item_or_zero": Target(
         id="first_item_or_zero", description="First element or zero.", baseline_file="baselines/first_item_or_zero.py",
         function="first_item_or_zero", output="int", reference=lambda values: values[0] if values else 0, fixtures=_fixtures(),
@@ -37,6 +38,7 @@ def proposal(**changes):
             "hypothesis": {key: f"{key} text" for key in proposals.HYPOTHESIS_KEYS},
             "changes": [
                 {"path": "aether_lab/baselines/first_item_or_zero.py", "op": "add", "content": BASELINE},
+                {"path": "aether_lab/baselines/first_item_or_zero_fast.py", "op": "add", "content": FAST},
                 {"path": "aether_lab/targets.py", "op": "modify", "content": with_entry(targets_source())},
             ]}
     base.update(changes)
@@ -45,6 +47,45 @@ def proposal(**changes):
 
 def problems(value):
     return proposals.validate_proposal(value, ROOT)
+
+
+class SolvabilityTests(unittest.TestCase):
+    def test_a_target_without_a_fast_solution_is_refused(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as scratch:
+            copy = Path(scratch) / "repo"
+            import shutil
+            shutil.copytree(ROOT, copy, ignore=proposals.IGNORE)
+            value = proposal()
+            value["changes"] = [c for c in value["changes"] if not c["path"].endswith("_fast.py")]
+            proposals.apply_proposal(value, copy)
+            report = proposals.solvability_problems(_registry_of(copy), copy)
+            self.assertTrue(any("no baselines/first_item_or_zero_fast.py" in item for item in report), report)
+
+    def test_a_fast_solution_that_the_policy_forbids_is_refused(self):
+        import tempfile, shutil
+
+        with tempfile.TemporaryDirectory() as scratch:
+            copy = Path(scratch) / "repo"
+            shutil.copytree(ROOT, copy, ignore=proposals.IGNORE)
+            value = proposal()
+            for change in value["changes"]:
+                if change["path"].endswith("_fast.py"):
+                    change["content"] = BASELINE.replace("result.append(value)", "result.append(value)\n    result.sort()")
+            proposals.apply_proposal(value, copy)
+            report = proposals.solvability_problems(_registry_of(copy), copy)
+            self.assertTrue(any("fast solution" in item for item in report), report)
+
+
+def _registry_of(copy):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("targets_copy", copy / "aether_lab/targets.py", submodule_search_locations=None)
+    module = importlib.util.module_from_spec(spec)
+    import sys
+    sys.modules["targets_copy"] = module
+    spec.loader.exec_module(module)
+    return module.REGISTRY
 
 
 class StaticRuleTests(unittest.TestCase):
