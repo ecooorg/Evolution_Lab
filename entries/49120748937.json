@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 490,
+    "reported_total_tokens": 449,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For elements_in_order: Iterate through the input list while checking membership in the set..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T14:22:29.710634+00:00",
+  "run_id": "49120748937",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 1,
+      "parent": "random_niche",
+      "style": "crossover"
+    },
+    "id": "s-a6f7560881"
+  },
+  "target": "elements_in_order",
+  "task_kind": "explore"
+}
