@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 416,
+  "api_requests_total": 417,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -173,7 +173,7 @@
   },
   "by_status": {
     "accepted": 210,
-    "failed": 50,
+    "failed": 51,
     "rejected": 96
   },
   "by_target": {
@@ -445,15 +445,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 81,
-      "failed": 31,
-      "last_run_id": "49090401618",
-      "last_status": "rejected",
+      "entries": 82,
+      "failed": 32,
+      "last_run_id": "49090900547",
+      "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "rejected"
@@ -469,29 +465,27 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 50,
-      "since_last_accepted": 81
+      "since_last_accepted": 82
     }
   },
-  "entries": 356,
-  "estimated_tokens_total": 219926,
+  "entries": 357,
+  "estimated_tokens_total": 220387,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 5,
-    "candidate_rejected_by_policy": 38,
+    "candidate_rejected_by_policy": 39,
     "correctness failed; no timing": 4,
     "dense_duplicates: median ratio # below required #": 88,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49086591251",
-      "speedup_min": 0.987513519947826,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "49086840799",
@@ -603,6 +597,12 @@
     {
       "failure_class": "experimental",
       "run_id": "49090629679",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49090900547",
       "speedup_min": null,
       "status": "failed"
     }
