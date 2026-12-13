@@ -1,0 +1,42 @@
+{
+  "api": {
+    "estimated_tokens": 1367,
+    "reported_total_tokens": 744,
+    "requests": 2,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 1,
+    "ok": 1
+  },
+  "baseline_sha256": "6d57373bcaac65ff514faad562a884c45bcbd43bfb15694c3d43fc832fd0cdef",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640",
+  "correctness": "pass",
+  "cycle": 2,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For singles_sorted: use sets for seen and repeated values.",
+  "niche": ".add+.append+.sort+set|loops2|l",
+  "noise": 0.004926645859706427,
+  "parent_sha256": "682aeeb63345453743415a699f9e049c9c3d733ce479c4e3385e5249c0265640",
+  "recorded_at": "2026-12-13T06:29:07.599826+00:00",
+  "run_id": "49076685401",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 141.65346461348338,
+  "speedup_min": 28.300942858027557,
+  "spread": 0.01875638593881141,
+  "status": "accepted",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "random_niche",
+      "style": "legacy"
+    },
+    "id": "s-5e651d93c1"
+  },
+  "target": "singles_sorted",
+  "task_kind": "explore"
+}
