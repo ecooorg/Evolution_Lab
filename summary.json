@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 440,
+  "api_requests_total": 441,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -173,7 +173,7 @@
   },
   "by_status": {
     "accepted": 217,
-    "failed": 57,
+    "failed": 58,
     "rejected": 105
   },
   "by_target": {
@@ -445,15 +445,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 96,
-      "failed": 37,
-      "last_run_id": "49095353052",
-      "last_status": "rejected",
+      "entries": 97,
+      "failed": 38,
+      "last_run_id": "49095830834",
+      "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "rejected"
@@ -469,16 +465,20 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "system",
+          "status": "failed"
         }
       ],
       "rejected": 59,
-      "since_last_accepted": 96
+      "since_last_accepted": 97
     }
   },
-  "entries": 379,
-  "estimated_tokens_total": 232449,
+  "entries": 380,
+  "estimated_tokens_total": 232869,
   "failure_reasons": {
-    "IndentationError": 1,
+    "IndentationError": 2,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 45,
     "correctness failed; no timing": 4,
@@ -486,12 +486,6 @@
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49091524072",
-      "speedup_min": 0.9905825442677919,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "49091748463",
@@ -605,6 +599,12 @@
       "run_id": "49095597927",
       "speedup_min": 11.446068943979196,
       "status": "accepted"
+    },
+    {
+      "failure_class": "system",
+      "run_id": "49095830834",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
