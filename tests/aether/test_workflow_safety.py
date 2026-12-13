@@ -170,8 +170,8 @@ def test_g6_installed_pwa_acceptance_is_recorded_as_owner_confirmed_pass():
     readiness = (ROOT / "aether-ui/readiness.html").read_text(encoding="utf-8")
     assert "Owner manually verified the installed PWA" in queue
     assert "explicit result received: PASS" in queue
-    assert "ручную PWA-приёмку" in readiness
-    assert "не предоставляет полномочий" in readiness
+    assert "manual PWA acceptance" in readiness
+    assert "grants no authority" in readiness
 
 
 

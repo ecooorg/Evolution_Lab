@@ -73,8 +73,8 @@ def test_chat_never_falls_back_to_public_github_issues():
     assert 'issues?state=open' not in APP
     assert 'channel.html_url' not in APP
     assert 'github-send-link' not in APP
-    assert 'Создать канал' not in (ROOT/'aether-ui/index.html').read_text(encoding='utf-8')
-    assert 'Публичная отправка через GitHub Issues отключена' in APP
+    assert 'Create channel' not in (ROOT/'aether-ui/index.html').read_text(encoding='utf-8')
+    assert 'Public sending through GitHub Issues is disabled' in APP
 
 
 def test_worker_webhook_fails_closed_and_is_idempotent():

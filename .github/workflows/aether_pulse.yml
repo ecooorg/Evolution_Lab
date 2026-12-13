@@ -106,7 +106,7 @@ jobs:
           import json, os
           with open("/tmp/aether-result.json", encoding="utf-8") as stream:
               result=json.load(stream)
-          payload={"message_id":os.environ["MESSAGE_ID"],"reply":result.get("owner_response","Aether не смог сформировать ответ.")}
+          payload={"message_id":os.environ["MESSAGE_ID"],"reply":result.get("owner_response","Aether could not form a reply.")}
           with open("/tmp/aether-api-result.json","w",encoding="utf-8") as stream:
               json.dump(payload,stream,ensure_ascii=False)
           PY
@@ -130,7 +130,7 @@ jobs:
             python - <<'PY'
           import json, os
           with open("/tmp/aether-failure.json","w",encoding="utf-8") as stream:
-              json.dump({"message_id":os.environ["MESSAGE_ID"],"reply":"Не удалось обработать сообщение: ошибка GitHub Actions до получения ответа Aether. Проверь раздел «Активность».","status":"failed"},stream,ensure_ascii=False)
+              json.dump({"message_id":os.environ["MESSAGE_ID"],"reply":"Could not process the message: a GitHub Actions error occurred before Aether replied. Check the Activity section.","status":"failed"},stream,ensure_ascii=False)
           PY
             curl --fail --silent --show-error -X POST "$AETHER_API_URL/api/result" \
               -H "Authorization: Bearer $AETHER_API_WEBHOOK_SECRET" \

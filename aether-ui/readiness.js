@@ -12,7 +12,7 @@ function card(title,status,detail,meta=""){
 async function json(url){const r=await fetch(url,{headers:{Accept:"application/vnd.github+json"}});if(!r.ok)throw Error("GitHub API "+r.status);return r.json()}
 async function text(url){const r=await fetch(url);if(!r.ok)throw Error("Source "+r.status);return r.text()}
 async function load(){
- $("readiness-status").textContent="Проверяем main, Actions и roadmap…";
+ $("readiness-status").textContent="Checking main, Actions and the roadmap…";
  $("readiness-grid").replaceChildren();
  try{
   const [repoInfo,head,runs,roadmap,settings]=await Promise.all([
@@ -30,7 +30,7 @@ async function load(){
     run?run.conclusion||run.status:"No run found",
     run?"run #"+run.id+" · "+run.head_sha.slice(0,12):""));
   }
-  const line=(prefix)=>roadmap.split("\n").find(row=>row.startsWith(prefix))||"Статус отсутствует в roadmap";
+  const line=(prefix)=>roadmap.split("\n").find(row=>row.startsWith(prefix))||"Status is missing from the roadmap";
   $("readiness-grid").append(
    card("GROUND G3–G7","in progress",line("| GROUND G2–G4 |")+" "+line("| G5-06/07 |")+" "+line("| G6/G7 |")),
    card("TRACE T0–T2","in progress",line("| TRACE T0 |")+" "+line("| TRACE T1/T2 |")),
@@ -45,8 +45,8 @@ async function load(){
   $("evolution-state").className="readiness-status "+(disabled?"pass":"fail");
   $("readiness-status").textContent="main HEAD: "+head.sha.slice(0,12)+" · pushed "+new Date(repoInfo.pushed_at).toLocaleString("ru-RU")+" · latest Actions status loaded";
  }catch(error){
-  $("readiness-status").textContent="Не удалось обновить данные: "+String(error.message||error);
-  $("readiness-grid").append(card("GitHub data","unavailable","Проверь подключение к GitHub и повтори обновление."));
+  $("readiness-status").textContent="Could not refresh the data: "+String(error.message||error);
+  $("readiness-grid").append(card("GitHub data","unavailable","Check the GitHub connection and refresh again."));
  }
 }
 $("refresh-readiness").addEventListener("click",load);load();

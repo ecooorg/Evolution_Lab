@@ -252,7 +252,7 @@ def test_ledger_contradiction_resolution_uses_owner_authorization(monkeypatch, c
         "identifier": 7, "reason": "reviewed", "owner_authorized": True
     }
     assert result["status"] == "resolved"
-    assert result["owner_response"] == "Противоречие 7 закрыто."
+    assert result["owner_response"] == "Contradiction 7 is closed."
 
 
 def test_graph_owner_command_dispatches_bounded_provenance_report(monkeypatch, capsys):

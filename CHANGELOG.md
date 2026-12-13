@@ -1,3 +1,7 @@
+## 4.95 — Everything translated to English
+
+- Owner request 2026-12-13 (fewer tokens, one language). Russian text left in the repository is now English: the Owner Console and readiness page, the replies of `aether/main.py` to owner commands, the pulse replies, the session duration input text, the owner quotes in AGENTS.md, NEXT.md, CHANGELOG.md, `aether_lab/README.md` and the trace decisions (translated, meaning unchanged), and the tests that checked those texts. Kept on purpose: the Russian trigger words of the web-search skill, written as `\u` escapes, and Russian test inputs for them. `archive/` is frozen by owner rule and was not touched. Unchanged: behaviour, limits, `evolution_enabled=false`, D-6.
+
 ## 4.94 — Owner region and language rules recorded
 
 - Owner request 2026-12-13. `AGENTS.md` sections 3 and 13 now state that the owner is in Zurich, Switzerland (times are given to the owner in Zurich time, stored timestamps stay UTC) and that applications, UI, documentation and all repository files are English while chat is Russian or English. The exception for Russian stage documents is withdrawn. Unchanged: product code, `evolution_enabled=false`, D-6.
@@ -42,7 +46,7 @@
 
 ## 4.85 — Lab: archive of stepping stones and proposer meta-evolution
 
-- Owner request 2026-12-13, quoted: "добавляй оба этих механизма". `aether_lab/archive.py` (MAP-Elites): every correct candidate is kept with an AST niche; parents and up to two inspirations come from the elites. `aether_lab/strategy.py`: the proposer strategy (style, parent mode, inspirations) is selected by Thompson sampling on accepted per attempt, with one-gene mutation; `legacy` (the old prompt) stays as the control. Wired into `research.decide`, `ledger.build_entry` and `summary.json` (`archive`, `strategies`).
+- Owner request 2026-12-13, quoted: "add both of these mechanisms". `aether_lab/archive.py` (MAP-Elites): every correct candidate is kept with an AST niche; parents and up to two inspirations come from the elites. `aether_lab/strategy.py`: the proposer strategy (style, parent mode, inspirations) is selected by Thompson sampling on accepted per attempt, with one-gene mutation; `legacy` (the old prompt) stays as the control. Wired into `research.decide`, `ledger.build_entry` and `summary.json` (`archive`, `strategies`).
 - Test change disclosed: a correct rejected candidate now keeps its source (`test_a_correct_rejected_run_keeps_its_source_for_the_archive` replaces the old no-file test); the knowledge-reuse test pins `legacy`. New `tests/aether_lab/test_archive_strategy.py`.
 - Unchanged: acceptance rule, AST policy, isolation, budgets, targets, proposals. The running unattended trial continues on this code from the next experiment; `legacy` is its in-population control. Details: `aether_lab/README.md`, NEXT.md LAB-ARCH/LAB-META.
 
@@ -52,7 +56,7 @@
 
 ## 4.83 — Workflow logs kept without a time limit (branch workflow-logs)
 
-- Owner request 2026-12-13, quoted: "нам необходимо хранить логи в репозитории без ограничения срока. необходимо создать в каждом репо папку и в ней вложенные папки по каждому workflows". New `archive_workflow_logs.yml` (hourly, manual; `contents: write`, `actions: read`) runs `.github/scripts/archive_workflow_logs.py` from `main`: each completed run attempt's full log goes to branch `workflow-logs` as `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, with a daily index and a cursor. A separate branch keeps `main` small and triggers nothing. First pass backfills 90 days; at most 200 downloads per pass. Same mechanism in Aether_Reverse and Cognitive_Lab. Tests `tests/aether/test_archive_workflow_logs.py`; `docs/GITHUB.md` section added.
+- Owner request 2026-12-13, quoted: "we need to keep the logs in the repository without a time limit. A folder must be created in each repo, with nested folders for each workflow". New `archive_workflow_logs.yml` (hourly, manual; `contents: write`, `actions: read`) runs `.github/scripts/archive_workflow_logs.py` from `main`: each completed run attempt's full log goes to branch `workflow-logs` as `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, with a daily index and a cursor. A separate branch keeps `main` small and triggers nothing. First pass backfills 90 days; at most 200 downloads per pass. Same mechanism in Aether_Reverse and Cognitive_Lab. Tests `tests/aether/test_archive_workflow_logs.py`; `docs/GITHUB.md` section added.
 
 ## 4.82 — Lab: proposal workflow no longer fails when docs/proposals is absent
 
@@ -71,15 +75,15 @@
 
 ## 4.79 — Lab: conductor cron every 30 minutes
 
-- Owner decision 2026-12-12 (48-hour data plan, "делай всё что ты предложил"): `lab-conductor.yml` cron `23 */3 * * *` → `7,37 * * * *`, so a chain stopped by a limit or an error is picked up within minutes instead of hours (the 3-hour cron rarely fired). The conductor starts nothing while a session is active; all limits unchanged. Test updated.
+- Owner decision 2026-12-12 (48-hour data plan, "do everything you proposed"): `lab-conductor.yml` cron `23 */3 * * *` → `7,37 * * * *`, so a chain stopped by a limit or an error is picked up within minutes instead of hours (the 3-hour cron rarely fired). The conductor starts nothing while a session is active; all limits unchanged. Test updated.
 
 ## 4.78 — Lab: ledger entry ceiling 1500
 
-- Owner command 2026-12-12, quoted: "Подними потолок леджера до 1500". Conductor `max_ledger_entries` 400 → 1500 (configuration and default; hard bound stays 2000). The ledger-budget test now uses the configured ceiling instead of a literal 400 (assertions unchanged). Reason: at up to 300 worker runs per day, 400 entries would stop the lab before the 48-hour A4 window ends. Unchanged: gates, isolation, `evolution_enabled=false`.
+- Owner command 2026-12-12, quoted: "Raise the ledger ceiling to 1500". Conductor `max_ledger_entries` 400 → 1500 (configuration and default; hard bound stays 2000). The ledger-budget test now uses the configured ceiling instead of a literal 400 (assertions unchanged). Reason: at up to 300 worker runs per day, 400 entries would stop the lab before the 48-hour A4 window ends. Unchanged: gates, isolation, `evolution_enabled=false`.
 
 ## 4.77 — Lab: daily worker budget 300
 
-- Owner command 2026-12-12, quoted: "подними дневной лимит до 300". Conductor `max_worker_runs_per_24h` 192 → 300 (configuration, default and hard bound; the bad-configuration test now refuses 301). Unchanged: 400 ledger entries, failure streak 3, one active session, gates, isolation, `evolution_enabled=false`.
+- Owner command 2026-12-12, quoted: "raise the daily limit to 300". Conductor `max_worker_runs_per_24h` 192 → 300 (configuration, default and hard bound; the bad-configuration test now refuses 301). Unchanged: 400 ledger entries, failure streak 3, one active session, gates, isolation, `evolution_enabled=false`.
 
 ## 4.76 — Docs budget fix
 
@@ -87,7 +91,7 @@
 
 ## 4.75 — Unattended conductor chain, five new targets, VGG v0, analysis on request
 
-- Owner decisions 2026-12-12 (audit 5 follow-up, answer "Да. внеси 1-5"). Owner rule, quoted: "Испытания должны проходить автономно, а ты должен анализировать результаты только после моего запроса." `AGENTS.md` 14.5: assistants record run ids and end their pass; no polling, analysis only on request; one look at the required checks after their own push.
+- Owner decisions 2026-12-12 (audit 5 follow-up, answer "Yes. Apply 1-5"). Owner rule, quoted: "Trials must run autonomously, and you must analyse the results only after my request." `AGENTS.md` 14.5: assistants record run ids and end their pass; no polling, analysis only on request; one look at the required checks after their own push.
 - `lab-session-worker.yml`: a session that ends normally (`max_experiments_reached`, or the session deadline passed) dispatches `lab-conductor.yml` with `force=false`; the conductor's budget (192 runs/24 h), failure streak and manual-stop rules decide. Reason: today no session started from the 3-hour cron; every one was dispatched by hand. Test `test_a_normally_ended_session_hands_back_to_the_conductor_without_force`.
 - A3: five targets written by the assistant, all membership-family with quadratic baselines and an independent reference: `duplicates_sorted`, `first_repeat`, `singles_sorted`, `count_repeated`, `repeated_in_order` (registry 3 → 8; the registry report has no problems). Test `test_targets_membership.py` (baseline = reference on visible and hidden inputs, policies, a set-based candidate is expressible). With 8 targets, proposals wait until two thirds are saturated.
 - `aether_lab/vgg.py`: Verified Generalization Growth v0, read-only over `lab-ledger` (at 75 entries: 3 of 3 targets solved, accepted rate 0.65 then 0.53, 777 tokens per accepted entry). Test `test_vgg.py`.
@@ -125,7 +129,7 @@
 
 ## 4.68 — Lab: proposal every 6 entries, worker budget 192
 
-- Owner decisions 2026-12-12 (chat answers to the launch-plan questions): "Да, оба" (proposal turn every 6 ledger entries instead of 12; conductor worker budget 192 runs per 24 h, the existing hard bound, instead of 120) and "Ты, после верификатора" (the assistant may merge a `lab-proposal/*` pull request after the independent verifier and CI are green; workflows still never merge by code).
+- Owner decisions 2026-12-12 (chat answers to the launch-plan questions): "Yes, both" (proposal turn every 6 ledger entries instead of 12; conductor worker budget 192 runs per 24 h, the existing hard bound, instead of 120) and "You, after the verifier" (the assistant may merge a `lab-proposal/*` pull request after the independent verifier and CI are green; workflows still never merge by code).
 - `aether_lab/propose.py`: `PROPOSE_EVERY` 12 → 6. `.github/lab-conductor.json` and `conductor.DEFAULTS`: `max_worker_runs_per_24h` 120 → 192; the budget test now fills the configured budget instead of a literal 120 (assertion unchanged). New test `test_proposal_turn_every_six_entries`. Not changed: saturation rule (2 of 3 targets), one open proposal PR, verifier, isolation, gates, 400 ledger entries, `evolution_enabled=false`.
 - Supply chain `48987065872` on `9e11296e` failed only on an npm registry attestation of `@babel/generator@8.0.10` (the same lockfile passed in `48985913553`); failed job re-run, no check changed.
 

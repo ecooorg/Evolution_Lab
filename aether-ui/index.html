@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="description" content="Личный чат с Aether"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css"><title>Aether — Чат</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="description" content="Personal chat with Aether"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css"><title>Aether — Chat</title></head>
 <body><div class="app">
-<header class="topbar"><a class="brand" href="./" aria-label="Aether"><span class="logo">A</span><span><b>AETHER</b><small>ЛИЧНЫЙ ЧАТ</small></span></a><div class="top-actions"><a class="text-button" href="./readiness.html">Готовность</a><a id="auth-action" class="text-button" href="#" hidden>Войти через GitHub</a><span id="connection" class="connection">Подключение…</span><button id="refresh" class="icon-button" aria-label="Обновить сообщения" title="Обновить">↻</button></div></header>
+<header class="topbar"><a class="brand" href="./" aria-label="Aether"><span class="logo">A</span><span><b>AETHER</b><small>PERSONAL CHAT</small></span></a><div class="top-actions"><a class="text-button" href="./readiness.html">Readiness</a><a id="auth-action" class="text-button" href="#" hidden>Sign in with GitHub</a><span id="connection" class="connection">Connecting…</span><button id="refresh" class="icon-button" aria-label="Refresh messages" title="Refresh">↻</button></div></header>
 <main class="workspace">
 <section id="chat-view" class="chat-screen">
-<div class="chat-heading"><div><h1>Диалог с Aether</h1><p id="channel-detail">Подключаем личный канал…</p></div></div>
-<div id="notice" class="notice" role="status">Загружаем переписку…</div>
-<div id="messages" class="messages" aria-live="polite"><div class="welcome"><div class="welcome-mark">A</div><b>Aether</b><p>Привет! Напиши мне сообщение ниже.</p></div></div>
-<button id="new-messages" class="new-messages" type="button" hidden>Новое сообщение ↓</button>
-<div id="empty" class="empty" hidden><p>Защищённый чат пока недоступен.</p></div>
+<div class="chat-heading"><div><h1>Conversation with Aether</h1><p id="channel-detail">Connecting the personal channel…</p></div></div>
+<div id="notice" class="notice" role="status">Loading the conversation…</div>
+<div id="messages" class="messages" aria-live="polite"><div class="welcome"><div class="welcome-mark">A</div><b>Aether</b><p>Hello! Write me a message below.</p></div></div>
+<button id="new-messages" class="new-messages" type="button" hidden>New message ↓</button>
+<div id="empty" class="empty" hidden><p>The secure chat is not available yet.</p></div>
 <form id="composer" class="composer">
-<textarea id="message" rows="1" maxlength="6000" placeholder="Напиши сообщение…" aria-label="Твоё сообщение"></textarea>
-<button id="send" class="send-button" type="submit" aria-label="Отправить">➤</button>
-<div class="composer-foot"><span>Enter — отправить · Shift+Enter — новая строка</span><span id="draft-state"></span></div>
+<textarea id="message" rows="1" maxlength="6000" placeholder="Write a message…" aria-label="Your message"></textarea>
+<button id="send" class="send-button" type="submit" aria-label="Send">➤</button>
+<div class="composer-foot"><span>Enter — send · Shift+Enter — new line</span><span id="draft-state"></span></div>
 </form>
-<p id="privacy" class="privacy">Защищённый личный чат. Сообщения не публикуются в GitHub Issues.</p>
+<p id="privacy" class="privacy">Secure personal chat. Messages are not published in GitHub Issues.</p>
 </section>
-<section id="activity-view" class="activity-screen" hidden><div class="activity-head"><button id="back-chat" class="text-button">← Назад в чат</button><h2>Активность Aether</h2></div><div id="runs" class="runs">Загрузка…</div></section>
+<section id="activity-view" class="activity-screen" hidden><div class="activity-head"><button id="back-chat" class="text-button">← Back to chat</button><h2>Aether activity</h2></div><div id="runs" class="runs">Loading…</div></section>
 </main></div><script src="./config.js"></script><script src="./app.js" defer></script></body></html>

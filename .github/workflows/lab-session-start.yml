@@ -9,7 +9,7 @@ on:
         default: "20"
         type: string
       duration_hours:
-        description: "Продолжительность сессии в часах (от 1 до 24)"
+        description: "Session duration in hours (1 to 24)"
         required: true
         default: "24"
         type: string

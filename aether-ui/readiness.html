@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1220">
@@ -22,15 +22,15 @@
 </head>
 <body><main class="readiness">
 <div class="readiness-head">
-<div><h1>AETHER · Evolution Readiness</h1><p>Диагностическая панель GROUND / TRACE. Ничего не активирует и не предоставляет полномочий.</p></div>
-<div class="readiness-actions"><a class="text-button" href="./">← Чат Aether</a><button id="refresh-readiness" class="text-button">Обновить</button></div>
+<div><h1>AETHER · Evolution Readiness</h1><p>Diagnostic panel for GROUND / TRACE. It activates nothing and grants no authority.</p></div>
+<div class="readiness-actions"><a class="text-button" href="./">← Aether chat</a><button id="refresh-readiness" class="text-button">Refresh</button></div>
 </div>
-<div id="readiness-status" class="notice" role="status">Загрузка проверяемых данных GitHub…</div>
+<div id="readiness-status" class="notice" role="status">Loading verifiable GitHub data…</div>
 <div id="readiness-grid" class="readiness-grid"></div>
 <section class="readiness-banner">
 <strong>Launch safety invariant</strong>
-<p>Автономная эволюция остаётся выключенной до прохождения всех launch gates и отдельного разрешения владельца. GitHub CI не заменяет обязательные scenario iterations, ручную PWA-приёмку или приватные доказательства Aether. Готовность измеряется количеством оставшихся задач и verification iterations.</p>
+<p>Autonomous evolution stays off until every launch gate has passed and the owner has separately permitted it. GitHub CI does not replace the mandatory scenario iterations, the manual PWA acceptance or Aether's private evidence. Readiness is measured by the number of remaining tasks and verification iterations.</p>
 <p id="evolution-state" class="readiness-status">evolution_enabled: unknown</p>
 </section>
-<p class="readiness-meta">Источники: публичные GitHub Actions и roadmap репозитория. Приватные SQLite-данные и содержимое секретов не запрашиваются.</p>
+<p class="readiness-meta">Sources: public GitHub Actions and the repository roadmap. Private SQLite data and secret contents are not requested.</p>
 </main><script src="./readiness.js" defer></script></body></html>

@@ -475,10 +475,10 @@ def main():
             command,stimulus=parse_command(latest or body)
         if not (stimulus.strip() or command in OWNER_COMMANDS):
             welcome=(
-                "Привет! Я Aether. Канал подключён. Напиши сообщение в поле ниже, "
-                "нажми «Отправить сообщение», затем в открывшейся вкладке GitHub "
-                "вставь скопированный текст в поле комментария и нажми Comment. "
-                "Мой ответ появится здесь автоматически."
+                "Hello! I am Aether. The channel is connected. Write a message in the field below, "
+                "press \"Send message\", then in the GitHub tab that opens "
+                "paste the copied text into the comment field and press Comment. "
+                "My reply will appear here automatically."
             )
             print(welcome)
             publish_comment(args.issue_number,"## Aether\\n\\n"+welcome,args.sender,args.owner,args.actor)
@@ -524,27 +524,27 @@ def main():
     if args.owner_message and not result.get("owner_response"):
         if command=="/status":
             graph=result.get("knowledge_graph",{})
-            result["owner_response"]=f"Aether работает. Узлов графа: {graph.get('nodes',0)}; гиперрёбер: {graph.get('hyperedges',0)}."
+            result["owner_response"]=f"Aether is running. Graph nodes: {graph.get('nodes',0)}; hyperedges: {graph.get('hyperedges',0)}."
         elif command=="/graph":
-            result["owner_response"]=f"Отчёт графа готов. Узлов: {len(result.get('nodes',[]))}; гиперрёбер: {len(result.get('edges',[]))}."
+            result["owner_response"]=f"The graph report is ready. Nodes: {len(result.get('nodes',[]))}; hyperedges: {len(result.get('edges',[]))}."
         elif command=="/coverage":
             result["owner_response"]=coverage_owner_response(result)
         elif command=="/measure":
-            observation=(result.get("observation") or {}).get("id", "нет")
-            result["owner_response"]=f"Read-only измерение: {result.get('status')}. Observation: {observation}."
+            observation=(result.get("observation") or {}).get("id", "none")
+            result["owner_response"]=f"Read-only measurement: {result.get('status')}. Observation: {observation}."
         elif command=="/why":
-            result["owner_response"]=(f"TRACE /why: найдено коммитов — {result.get('commit_count', 0)}; измерений — {result.get('measurement_count', 0)}. " + ("Атрибуция пока не определена; нужны зарегистрированные результаты benchmark." if result.get("status") == "undetermined" else f"Статус: {result.get('status')}."))
+            result["owner_response"]=(f"TRACE /why: commits found: {result.get('commit_count', 0)}; measurements: {result.get('measurement_count', 0)}. " + ("Attribution is not determined yet; registered benchmark results are needed." if result.get("status") == "undetermined" else f"Status: {result.get('status')}."))
         elif command=="/sleep":
-            result["owner_response"]="Цикл консолидации памяти завершён. Подробности доступны в разделе «Активность»."
+            result["owner_response"]="The memory consolidation cycle is complete. Details are in the Activity section."
         elif command=="/experiment":
-            result["owner_response"]="Гипотеза подготовлена. Изменения исходного кода не применялись."
+            result["owner_response"]="The hypothesis is prepared. No source code was changed."
         elif command=="/ledger":
-            result["owner_response"]=(f"Противоречие {result.get('id')} закрыто." if result.get("status") == "resolved" else f"Леджер доступен для чтения. Наблюдений в отчёте: {result.get('count', 0)}.")
+            result["owner_response"]=(f"Contradiction {result.get('id')} is closed." if result.get("status") == "resolved" else f"The ledger is readable. Observations in the report: {result.get('count', 0)}.")
         elif command=="/measure":
-            observation=(result.get("observation") or {}).get("id", "нет")
-            result["owner_response"]=f"Read-only измерение: {result.get('status')}. Observation: {observation}."
+            observation=(result.get("observation") or {}).get("id", "none")
+            result["owner_response"]=f"Read-only measurement: {result.get('status')}. Observation: {observation}."
         else:
-            result["owner_response"]="Команда обработана."
+            result["owner_response"]="The command was processed."
     rendered=json.dumps(result,indent=2,ensure_ascii=False)
     print(rendered)
     if args.issue_number and not args.dry_run:
@@ -552,14 +552,14 @@ def main():
         if not response and command=="/status":
             graph=result.get("knowledge_graph",{})
             response=(
-                "Статус: Aether работает.\\n"
-                f"Узлов графа: {graph.get('nodes','—')}; гиперрёбер: {graph.get('hyperedges','—')}.\\n"
-                "Команда /status выполнена."
+                "Status: Aether is running.\\n"
+                f"Graph nodes: {graph.get('nodes','—')}; hyperedges: {graph.get('hyperedges','—')}.\\n"
+                "The /status command was executed."
             )
         if response:
             body="## Aether\\n\\n"+response
         else:
-            body="## Aether · результат команды\\n\\n<details><summary>Технические подробности</summary>\\n\\n\u0060\u0060\u0060json\\n"+rendered[:6000]+"\\n\u0060\u0060\u0060\\n</details>"
+            body="## Aether · command result\\n\\n<details><summary>Technical details</summary>\\n\\n\u0060\u0060\u0060json\\n"+rendered[:6000]+"\\n\u0060\u0060\u0060\\n</details>"
         publish_comment(args.issue_number,body,args.sender,args.owner,args.actor)
     return 0
 
