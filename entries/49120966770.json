@@ -1,0 +1,41 @@
+{
+  "api": {
+    "estimated_tokens": 894,
+    "reported_total_tokens": 449,
+    "requests": 2,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 1,
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 2,
+  "failure_class": "system",
+  "failure_reason": "IndentationError",
+  "hypothesis": "For elements_in_order: Build the result list efficiently without repeated linear scans..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T14:24:52.192270+00:00",
+  "run_id": "49120966770",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 1,
+      "parent": "random_niche",
+      "style": "crossover"
+    },
+    "id": "s-a6f7560881"
+  },
+  "target": "elements_in_order",
+  "task_kind": "explore"
+}
