@@ -1,6 +1,10 @@
+## 4.84 — Archiver test moved to tests/aether
+
+- 4.83 put `test_archive_workflow_logs.py` in `tests/aether_lab/`, which runs under `unittest` without pytest: Lab Regression Tests run 49050749562 and Aether Evolution Lab 49050749656 failed on `b3ae3d8`, and proposal verification in a clean copy would have failed too. The test now lives in `tests/aether/` (pytest, Aether CI). No behaviour change.
+
 ## 4.83 — Workflow logs kept without a time limit (branch workflow-logs)
 
-- Owner request 2026-12-13, quoted: "нам необходимо хранить логи в репозитории без ограничения срока. необходимо создать в каждом репо папку и в ней вложенные папки по каждому workflows". New `archive_workflow_logs.yml` (hourly, manual; `contents: write`, `actions: read`) runs `.github/scripts/archive_workflow_logs.py` from `main`: each completed run attempt's full log goes to branch `workflow-logs` as `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, with a daily index and a cursor. A separate branch keeps `main` small and triggers nothing. First pass backfills 90 days; at most 200 downloads per pass. Same mechanism in Aether_Reverse and Cognitive_Lab. Tests `tests/aether_lab/test_archive_workflow_logs.py`; `docs/GITHUB.md` section added.
+- Owner request 2026-12-13, quoted: "нам необходимо хранить логи в репозитории без ограничения срока. необходимо создать в каждом репо папку и в ней вложенные папки по каждому workflows". New `archive_workflow_logs.yml` (hourly, manual; `contents: write`, `actions: read`) runs `.github/scripts/archive_workflow_logs.py` from `main`: each completed run attempt's full log goes to branch `workflow-logs` as `workflow-logs/<workflow>/<YYYY-MM-DD>/<run_id>-a<attempt>-<conclusion>.log.gz`, with a daily index and a cursor. A separate branch keeps `main` small and triggers nothing. First pass backfills 90 days; at most 200 downloads per pass. Same mechanism in Aether_Reverse and Cognitive_Lab. Tests `tests/aether/test_archive_workflow_logs.py`; `docs/GITHUB.md` section added.
 
 ## 4.82 — Lab: proposal workflow no longer fails when docs/proposals is absent
 
