@@ -1,0 +1,41 @@
+{
+  "api": {
+    "estimated_tokens": 601,
+    "reported_total_tokens": 583,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "ebded7ced70d49e75ac87c3d074c96f0aad08d80c67622623c2c2ff6b1007c81",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "efa0486c3b13abae86b6418e8e499e00bfc179a91cfe0475c034c55fd7f0453a",
+  "correctness": "pass",
+  "cycle": 6,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For dedupe_stable: track seen values in a set so membership is constant time while appending in order.",
+  "niche": ".add+.append+set|loops1|m",
+  "noise": 0.0064937663676242615,
+  "parent_sha256": "efa0486c3b13abae86b6418e8e499e00bfc179a91cfe0475c034c55fd7f0453a",
+  "recorded_at": "2026-12-13T12:02:49.132283+00:00",
+  "run_id": "49106857293",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 127.34749494452873,
+  "speedup_min": 22.67790574511463,
+  "spread": 0.08167701921674289,
+  "status": "accepted",
+  "stop_reason": "max_experiments_reached",
+  "strategy": {
+    "genome": {
+      "inspirations": 1,
+      "parent": "random_niche",
+      "style": "crossover"
+    },
+    "id": "s-a6f7560881"
+  },
+  "target": "dedupe_stable",
+  "task_kind": "explore"
+}
