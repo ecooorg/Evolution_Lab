@@ -1,0 +1,31 @@
+{
+  "api": {
+    "estimated_tokens": 454,
+    "reported_total_tokens": 431,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 6,
+  "failure_class": "system",
+  "failure_reason": "IndentationError",
+  "hypothesis": "For unique_sorted: replace the quadratic membership test with a set and sort once.",
+  "noise": null,
+  "recorded_at": "2026-12-13T00:29:19.066946+00:00",
+  "run_id": "49045714627",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "max_experiments_reached",
+  "target": "unique_sorted",
+  "task_kind": "explore"
+}

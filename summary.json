@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 210,
+  "api_requests_total": 211,
   "best": {
     "candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
     "noise": 0.009012989063257733,
@@ -9,7 +9,7 @@
   },
   "by_status": {
     "accepted": 164,
-    "failed": 5,
+    "failed": 6,
     "rejected": 39
   },
   "by_target": {
@@ -248,10 +248,10 @@
       "accepted": 22,
       "best_candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
       "best_speedup_min": 59.46955549127717,
-      "entries": 24,
-      "failed": 0,
-      "last_run_id": "49044142689",
-      "last_status": "accepted",
+      "entries": 25,
+      "failed": 1,
+      "last_run_id": "49045714627",
+      "last_status": "failed",
       "recent": [
         {
           "failure_class": "none",
@@ -270,29 +270,24 @@
           "status": "accepted"
         },
         {
-          "failure_class": "none",
-          "status": "accepted"
+          "failure_class": "system",
+          "status": "failed"
         }
       ],
       "rejected": 2,
-      "since_last_accepted": 0
+      "since_last_accepted": 1
     }
   },
-  "entries": 208,
-  "estimated_tokens_total": 117489,
+  "entries": 209,
+  "estimated_tokens_total": 117943,
   "failure_reasons": {
+    "IndentationError": 1,
     "SyntaxError": 1,
     "candidate_rejected_by_policy": 4,
     "correctness failed; no timing": 1,
     "dense_duplicates: median ratio # below required #": 38
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49041406249",
-      "speedup_min": 19.47740524202245,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49041634234",
@@ -406,6 +401,12 @@
       "run_id": "49045538251",
       "speedup_min": 19.733744715286395,
       "status": "accepted"
+    },
+    {
+      "failure_class": "system",
+      "run_id": "49045714627",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1"
