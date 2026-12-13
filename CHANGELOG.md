@@ -1,3 +1,7 @@
+## 4.93 — Health check no longer blocks itself
+
+- The first hourly checks stayed red after the problem was fixed because the check counted its own earlier failed run as a red workflow. It now ignores its own workflow in that rule (its real findings are listed separately). Test added. Unchanged: everything else.
+
 ## 4.92 — Hourly health check with e-mail alert
 
 - Owner request 2026-12-13. `health-check.yml` and `scripts/health_check.py` (the same engine as in Evolution_Lab, Aether_Reverse and Cognitive_Lab; rules in `.github/health-check.json`) confirm every hour that the tools work and write every value to the job summary: no red workflow on `main`, the experiment loop has recent successful runs, data branches are fresh (the log archive is started when stale), the other repositories' checks ran. The conductor starts the check when the last run is older than 50 minutes, because the cron rarely fires. A problem opens one issue labelled `health` that mentions the owner, so GitHub sends an e-mail; it repeats at most every 12 hours and closes itself on recovery. Tests: `tests/aether/test_health_check.py`. Unchanged: acceptance rules, limits, `evolution_enabled=false`, D-6.
@@ -138,16 +142,3 @@
 
 - `gemini.complete()`: when every key is rate limited (HTTP 429) on the configured model, the same keys are tried once on `gemini-3.1-flash-lite` (a separate quota) before the bounded waits begin; other errors do not switch models. Counted as `fallback_model` in the usage. Owner request: 7 keys per project, models 3.5 and 3.1 everywhere; the code already rotated the seven key names.
 - Tests changed: the two tests of the wait policy now pin one model (`AETHER_LAB_MODEL` set to the fallback) so they still check the policy within a model; 3 new tests cover the fallback. Not changed: gates, limits, isolation, `evolution_enabled=false`.
-
-## 4.63 — Lab: the lab drafts proposals for new research targets (LAB-P5)
-
-- `aether_lab/propose.py`: on every 12th ledger entry, when at least two thirds of the targets are saturated, one Gemini call fills a JSON form (id, reference expression, slow baseline, syntax policy, hints). The lab validates each field (reference expression on an AST allowlist, baseline inside the lab syntax subset, names listed, safe calls and methods), builds the registry entry from a fixed template and writes `proposal.json`. The model never writes files.
-- Worker: a no-token step drafts after the experiment; after the upload a step dispatches `lab-proposal.yml`, which now allows one open proposal pull request at a time. `gemini.complete()` is the shared bounded model call (`propose_source` uses it; behaviour unchanged).
-- Tests: `test_propose.py` (12, including model form → verifier, a wrong baseline caught by the verifier, workflow wiring). Not changed: gates, limits, isolation, `evolution_enabled=false`. Not verified on GitHub: the drafting step and the pull request (no saturated proposal turn has happened yet).
-
-## 4.62 — Lab: unattended sessions and a status file for AI readers (LAB-P4)
-
-- `.github/workflows/lab-conductor.yml` (trusted code from `main`, never runs candidates): every 3 hours it starts one bounded worker session (6 experiments, 3 h) when none is active. Pauses: repository variable `LAB_CONDUCTOR_DISABLED=true`, `"enabled": false`, a cancelled worker run (manual stop), 3 failed worker runs in a row. Budgets that even `force=true` cannot bypass: 48 worker runs per 24 h, 400 ledger entries. Limits are in `.github/lab-conductor.json`, bounded and validated in `aether_lab/conductor.py`; an invalid file keeps it off.
-- It also refreshes after `Aether CI` on main and writes `status.json` (main SHA, CI per workflow, recent worker runs, ledger counts, the decision with its reason) to the branch `lab-status`, written only by this workflow.
-- Tests: `test_conductor.py` (20: decisions, bounds, status, workflow rules). Not changed: gates, limits, isolation, `evolution_enabled=false`, production. Observed on GitHub: manual dispatch `48958948354` succeeded and wrote `status.json`; it skipped (24 h budget: 100 worker runs). A forced dispatch after 4.65 started the first session `48981056455` (6 of 6 experiments ok).
-
