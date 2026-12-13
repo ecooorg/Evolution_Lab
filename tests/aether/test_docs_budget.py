@@ -47,7 +47,7 @@ def test_every_document_fits_its_size_limit():
     for relative, limit in LIMITS.items():
         path = ROOT / relative
         if path.exists():
-            assert path.stat().st_size <= limit, f"{relative} is {path.stat().st_size} bytes, limit {limit}"
+            assert path.stat().st_size <= limit, f"{relative} is {path.stat().st_size} bytes, limit {limit}; for CHANGELOG.md and docs/ROADMAP.md run: python scripts/archive_overflow.py"
 
 
 def test_every_docs_file_is_registered_in_the_index_and_has_a_limit():
