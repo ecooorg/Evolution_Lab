@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 453,
+    "reported_total_tokens": 437,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 2,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For uniques_in_order: Preserve order while achieving linear time complexity..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T16:16:38.672223+00:00",
+  "run_id": "49132656699",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "best",
+      "style": "legacy"
+    },
+    "id": "s-a1aeeda6c0"
+  },
+  "target": "uniques_in_order",
+  "task_kind": "explore"
+}
