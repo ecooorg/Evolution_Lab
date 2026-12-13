@@ -1,0 +1,29 @@
+{
+  "api": {
+    "estimated_tokens": 0,
+    "reported_total_tokens": 0,
+    "requests": 0,
+    "retries": 0
+  },
+  "api_status_counts": {},
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 1,
+  "failure_class": "critical",
+  "failure_reason": "regression_tests_failed",
+  "hypothesis": "",
+  "noise": null,
+  "recorded_at": "2026-12-13T01:28:51.566655+00:00",
+  "run_id": "49051086864",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "regression_tests_failed",
+  "target": "unique_sorted",
+  "task_kind": "unknown"
+}
