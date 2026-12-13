@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 496,
+  "api_requests_total": 497,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -173,7 +173,7 @@
   },
   "by_status": {
     "accepted": 233,
-    "failed": 78,
+    "failed": 79,
     "rejected": 124
   },
   "by_target": {
@@ -445,17 +445,13 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 135,
-      "failed": 58,
-      "last_run_id": "49107534865",
-      "last_status": "rejected",
+      "entries": 136,
+      "failed": 59,
+      "last_run_id": "49107987482",
+      "last_status": "failed",
       "recent": [
         {
           "failure_class": "experimental",
-          "status": "failed"
-        },
-        {
-          "failure_class": "experimental",
           "status": "rejected"
         },
         {
@@ -469,29 +465,27 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 77,
-      "since_last_accepted": 135
+      "since_last_accepted": 136
     }
   },
-  "entries": 435,
-  "estimated_tokens_total": 261638,
+  "entries": 436,
+  "estimated_tokens_total": 262114,
   "failure_reasons": {
     "IndentationError": 2,
     "SyntaxError": 5,
-    "candidate_rejected_by_policy": 65,
+    "candidate_rejected_by_policy": 66,
     "correctness failed; no timing": 5,
     "dense_duplicates: median ratio # below required #": 115,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49103569341",
-      "speedup_min": 2.0125437168864257,
-      "status": "accepted"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49103763940",
@@ -605,6 +599,12 @@
       "run_id": "49107756802",
       "speedup_min": 26.244610095309064,
       "status": "accepted"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49107987482",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
