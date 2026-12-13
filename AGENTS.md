@@ -9,7 +9,7 @@ This repository holds three things, and these rules apply to every assistant tha
 2. **Aether** — an optional Python 3.12 cognitive subsystem (`aether/`) with persistent memory, a truth-valued knowledge graph, an owner chat (Issues and a private Cloudflare-hosted PWA) and a guarded, currently disabled, autonomous evolution pipeline.
 3. **The delivery machinery** — GitHub Actions workflows, the Owner Console (`aether-ui/`) and the chat Worker (`aether-api/`).
 
-Last reviewed against product version **4.93.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
+Last reviewed against product version **4.94.0**. Production repository: `ecooorg/Aether_Reverse`; isolated evolution research repository: `ecooorg/Evolution_Lab`. The authoritative package queue is root `NEXT.md`; the dependency-aware inventory and verification contract are in `docs/PRODUCT_AND_ITERATION_PLAN.md` and `docs/ITERATION_READINESS.md`. If this file and `docs/ROADMAP.md` disagree about status, the roadmap wins and this file must be fixed in the same change.
 
 ## 1. Orientation: read before you change anything
 
@@ -77,6 +77,8 @@ The owner works from GitHub's website on an Android tablet and has no local term
 2. Every check that matters is encoded in tests and workflows already in the tree. If a patch needs a check to be safe, add or extend an automated test or workflow in the same change.
 3. Report status with run IDs and the `AI-DEBUG-SUMMARY.md` evidence. If you have a sandbox, run the checks before committing and say what you ran. That is a courtesy to `main`, not a task for the owner.
 4. Secrets and variables are configured by the owner in GitHub; assistants cannot create them. Names only appear in docs, never values (see section 8).
+5. Owner region and time (owner, 2026-12-13): the owner is in Zurich, Switzerland (Europe/Zurich: UTC+1 in winter, UTC+2 in summer). Give the owner times in Zurich local time and say so; stored timestamps, logs and workflow schedules stay in UTC.
+6. Language (owner, 2026-12-13): the language of the applications, the user interface, the documentation and every repository file is English. Chat with the owner is in Russian or English, the language the owner writes in. The earlier exception for Russian stage documents is withdrawn; remaining Russian documentation is translated accurately (see section 5).
 
 ## 4. Version number
 
@@ -222,7 +224,7 @@ The product is **Reverse**: CLI command `reverse`, npm package `reverse-compact`
 
 ## 13. Working with the user
 
-- Answer in the user's language. Keep repository files in English, except the Russian stage documents (section 5).
+- Answer in Russian or English, the language the owner writes in. Keep every repository file in English (section 3, item 6).
 - Say what you are about to do in one sentence, do it, then report briefly: what changed, how it was verified (run IDs), what was not verified, and the next natural step. Do not narrate every step.
 - Report format (owner rule, 2026-12-12): reports to the owner are extremely short and concrete: a few sentences on the work done, very short next steps, owner actions only when needed. If every task of the stage was completed without remarks, write only that all planned work is done, with no explanation. Details belong in the repo documents, not in the reply.
 - Ask a question only when the answer changes what you build and cannot be decided from the roadmap, the code or sensible defaults. Otherwise decide and state the decision.
