@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: aether-gemini-smoke
+  cancel-in-progress: false
+
 jobs:
   gemini-smoke:
     runs-on: ubuntu-latest

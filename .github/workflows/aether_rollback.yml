@@ -17,6 +17,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: aether-rollback
+  cancel-in-progress: false
+
 jobs:
   rollback:
     if: github.ref == 'refs/heads/main' && inputs.evolution_sha != ''

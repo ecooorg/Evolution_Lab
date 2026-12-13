@@ -7,6 +7,10 @@ permissions:
   contents: read
   actions: write
 
+concurrency:
+  group: aether-api-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: false # disabled in the private test harness; never deploy external services

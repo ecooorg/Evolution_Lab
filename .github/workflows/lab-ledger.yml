@@ -96,7 +96,7 @@ jobs:
           cd ledger
           git add -A
           if git diff --cached --quiet; then echo "Nothing new to record."; exit 0; fi
-          git -c user.name="aether-lab-ledger" -c user.email="noreply@github.com" commit -q -m "ledger: run ${{ inputs.run_id }}"
+          git -c user.name="aether-lab-ledger" -c user.email="noreply@github.com" commit -q -m "ledger: run $RUN_ID"
           for attempt in 1 2 3; do
             if git push -q origin HEAD:lab-ledger; then exit 0; fi
             git fetch -q --depth=1 origin lab-ledger

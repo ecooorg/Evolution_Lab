@@ -15,6 +15,7 @@ jobs:
   deploy:
     if: false # disabled in the private test harness; never deploy external services
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
