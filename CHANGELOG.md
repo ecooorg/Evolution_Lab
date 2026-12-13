@@ -1,3 +1,9 @@
+## 4.85 — Lab: archive of stepping stones and proposer meta-evolution
+
+- Owner request 2026-12-13, quoted: "добавляй оба этих механизма". `aether_lab/archive.py` (MAP-Elites): every correct candidate is kept with an AST niche; parents and up to two inspirations come from the elites. `aether_lab/strategy.py`: the proposer strategy (style, parent mode, inspirations) is selected by Thompson sampling on accepted per attempt, with one-gene mutation; `legacy` (the old prompt) stays as the control. Wired into `research.decide`, `ledger.build_entry` and `summary.json` (`archive`, `strategies`).
+- Test change disclosed: a correct rejected candidate now keeps its source (`test_a_correct_rejected_run_keeps_its_source_for_the_archive` replaces the old no-file test); the knowledge-reuse test pins `legacy`. New `tests/aether_lab/test_archive_strategy.py`.
+- Unchanged: acceptance rule, AST policy, isolation, budgets, targets, proposals. The running unattended trial continues on this code from the next experiment; `legacy` is its in-population control. Details: `aether_lab/README.md`, NEXT.md LAB-ARCH/LAB-META.
+
 ## 4.84 — Archiver test moved to tests/aether
 
 - 4.83 put `test_archive_workflow_logs.py` in `tests/aether_lab/`, which runs under `unittest` without pytest: Lab Regression Tests run 49050749562 and Aether Evolution Lab 49050749656 failed on `b3ae3d8`, and proposal verification in a clean copy would have failed too. The test now lives in `tests/aether/` (pytest, Aether CI). No behaviour change.
@@ -141,11 +147,3 @@
 - Observed on GitHub (session of 5 worker runs `48947463380`..`48947582884` on `67ce77a`): the worker, benchmark and Gemini accounting ran; `lab-ledger.yml` never started because `workflow_run` does not fire for runs that were dispatched with `GITHUB_TOKEN`. The ledger workflow now takes `workflow_dispatch` with `run_id`, first checks that the run is a worker run on `main`, and the worker dispatches it after storing the artifact (`continue-on-error`, so a ledger problem never stops experiments).
 - Tests: ledger workflow assertions changed from `workflow_run` to dispatch; new tests for the run-id check and the worker step.
 - Not changed: gates, Critic, limits, `evolution_enabled=false`. Not verified yet: the ledger branch on GitHub.
-
-## 4.56 — Lab P1: reliable benchmark, Gemini error policy, lab-ledger
-
-- Benchmark (`aether_lab/benchmark.py`): warm-up, baseline/candidate/control interleaved in rotating order, 9 paired rounds on 4 input sets, median ratio, relative spread (MAD), a noise floor from the control, all measurements stored in the report. Accepted only if on every set the median ratio exceeds 1.10 and 3x the noise, the candidate wins at least 90% of rounds and the ratio is stable; outputs must also match on the benchmark inputs. The old 3-sample 5% gate is gone; a candidate equal to the baseline is rejected.
-- Gemini (`aether_lab/gemini.py`): 429 moves to the next key and, if all are limited, waits 5 s then 15 s at most; 5xx and network errors retry the same key (1 s, 3 s) and stop; 400/401/403/404, an unusable reply and a missing key stop at once without trying other keys; cap of 12 requests per experiment. `api-usage.json` records requests, statuses, retries, waited seconds, estimated and reported tokens (no prompts, no keys).
-- `lab-ledger` (`aether_lab/ledger.py`, `.github/workflows/lab-ledger.yml`): after each worker run the trusted workflow (code from `main`, the only one with `contents: write`) reads the artifact as data, validates it against the entry schema (types, sha256, size, no credential-like text, accepted entries need a matching candidate and a passing benchmark) and appends `entries/<run>.json`, `candidates/<sha>.py` and a rebuilt `summary.json` to the `lab-ledger` branch; existing entries are never rewritten. The worker checkout no longer keeps git credentials.
-- Tests changed: `test_gemini.py` fallback test now uses HTTP 429 (a network error no longer walks all keys, by design); the session failure test patches the retry sleep. New: `test_benchmark.py`, `test_ledger.py`, 12 Gemini policy tests.
-- Not changed: gates, Critic, protected paths, sandbox limits, rollback, `evolution_enabled=false`. Not verified: the ledger workflow on GitHub, the new benchmark under Actions load.

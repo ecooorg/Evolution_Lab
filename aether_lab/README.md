@@ -58,3 +58,12 @@ The task planner is still bounded to `unique_sorted` until the Research Target R
 ## Unattended operation and VGG (4.75)
 
 A session that ends normally hands the next decision back to the conductor (`lab-conductor.yml`, `force=false`), so the lab keeps running without the rarely firing cron; every conductor limit still applies. Assistants do not poll runs; they analyse only when the owner asks (AGENTS.md 14.5). On request: `python -m aether_lab.vgg --ledger-dir <checkout of lab-ledger>` prints Verified Generalization Growth v0 (targets solved, tries to the first accepted entry per target, accepted rate by ledger half, tokens per accepted entry); it is a measurement, not a gate.
+
+## Archive of stepping stones and proposer meta-evolution (4.85)
+
+Owner request 2026-12-13 ("добавляй оба этих механизма"): accepting only the single best candidate is greedy and stalls, and the way the lab asks the model was fixed by hand.
+
+- `archive.py` (MAP-Elites): every correct candidate, accepted or rejected, is stored in `lab-ledger/candidates/` with a niche read from its syntax tree (called builtins and methods, loop count, size). `summary.json` keeps the best candidate per niche (`archive`) and how many children each source had. A parent is chosen from the archive (`best`, `curious` towards good elites with few children, `random_niche`, or `none`), plus up to two inspirations from other niches; sources are re-validated and shown as data. Incorrect candidates are never stored.
+- `strategy.py`: the proposer strategy (prompt `style`, `parent` mode, number of `inspirations`) is a genome under selection. Fitness is accepted candidates per attempt (runs without a report are not counted). Thompson sampling picks the strategy; with probability 0.25 the best one is mutated in one gene (population at most 12). `legacy` reproduces the pre-4.85 prompt exactly and stays as the control. Results are in `summary.json` → `strategies`.
+- Unchanged: acceptance rule, AST policy, isolation, budgets, target registry, proposal rules. Choices are deterministic for a given ledger state and previous cycle and are recorded in `task-decision.json` and each ledger entry (`strategy`, `parent_sha256`, `niche`).
+- Measure on request only (AGENTS.md 14.5): accepted per attempt of the selected strategies against `legacy`, and archive size per target.

@@ -320,12 +320,7 @@ Status of each CG item lives in the Wave A/B tables above (CG-01/02 done, CG-05�
 
 ### NEXT.md rewrite and two-stage T2-03 gate — 2026-12-11 (4.6.0)
 
-- Owner instruction (quoted): "Гейт по таблице: допуск PSI 0,30, публикация PSI 0,15 с E4", "полностью переделай файл NEXT.md", "сделай всё что ты предлагаешь чтобы устранить блокировки и двигаться дальше к настоящей эволюции." …
-- Implemented: `admission_decision` in `trace_uncertainty.py` (PSI ≤ 0.30, robustness ≥ 0.90, confidence > 0.5) used by both Critics; `publication_gate.py`, called by `evolution.py` before `commit_evolution`, fails closed (production publication has no E4 producer, B1/CG-09). The test lane publishes only a test ref. `STAKES_PSI_LIMITS`, Critic threshold, allowlist, protected paths, remote checks, rollback and `evolution_enabled=false` are unchanged.
-- Reproduction behind the change (local, read-only copy of `memory.db`): admission-class evidence reaches PSI 0.15 (E3), 0.20 (E1), 0.40 (E2) and never below, so S3 PSI ≤ 0.10 was unreachable before execution; with E4 at quality …
-- Test change disclosed: `test_trace_critic.py` expected reason set now names `admission_psi_or_robustness_gate` instead of `stake_or_leave_one_out_gate` for the same weak-evidence fixture, which is still rejected. New tests: …
-- State-file change: `run_test_evolution.py` now records `phase_timings` and `last_completed_phase`, and `authorization_basis` names the 2026-12-11 standing authorization.
-- Not done and why: B1–B6 and C1–C2 are queued in the Execution order above; they need live attempt data (A3) or are separate changes. Exact-SHA CI for 4.6.0 is pending.
+Condensed in 4.85; full text in `archive/NEXT_to_4.84_arch.md`. Gate by table: admission PSI ≤ 0.30, publication PSI ≤ 0.15 with E4 (`admission_decision`, `publication_gate.py`).
 
 ### Condensed history (4.22)
 
@@ -340,3 +335,7 @@ Causes fixed 4.8–4.15: shared lock cancelling measurements (WF-01), `format_ch
 - Done: EV-02 prefilter, G4-FLAKE control, B1 E4 sandbox measurement, CG-13 host type check, EV-03, EV-04, EV-05, EV-06, B3 pre-screen (4.23–4.30).
 - A5/P6-10: first `test_validated` is attempt 71 (`48796095314`, base `778a157`, `src/analysis-binary.ts`, M-01); remote checks `48796638079`, `48796642189`, `48796646063`, `48796649592` success; ref deleted; main unchanged. D-5 cost: cycle 217 s, one model call.
 - Attempts 71-107 (verbatim in `archive/NEXT_attempts_71-107_arch.md`): attempt 90 (`48855923817`) gave the first exact-count E4 evidence (M-05 `analysis-source.ts`, `read_file_direct`, ops effect 0.475, 7/7, p 0.0078); later attempts repeat it. Shadow, test ref only, no proven speedup. A push during a run rolls it back: batch pushes.
+
+### Lab 4.85: archive and proposer meta-evolution
+
+Owner request 2026-12-13. Done: LAB-ARCH-01 (`archive.py`), LAB-META-01 (`strategy.py`); tests `tests/aether_lab/test_archive_strategy.py`. Open, on owner request only: LAB-META-02 (accepted per attempt of selected strategies vs `legacy`, at least 20 attempts each), LAB-ARCH-02 (niches per target, accepts from non-best parents). Details: `aether_lab/README.md`.

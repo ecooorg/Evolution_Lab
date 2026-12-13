@@ -67,11 +67,23 @@ class LedgerTests(unittest.TestCase):
         ledger.append(self.ledger, entry, source)
         self.assertEqual(json.loads((self.ledger / "summary.json").read_text())["failure_reasons"], {"http_#": 1})
 
-    def test_rejected_run_keeps_the_benchmark_reasons_but_no_candidate_file(self):
+    def test_a_correct_rejected_run_keeps_its_source_for_the_archive(self):
+        # 4.85 (owner request): every correct candidate is a stepping stone, not only accepted ones (was: no candidate file)
         entry, source = self.entry(status="rejected")
-        self.assertIsNone(source)
+        self.assertEqual(source, SOURCE)
+        self.assertTrue(entry["niche"].startswith("set+sorted|"))
         ledger.append(self.ledger, entry, source)
-        self.assertFalse((self.ledger / "candidates").exists())
+        self.assertTrue((self.ledger / "candidates" / f"{SHA}.py").exists())
+        summary = json.loads((self.ledger / "summary.json").read_text())
+        self.assertEqual(summary["archive"]["unique_sorted"]["elites"][entry["niche"]]["candidate_sha256"], SHA)
+
+    def test_an_incorrect_candidate_is_never_stored(self):
+        entry, source = self.entry(status="rejected")
+        wrong = dict(entry, correctness="fail")
+        self.assertTrue(ledger.validate_entry(wrong, source))
+        write_artifact(self.artifact, status="failed")
+        entry, source = ledger.build_entry(self.artifact, "1002")
+        self.assertIsNone(source)
 
     def test_schema_rejects_bad_entries(self):
         entry, source = self.entry()

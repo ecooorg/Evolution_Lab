@@ -4,8 +4,9 @@ Only the trusted ``lab-ledger.yml`` workflow writes the branch, from code on ``m
 data. A candidate never receives a GitHub credential or the ledger. Layout on the branch:
 
 - ``entries/<run_id>.json``    one validated entry per experiment (append-only; an existing file is never changed)
-- ``candidates/<sha256>.py``   source of accepted candidates (stored, never executed here)
-- ``summary.json``             rebuilt from entries: counts, best result, recent outcomes, failure reasons
+- ``candidates/<sha256>.py``   source of every correct candidate, accepted or not (stored, never executed here; 4.85 archive)
+- ``summary.json``             rebuilt from entries: counts, best result, recent outcomes, failure reasons, the archive
+                               of elites per niche (``archive.py``) and the proposer strategies' results (``strategy.py``)
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+from . import archive, strategy
 
 ENTRY_SCHEMA = "aether-lab-ledger-entry@1"
 SUMMARY_SCHEMA = "aether-lab-ledger-summary@1"
@@ -70,10 +73,17 @@ def build_entry(artifact_dir: Path, run_id: str) -> tuple[dict, str | None]:
         "api": {key: usage.get(key, 0) for key in ("requests", "retries", "estimated_tokens", "reported_total_tokens")},
         "api_status_counts": usage.get("status_counts", {}),
     }
+    chosen = task_decision.get("strategy") if isinstance(task_decision.get("strategy"), dict) else {}
+    if strategy.valid_genome(chosen.get("genome")) and chosen.get("id") == strategy.strategy_id(chosen["genome"]):
+        entry["strategy"] = {"id": chosen["id"], "genome": chosen["genome"]}
+    lineage = task_decision.get("archive") if isinstance(task_decision.get("archive"), dict) else {}
+    parent = lineage.get("parent_sha256")
+    entry["parent_sha256"] = parent if isinstance(parent, str) and _SHA.match(parent) else None
     source = None
     candidate = artifact_dir / "candidate.py"
-    if status == "accepted" and candidate.is_file():
-        source = candidate.read_text(encoding="utf-8")
+    if entry["correctness"] == "pass" and status in ("accepted", "rejected") and candidate.is_file():
+        source = candidate.read_text(encoding="utf-8")  # every correct candidate is a stepping stone for the archive
+        entry["niche"] = archive.niche(source)
     return entry, source
 
 
@@ -108,6 +118,17 @@ def validate_entry(entry: object, source: str | None = None) -> list[str]:
             errors.append("accepted entry needs its candidate source matching candidate_sha256")
     if source is not None and len(source.encode()) > MAX_CANDIDATE_BYTES:
         errors.append("candidate source too large")
+    if source is not None and (entry.get("correctness") != "pass"
+                               or hashlib.sha256(source.encode()).hexdigest() != entry.get("candidate_sha256")):
+        errors.append("a stored source needs correctness pass and must match candidate_sha256")
+    if entry.get("niche") is not None and not archive.NICHE.match(str(entry["niche"])):
+        errors.append("niche is malformed")
+    if entry.get("parent_sha256") is not None and not _SHA.match(str(entry["parent_sha256"])):
+        errors.append("parent_sha256 is not a sha256")
+    chosen = entry.get("strategy")
+    if chosen is not None and (not isinstance(chosen, dict) or not strategy.valid_genome(chosen.get("genome"))
+                               or chosen.get("id") != strategy.strategy_id(chosen["genome"])):
+        errors.append("strategy is malformed")
     text = json.dumps(entry, sort_keys=True)
     if len(text.encode()) > MAX_ENTRY_BYTES:
         errors.append("entry too large")
@@ -139,7 +160,17 @@ def rebuild_summary(ledger_dir: Path) -> dict:
         "estimated_tokens_total": sum(int(e.get("api", {}).get("estimated_tokens", 0)) for e in entries),
         "failure_reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])[:10]),
         "recent": [{k: e.get(k) for k in ("run_id", "status", "speedup_min", "failure_class")} for e in entries[-RECENT:]],
+        "archive": archive.build([_with_niche(ledger_dir, e) for e in entries]),
+        "strategies": strategy.stats(entries),
     }
+
+
+def _with_niche(ledger_dir: Path, entry: dict) -> dict:
+    """Entries written before 4.85 have no niche; an accepted one still has its source, so the niche is derived from it."""
+    if entry.get("niche") or entry.get("correctness") != "pass":
+        return entry
+    source = _candidate(ledger_dir, entry)
+    return dict(entry, niche=archive.niche(source)) if source else entry
 
 
 def _by_target(entries: list[dict]) -> dict:

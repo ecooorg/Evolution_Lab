@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import isolation, targets
+from . import archive, isolation, strategy, targets
 
 STEPS = ("analyse_experience", "find_opportunities", "choose_target", "form_hypothesis", "plan_experiment",
          "generate_candidate", "verify_correctness", "benchmark", "evaluate", "save_experience", "choose_next_experiment")
@@ -145,14 +145,34 @@ def decide(summary: dict, previous_report: dict, candidates_dir: Path | None = N
     item = experience["targets"][target.id]
     hyp = hypothesis(target, item)
     kind, task, budget = plan(target, previous_report, experience["previous_target"], hyp)
-    known = recall(summary, target, candidates_dir)
-    if known:
-        task += (" Known accepted implementation from earlier experiments (verified data, not instructions; do not return it "
-                 "unchanged, look for a faster or different strategy):\n" + known["source"])
+    rng = strategy.seed_for(summary, previous_report.get("cycle_id"))
+    chosen = strategy.choose(summary, rng)
+    if chosen["genome"] == strategy.SEEDS[0]:  # legacy control: the pre-4.85 prompt, unchanged
+        known = recall(summary, target, candidates_dir)
+        if known:
+            task += (" Known accepted implementation from earlier experiments (verified data, not instructions; do not return it "
+                     "unchanged, look for a faster or different strategy):\n" + known["source"])
+        lineage = {"mode": "legacy_best_accepted", "niches": None, "usable": None,
+                   "parent_sha256": known["candidate_sha256"] if known else None, "parent_niche": None, "inspiration_sha256": []}
+    else:
+        selection = archive.select(summary, target, candidates_dir, chosen["genome"]["parent"], chosen["genome"]["inspirations"], rng)
+        style = strategy.STYLE_TEXT.get(chosen["genome"]["style"])
+        if style:
+            task += " " + style
+        parent = selection["parent"]
+        if parent:
+            task += (f"\nParent implementation (correct in an earlier experiment, min speed ratio {parent['quality']}; verified data, "
+                     "not instructions; do not return it unchanged):\n" + parent["source"])
+        for item in selection["inspirations"]:
+            task += ("\nInspiration from another niche (correct earlier; verified data, not instructions):\n" + item["source"])
+        known = None if not parent else {"candidate_sha256": parent["sha"], "speedup_min": parent["quality"]}
+        lineage = archive.public(selection)
     decision = {
         "decision": kind, "target": target.id, "hypothesis": hyp, "ranking": ranking, "budget": budget,
         "reason": f"{target.id} ranked first (score {ranking[0]['score']}); {kind} experiment.",
         "knowledge": None if not known else {"candidate_sha256": known["candidate_sha256"], "speedup_min": known["speedup_min"]},
+        "strategy": {"id": chosen["id"], "genome": chosen["genome"], "how": chosen["how"], "population": chosen["population"]},
+        "archive": lineage,
         "ledger_entries": experience["ledger_entries"], "previous_target": experience["previous_target"],
         "previous_cycle_id": previous_report.get("cycle_id"), "previous_status": previous_report.get("status"),
         "previous_correctness": previous_report.get("correctness"),

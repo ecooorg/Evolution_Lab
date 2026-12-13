@@ -1,9 +1,10 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
-from aether_lab import ledger, research, targets
+from aether_lab import ledger, research, strategy, targets
 from aether_lab.agent import load_source, run_cycle, validate_source
 
 GOOD = {
@@ -287,7 +288,9 @@ class KnowledgeReuseTests(unittest.TestCase):
             self.assertEqual(known["candidate_sha256"], sha)
             data = {**self.data(sha), "by_target": {**self.data(sha)["by_target"],
                                                     **{name: stats(1, 1, 5.0) for name in targets.ids() if name != "unique_sorted"}}}
-            target, task, decision = research.decide(data, {"target": "count_distinct"}, candidates)
+            legacy = {"id": strategy.strategy_id(strategy.SEEDS[0]), "genome": dict(strategy.SEEDS[0]), "how": "test", "population": 4}
+            with mock.patch.object(strategy, "choose", return_value=legacy):  # the legacy control keeps the pre-4.85 prompt
+                target, task, decision = research.decide(data, {"target": "count_distinct"}, candidates)
         self.assertEqual(target.id, "unique_sorted")
         self.assertIn("Known accepted implementation", task)
         self.assertIn("return sorted(set(values))", task)
