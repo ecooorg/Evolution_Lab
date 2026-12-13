@@ -1,3 +1,8 @@
+## 4.89 — The ledger no longer loses runs to concurrency
+
+- Audit finding P1 (owner): runs 49076886702, 49076881475 and 49076871262 of `Aether Lab Ledger` were cancelled. Cause: GitHub keeps one pending run per concurrency group, so a burst of dispatches cancels the queued ones even with `cancel-in-progress: false` (here my own six manual re-dispatches within 12 seconds; the normal chain dispatches one run per ~2.5 minutes, but any overlap would lose one). The experiments themselves were not lost (artifacts are kept 90 days) and were re-recorded.
+- Fix: a lost dispatch must not matter. `lab-ledger.yml` now records the run it was given AND every earlier completed worker run on main that has no entry, oldest first (`aether_lab/reconcile.py`, at most 25 per pass, 72-hour window), downloading each artifact as data with `gh run download`; `skipped.txt` on the ledger branch lists runs without artifact or refused by validation so they are not retried. The commit step runs even when a run was refused, so valid entries are kept. Tests `tests/aether_lab/test_reconcile.py`.
+
 ## 4.88 — Lab ledger fixed (regression of 4.87)
 
 - 4.87 replaced `${{ inputs.run_id }}` by `$RUN_ID` in the commit step of `lab-ledger.yml`, but that step had no `env: RUN_ID`, so every `Aether Lab Ledger` run from 06:15 to 06:25 UTC failed with "unbound variable" and recorded nothing (five experiments). Found from the owner's question. The step now defines `RUN_ID`; test `test_every_step_that_reads_a_shell_variable_defines_it` pins it. The five missed experiments are recorded again from their stored artifacts.

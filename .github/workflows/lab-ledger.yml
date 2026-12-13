@@ -6,6 +6,9 @@ name: Aether Lab Ledger
 # worker run on main, reads that run's artifact as DATA, validates every entry against the schema and commits only
 # entries/, candidates/ and summary.json. The worker (which runs model-generated candidates) has no write permission
 # to contents, and this workflow never executes candidate code.
+# 4.89: GitHub keeps one pending run per concurrency group, so a burst of dispatches can cancel a queued one. Each run therefore
+# records the run it was given AND every earlier completed worker run on main without an entry (aether_lab/reconcile.py), oldest
+# first; a lost dispatch loses nothing. `skipped.txt` on the branch lists runs that cannot be recorded.
 
 on:
   workflow_dispatch:
@@ -70,31 +73,44 @@ jobs:
             printf '# Aether lab ledger\n\nWritten only by the trusted `Aether Lab Ledger` workflow. Do not edit by hand.\n' > README.md
           fi
 
-      - name: Download the worker artifact (data only)
-        id: artifact
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: aether-evolution-lab-session-${{ inputs.run_id }}
-          run-id: ${{ inputs.run_id }}
-          github-token: ${{ github.token }}
-          path: artifact
-
-      - name: Validate and append the entry
-        if: ${{ steps.artifact.outcome == 'success' }}
+      - name: Record this run and every earlier unrecorded worker run (data only, oldest first)
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ inputs.run_id }}
+          PYTHONDONTWRITEBYTECODE: "1"
         run: |
-          set -euo pipefail
-          cd trusted
-          PYTHONDONTWRITEBYTECODE=1 python -m aether_lab.ledger --artifact-dir ../artifact --ledger-dir ../ledger --run-id "$RUN_ID"
+          set -uo pipefail
+          gh api "repos/$REPOSITORY/actions/workflows/lab-session-worker.yml/runs?per_page=100" \
+            --jq '[.workflow_runs[] | {id, status, conclusion, created_at, head_branch, event}]' > runs.json || echo '[]' > runs.json
+          ids="$(cd trusted && python -m aether_lab.reconcile --runs ../runs.json --ledger-dir ../ledger --input-run-id "$RUN_ID")"
+          echo "Runs to record: $(echo $ids | tr '\n' ' ')"
+          input_failed=0
+          for id in $ids; do
+            case "$id" in ''|*[!0-9]*) continue;; esac
+            rm -rf artifact
+            if ! gh run download "$id" --repo "$REPOSITORY" --name "aether-evolution-lab-session-$id" --dir artifact > /dev/null 2>&1; then
+              echo "Run $id: no artifact yet or any more."
+              [ "$id" = "$RUN_ID" ] || echo "$id no-artifact" >> ledger/skipped.txt
+              continue
+            fi
+            if (cd trusted && python -m aether_lab.ledger --artifact-dir ../artifact --ledger-dir ../ledger --run-id "$id"); then
+              echo "Run $id: recorded."
+            else
+              echo "Run $id: refused by validation."
+              echo "$id refused" >> ledger/skipped.txt
+              [ "$id" != "$RUN_ID" ] || input_failed=1
+            fi
+          done
+          [ "$input_failed" = "0" ]
 
       - name: Commit and push the ledger branch
-        if: ${{ steps.artifact.outcome == 'success' }}
+        if: ${{ always() }}
         env:
           RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
+          [ -d ledger/.git ] || { echo "No ledger checkout; nothing to push."; exit 0; }
           cd ledger
           git add -A
           if git diff --cached --quiet; then echo "Nothing new to record."; exit 0; fi
