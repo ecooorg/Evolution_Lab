@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 267,
+  "api_requests_total": 268,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -20,8 +20,10 @@
       }
     },
     "count_repeated": {
-      "children": {},
-      "correct": 25,
+      "children": {
+        "318c533ca228031df70b73006cf55b8b96630a06f1915ffd75a56611c6342af1": 1
+      },
+      "correct": 26,
       "elites": {
         ".add+len+set|loops1|m": {
           "candidate_sha256": "318c533ca228031df70b73006cf55b8b96630a06f1915ffd75a56611c6342af1",
@@ -150,7 +152,7 @@
     "speedup_min": 59.46955549127717
   },
   "by_status": {
-    "accepted": 180,
+    "accepted": 181,
     "failed": 20,
     "rejected": 53
   },
@@ -189,12 +191,12 @@
       "since_last_accepted": 0
     },
     "count_repeated": {
-      "accepted": 25,
+      "accepted": 26,
       "best_candidate_sha256": "318c533ca228031df70b73006cf55b8b96630a06f1915ffd75a56611c6342af1",
       "best_speedup_min": 36.1406454404062,
-      "entries": 26,
+      "entries": 27,
       "failed": 1,
-      "last_run_id": "49048291635",
+      "last_run_id": "49072319165",
       "last_status": "accepted",
       "recent": [
         {
@@ -453,8 +455,8 @@
       "since_last_accepted": 23
     }
   },
-  "entries": 253,
-  "estimated_tokens_total": 145853,
+  "entries": 254,
+  "estimated_tokens_total": 146502,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 2,
@@ -464,12 +466,6 @@
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "critical",
-      "run_id": "49051086864",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "critical",
       "run_id": "49051295872",
@@ -583,6 +579,12 @@
       "run_id": "49072085342",
       "speedup_min": 0.9900378948154587,
       "status": "rejected"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49072319165",
+      "speedup_min": 26.282083726078984,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -621,15 +623,15 @@
       "trials": 1
     },
     "s-884fcd8677": {
-      "accepted": 0,
-      "accepted_per_attempt": 0.0,
-      "correct": 2,
+      "accepted": 1,
+      "accepted_per_attempt": 0.3333,
+      "correct": 3,
       "genome": {
         "inspirations": 1,
         "parent": "curious",
         "style": "refine_parent"
       },
-      "trials": 2
+      "trials": 3
     },
     "s-9456f2aafc": {
       "accepted": 1,
