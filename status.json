@@ -17,16 +17,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49094202784,
+      "run_id": 49094964623,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49094140094,
+      "run_id": 49094962419,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -36,11 +36,11 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
-      "run_id": 49094142109,
+      "run_id": 49094740157,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
@@ -93,19 +93,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "status refresh only",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "last_completed_at": "2026-12-13T09:42:36Z",
-    "ledger_entries": 371,
+    "last_completed_at": "2026-12-13T09:51:32Z",
+    "ledger_entries": 374,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-13T09:43:23Z",
+  "generated_at": "2026-12-13T09:51:40Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -127,8 +130,8 @@
       "dedupe_stable": {
         "accepted": 27,
         "best_speedup_min": 32.99829650125783,
-        "entries": 33,
-        "failed": 6,
+        "entries": 34,
+        "failed": 7,
         "last_status": "failed",
         "rejected": 0
       },
@@ -149,11 +152,11 @@
         "rejected": 0
       },
       "repeated_in_order": {
-        "accepted": 30,
+        "accepted": 31,
         "best_speedup_min": 24.47306778517516,
-        "entries": 32,
+        "entries": 33,
         "failed": 0,
-        "last_status": "rejected",
+        "last_status": "accepted",
         "rejected": 2
       },
       "singles_sorted": {
@@ -175,21 +178,39 @@
       "uniques_in_order": {
         "accepted": 0,
         "best_speedup_min": null,
-        "entries": 92,
+        "entries": 93,
         "failed": 36,
         "last_status": "rejected",
-        "rejected": 56
+        "rejected": 57
       }
     },
-    "entries": 371
+    "entries": 374
   },
   "main_sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
+      "created_at": "2026-12-13T09:49:05Z",
+      "run_id": 49094740157,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-13T09:46:57Z",
+      "run_id": 49094547475,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-13T09:44:33Z",
+      "run_id": 49094320964,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "created_at": "2026-12-13T09:42:34Z",
       "run_id": 49094142109,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -225,24 +246,6 @@
       "conclusion": "success",
       "created_at": "2026-12-13T09:28:28Z",
       "run_id": 49092810685,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T09:26:34Z",
-      "run_id": 49092638335,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T09:24:28Z",
-      "run_id": 49092443774,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-13T09:21:44Z",
-      "run_id": 49092190390,
       "status": "completed"
     }
   ],
