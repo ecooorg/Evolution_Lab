@@ -1,0 +1,33 @@
+{
+  "api": {
+    "estimated_tokens": 423,
+    "reported_total_tokens": 373,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "77a1f72ff9df62e22b9b5426a1963832cb6620a280fe1ce6f24158bab520f8a8",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "387fef947a32e18f0fe1b446846699e187a490640de7e24d757b3fdaeb4fe3ba",
+  "correctness": "pass",
+  "cycle": 5,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "",
+  "niche": ".sort+list+set|loops0|l",
+  "noise": 0.011684644625730496,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T07:42:34.128378+00:00",
+  "run_id": "48947582884",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 252.14369900726518,
+  "speedup_min": 50.15528795962155,
+  "spread": 0.06417857166879545,
+  "status": "accepted",
+  "stop_reason": "max_experiments_reached",
+  "target": "unique_sorted",
+  "task_kind": "explore"
+}
