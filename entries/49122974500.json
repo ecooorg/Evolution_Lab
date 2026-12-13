@@ -1,0 +1,48 @@
+{
+  "api": {
+    "estimated_tokens": 463,
+    "reported_total_tokens": 430,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "8f26198183bfd31177188f8b7355d49693a8585f42c3adeadb5e165e8daf2e68",
+  "benchmark_reasons": [
+    "dense_duplicates: median ratio 0.994 below required 1.100",
+    "dense_duplicates: candidate won only 0.11 of paired rounds",
+    "mixed: median ratio 1.000 below required 1.100",
+    "mixed: candidate won only 0.56 of paired rounds",
+    "mostly_unique: median ratio 1.001 below required 1.100",
+    "mostly_unique: candidate won only 0.56 of paired rounds"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "0fbeef85e9a983468ddc0c1aeab696630b29d04946a667ea702061e940997322",
+  "correctness": "pass",
+  "cycle": 6,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For elements_in_order: Build the result list efficiently without repeated linear scans..",
+  "niche": ".append|loops1|m",
+  "noise": 0.011852414742556425,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-13T14:43:41.476502+00:00",
+  "run_id": "49122974500",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 1.000574697225705,
+  "speedup_min": 0.9943580439820913,
+  "spread": 0.011493628423722091,
+  "status": "rejected",
+  "stop_reason": "max_experiments_reached",
+  "strategy": {
+    "genome": {
+      "inspirations": 2,
+      "parent": "random_niche",
+      "style": "legacy"
+    },
+    "id": "s-078713c211"
+  },
+  "target": "elements_in_order",
+  "task_kind": "explore"
+}

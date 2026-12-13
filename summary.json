@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 561,
+  "api_requests_total": 562,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -69,7 +69,7 @@
     },
     "elements_in_order": {
       "children": {},
-      "correct": 8,
+      "correct": 9,
       "elites": {
         ".append|loops1|m": {
           "candidate_sha256": "99f17a918d9e84db08a0ebac54227f660b5051eb3458709a29d472b9e2464b19",
@@ -186,7 +186,7 @@
   "by_status": {
     "accepted": 245,
     "failed": 101,
-    "rejected": 151
+    "rejected": 152
   },
   "by_target": {
     "count_distinct": {
@@ -325,10 +325,10 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 18,
+      "entries": 19,
       "failed": 10,
-      "last_run_id": "49122757535",
-      "last_status": "failed",
+      "last_run_id": "49122974500",
+      "last_status": "rejected",
       "recent": [
         {
           "failure_class": "experimental",
@@ -336,10 +336,6 @@
         },
         {
           "failure_class": "experimental",
-          "status": "failed"
-        },
-        {
-          "failure_class": "experimental",
           "status": "rejected"
         },
         {
@@ -349,10 +345,14 @@
         {
           "failure_class": "experimental",
           "status": "failed"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "rejected"
         }
       ],
-      "rejected": 8,
-      "since_last_accepted": 18
+      "rejected": 9,
+      "since_last_accepted": 19
     },
     "first_repeat": {
       "accepted": 37,
@@ -520,23 +520,17 @@
       "since_last_accepted": 164
     }
   },
-  "entries": 497,
-  "estimated_tokens_total": 294689,
+  "entries": 498,
+  "estimated_tokens_total": 295152,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 86,
     "correctness failed; no timing": 5,
-    "dense_duplicates: median ratio # below required #": 142,
+    "dense_duplicates: median ratio # below required #": 143,
     "regression_tests_failed": 4
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49117987166",
-      "speedup_min": 0.9849445190832957,
-      "status": "rejected"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49118288137",
@@ -650,6 +644,12 @@
       "run_id": "49122757535",
       "speedup_min": null,
       "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49122974500",
+      "speedup_min": 0.9943580439820913,
+      "status": "rejected"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -678,14 +678,14 @@
     },
     "s-078713c211": {
       "accepted": 6,
-      "accepted_per_attempt": 0.4615,
-      "correct": 13,
+      "accepted_per_attempt": 0.4286,
+      "correct": 14,
       "genome": {
         "inspirations": 2,
         "parent": "random_niche",
         "style": "legacy"
       },
-      "trials": 13
+      "trials": 14
     },
     "s-1e3e44a9d8": {
       "accepted": 6,
