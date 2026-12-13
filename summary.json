@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 543,
+  "api_requests_total": 545,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -185,7 +185,7 @@
   },
   "by_status": {
     "accepted": 245,
-    "failed": 92,
+    "failed": 93,
     "rejected": 146
   },
   "by_target": {
@@ -325,9 +325,9 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 7,
-      "failed": 2,
-      "last_run_id": "49119270136",
+      "entries": 8,
+      "failed": 3,
+      "last_run_id": "49119554132",
       "last_status": "failed",
       "recent": [
         {
@@ -344,7 +344,7 @@
         },
         {
           "failure_class": "experimental",
-          "status": "rejected"
+          "status": "failed"
         },
         {
           "failure_class": "experimental",
@@ -352,7 +352,7 @@
         }
       ],
       "rejected": 5,
-      "since_last_accepted": 7
+      "since_last_accepted": 8
     },
     "first_repeat": {
       "accepted": 37,
@@ -520,23 +520,17 @@
       "since_last_accepted": 161
     }
   },
-  "entries": 483,
-  "estimated_tokens_total": 286192,
+  "entries": 484,
+  "estimated_tokens_total": 287119,
   "failure_reasons": {
     "IndentationError": 2,
     "SyntaxError": 5,
-    "candidate_rejected_by_policy": 78,
+    "candidate_rejected_by_policy": 79,
     "correctness failed; no timing": 5,
     "dense_duplicates: median ratio # below required #": 137,
     "regression_tests_failed": 4
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49114652819",
-      "speedup_min": 18.893486030386963,
-      "status": "accepted"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49114901852",
@@ -648,6 +642,12 @@
     {
       "failure_class": "experimental",
       "run_id": "49119270136",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49119554132",
       "speedup_min": null,
       "status": "failed"
     }
