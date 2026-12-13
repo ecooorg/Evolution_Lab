@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 627,
+  "api_requests_total": 629,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -69,7 +69,7 @@
     },
     "elements_in_order": {
       "children": {},
-      "correct": 18,
+      "correct": 19,
       "elites": {
         ".append|loops1|m": {
           "candidate_sha256": "99f17a918d9e84db08a0ebac54227f660b5051eb3458709a29d472b9e2464b19",
@@ -186,7 +186,7 @@
   "by_status": {
     "accepted": 245,
     "failed": 121,
-    "rejected": 169
+    "rejected": 170
   },
   "by_target": {
     "count_distinct": {
@@ -325,9 +325,9 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 47,
+      "entries": 48,
       "failed": 29,
-      "last_run_id": "49131716034",
+      "last_run_id": "49132159821",
       "last_status": "rejected",
       "recent": [
         {
@@ -336,23 +336,23 @@
         },
         {
           "failure_class": "experimental",
-          "status": "failed"
-        },
-        {
-          "failure_class": "experimental",
           "status": "rejected"
         },
         {
           "failure_class": "experimental",
           "status": "failed"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "rejected"
         },
         {
           "failure_class": "experimental",
           "status": "rejected"
         }
       ],
-      "rejected": 18,
-      "since_last_accepted": 47
+      "rejected": 19,
+      "since_last_accepted": 48
     },
     "first_repeat": {
       "accepted": 37,
@@ -520,23 +520,17 @@
       "since_last_accepted": 173
     }
   },
-  "entries": 535,
-  "estimated_tokens_total": 324777,
+  "entries": 536,
+  "estimated_tokens_total": 325702,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 106,
     "correctness failed; no timing": 5,
-    "dense_duplicates: median ratio # below required #": 160,
+    "dense_duplicates: median ratio # below required #": 161,
     "regression_tests_failed": 4
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49127375807",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49127673865",
@@ -650,6 +644,12 @@
       "run_id": "49131962982",
       "speedup_min": 0.9974920520393942,
       "status": "rejected"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49132159821",
+      "speedup_min": 0.9815923700611593,
+      "status": "rejected"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -744,14 +744,14 @@
     },
     "s-9456f2aafc": {
       "accepted": 10,
-      "accepted_per_attempt": 0.4,
-      "correct": 24,
+      "accepted_per_attempt": 0.3846,
+      "correct": 25,
       "genome": {
         "inspirations": 2,
         "parent": "random_niche",
         "style": "crossover"
       },
-      "trials": 25
+      "trials": 26
     },
     "s-a1aeeda6c0": {
       "accepted": 1,
