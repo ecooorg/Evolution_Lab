@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 380,
+  "api_requests_total": 382,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -167,7 +167,7 @@
   },
   "by_status": {
     "accepted": 202,
-    "failed": 42,
+    "failed": 43,
     "rejected": 79
   },
   "by_target": {
@@ -439,9 +439,9 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 61,
-      "failed": 26,
-      "last_run_id": "49083895129",
+      "entries": 62,
+      "failed": 27,
+      "last_run_id": "49084066997",
       "last_status": "failed",
       "recent": [
         {
@@ -458,7 +458,7 @@
         },
         {
           "failure_class": "experimental",
-          "status": "rejected"
+          "status": "failed"
         },
         {
           "failure_class": "experimental",
@@ -466,26 +466,20 @@
         }
       ],
       "rejected": 35,
-      "since_last_accepted": 61
+      "since_last_accepted": 62
     }
   },
-  "entries": 323,
-  "estimated_tokens_total": 201076,
+  "entries": 324,
+  "estimated_tokens_total": 201944,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 4,
-    "candidate_rejected_by_policy": 31,
+    "candidate_rejected_by_policy": 32,
     "correctness failed; no timing": 3,
     "dense_duplicates: median ratio # below required #": 72,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "48721924422",
-      "speedup_min": null,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "48789974338",
@@ -597,6 +591,12 @@
     {
       "failure_class": "experimental",
       "run_id": "49083895129",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49084066997",
       "speedup_min": null,
       "status": "failed"
     }
