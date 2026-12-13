@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 469,
+  "api_requests_total": 470,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -83,7 +83,7 @@
     },
     "repeated_in_order": {
       "children": {
-        "c26bc63984134bcffaff9820179f8fb38aef0317d563920acf26a390aed6465d": 8
+        "c26bc63984134bcffaff9820179f8fb38aef0317d563920acf26a390aed6465d": 9
       },
       "correct": 32,
       "elites": {
@@ -174,7 +174,7 @@
   "by_status": {
     "accepted": 225,
     "failed": 68,
-    "rejected": 115
+    "rejected": 116
   },
   "by_target": {
     "count_distinct": {
@@ -346,15 +346,11 @@
       "accepted": 32,
       "best_candidate_sha256": "c26bc63984134bcffaff9820179f8fb38aef0317d563920acf26a390aed6465d",
       "best_speedup_min": 25.83920226162233,
-      "entries": 34,
+      "entries": 35,
       "failed": 0,
-      "last_run_id": "49098135601",
-      "last_status": "accepted",
+      "last_run_id": "49102002561",
+      "last_status": "rejected",
       "recent": [
-        {
-          "failure_class": "none",
-          "status": "accepted"
-        },
         {
           "failure_class": "none",
           "status": "accepted"
@@ -370,10 +366,14 @@
         {
           "failure_class": "none",
           "status": "accepted"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "rejected"
         }
       ],
-      "rejected": 2,
-      "since_last_accepted": 0
+      "rejected": 3,
+      "since_last_accepted": 1
     },
     "singles_sorted": {
       "accepted": 33,
@@ -475,23 +475,17 @@
       "since_last_accepted": 117
     }
   },
-  "entries": 408,
-  "estimated_tokens_total": 247316,
+  "entries": 409,
+  "estimated_tokens_total": 248020,
   "failure_reasons": {
     "IndentationError": 2,
     "SyntaxError": 5,
     "candidate_rejected_by_policy": 55,
-    "correctness failed; no timing": 4,
+    "correctness failed; no timing": 5,
     "dense_duplicates: median ratio # below required #": 107,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49097739426",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49097920331",
@@ -605,6 +599,12 @@
       "run_id": "49101821373",
       "speedup_min": 0.9833673185084542,
       "status": "rejected"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49102002561",
+      "speedup_min": null,
+      "status": "rejected"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -655,14 +655,14 @@
     },
     "s-1eecae816d": {
       "accepted": 7,
-      "accepted_per_attempt": 0.4667,
+      "accepted_per_attempt": 0.4375,
       "correct": 15,
       "genome": {
         "inspirations": 0,
         "parent": "random_niche",
         "style": "crossover"
       },
-      "trials": 15
+      "trials": 16
     },
     "s-5e651d93c1": {
       "accepted": 2,
