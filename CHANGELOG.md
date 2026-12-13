@@ -1,3 +1,8 @@
+## 4.96 — Two unsolvable lab targets fixed
+
+- Owner-requested 24-hour control of the 48-hour trial (2026-12-13). Finding: `uniques_in_order` (172 attempts) and `elements_in_order` (45) had 0 accepted: their policy allowed only `len`, `list` and `result.append`, while the hints and the reference solution need a set, so every faster candidate was refused (`candidate_rejected_by_policy`) or equal in speed (`dense_duplicates` below the 1.10 ratio). About 46 % of the last 24 hours of experiments went to them.
+- Fix: both policies now allow `set`, `seen` and `seen.add`, like `dedupe_stable`. New test `tests/aether_lab/test_targets_solvable.py` checks that each of the two targets accepts a set-based solution under its own policy. Unchanged: acceptance rule, isolation, limits, `evolution_enabled=false`, D-6.
+
 ## 4.95 — Everything translated to English
 
 - Owner request 2026-12-13 (fewer tokens, one language). Russian text left in the repository is now English: the Owner Console and readiness page, the replies of `aether/main.py` to owner commands, the pulse replies, the session duration input text, the owner quotes in AGENTS.md, NEXT.md, CHANGELOG.md, `aether_lab/README.md` and the trace decisions (translated, meaning unchanged), and the tests that checked those texts. Kept on purpose: the Russian trigger words of the web-search skill, written as `\u` escapes, and Russian test inputs for them. `archive/` is frozen by owner rule and was not touched. Unchanged: behaviour, limits, `evolution_enabled=false`, D-6.

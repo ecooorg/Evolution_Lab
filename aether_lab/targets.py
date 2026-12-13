@@ -151,12 +151,12 @@ REGISTRY: dict[str, Target] = {
     'uniques_in_order': Target(
         id='uniques_in_order', description='Return all unique values from the list in their original order of first appearance.', baseline_file='baselines/uniques_in_order.py',
         function='uniques_in_order', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
-        policy=_policy({'int', 'value', 'values', 'result', 'list', 'uniques_in_order'}, {'len', 'list'}, {('result', 'append')}),
+        policy=_policy({'int', 'value', 'values', 'result', 'seen', 'set', 'list', 'uniques_in_order'}, {'len', 'list', 'set'}, {('result', 'append'), ('seen', 'add')}),
         hints=('Use a set to track seen elements in O(1) time.', 'Iterate through values and check against the set before appending to the result.', 'Preserve order while achieving linear time complexity.')),
     'elements_in_order': Target(
         id='elements_in_order', description='Return a list of elements that appear in the input sequence, preserving their first occurrence order.', baseline_file='baselines/elements_in_order.py',
         function='elements_in_order', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
-        policy=_policy({'result', 'int', 'list', 'value', 'values', 'elements_in_order'}, {'list'}, {('result', 'append')}),
+        policy=_policy({'result', 'int', 'seen', 'set', 'list', 'value', 'values', 'elements_in_order'}, {'list', 'set'}, {('result', 'append'), ('seen', 'add')}),
         hints=('Use a set to track seen elements in O(1) time.', 'Iterate through the input list while checking membership in the set.', 'Build the result list efficiently without repeated linear scans.')),
 }
 
