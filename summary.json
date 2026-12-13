@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 318,
+  "api_requests_total": 320,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -155,7 +155,7 @@
   },
   "by_status": {
     "accepted": 189,
-    "failed": 30,
+    "failed": 31,
     "rejected": 64
   },
   "by_target": {
@@ -427,15 +427,11 @@
       "accepted": 0,
       "best_candidate_sha256": null,
       "best_speedup_min": null,
-      "entries": 42,
-      "failed": 17,
-      "last_run_id": "49078107361",
-      "last_status": "rejected",
+      "entries": 43,
+      "failed": 18,
+      "last_run_id": "49078466513",
+      "last_status": "failed",
       "recent": [
-        {
-          "failure_class": "experimental",
-          "status": "rejected"
-        },
         {
           "failure_class": "experimental",
           "status": "rejected"
@@ -451,29 +447,27 @@
         {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 25,
-      "since_last_accepted": 42
+      "since_last_accepted": 43
     }
   },
-  "entries": 283,
-  "estimated_tokens_total": 171187,
+  "entries": 284,
+  "estimated_tokens_total": 172068,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 4,
-    "candidate_rejected_by_policy": 22,
+    "candidate_rejected_by_policy": 23,
     "correctness failed; no timing": 2,
     "dense_duplicates: median ratio # below required #": 62,
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49074544308",
-      "speedup_min": 0.99141328401935,
-      "status": "rejected"
-    },
     {
       "failure_class": "none",
       "run_id": "49074720578",
@@ -585,6 +579,12 @@
     {
       "failure_class": "experimental",
       "run_id": "49078267538",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49078466513",
       "speedup_min": null,
       "status": "failed"
     }
