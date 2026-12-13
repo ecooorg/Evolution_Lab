@@ -3,16 +3,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49112588396,
+      "run_id": 49112858105,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49112548734,
+      "run_id": 49112855955,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -22,11 +22,11 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "failure",
       "name": "Aether Lab Session Worker",
       "run_id": 49112569786,
       "sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
@@ -44,19 +44,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
-    "failure_streak": 0,
-    "last_completed": "success",
-    "last_completed_at": "2026-12-13T12:59:37Z",
+    "active": 0,
+    "failure_streak": 1,
+    "last_completed": "failure",
+    "last_completed_at": "2026-12-13T13:02:28Z",
     "ledger_entries": 455,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-13T13:00:10Z",
+  "generated_at": "2026-12-13T13:02:36Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -137,10 +140,10 @@
   "main_sha": "ebf2edc8db95ddcb6e65d6b99fdd548e6d313599",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "failure",
       "created_at": "2026-12-13T12:59:46Z",
       "run_id": 49112569786,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
