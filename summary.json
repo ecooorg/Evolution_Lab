@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 257,
+  "api_requests_total": 259,
   "archive": {
     "count_distinct": {
       "children": {},
@@ -66,8 +66,10 @@
       }
     },
     "first_repeat": {
-      "children": {},
-      "correct": 25,
+      "children": {
+        "7228e0a8c7a09c51620afd5bef6b3be915c1c22d5b5d9743a290f8919c518691": 1
+      },
+      "correct": 26,
       "elites": {
         ".add+set|loops1|m": {
           "candidate_sha256": "7228e0a8c7a09c51620afd5bef6b3be915c1c22d5b5d9743a290f8919c518691",
@@ -146,7 +148,7 @@
     "speedup_min": 59.46955549127717
   },
   "by_status": {
-    "accepted": 179,
+    "accepted": 180,
     "failed": 18,
     "rejected": 51
   },
@@ -284,12 +286,12 @@
       "since_last_accepted": 0
     },
     "first_repeat": {
-      "accepted": 25,
+      "accepted": 26,
       "best_candidate_sha256": "7228e0a8c7a09c51620afd5bef6b3be915c1c22d5b5d9743a290f8919c518691",
       "best_speedup_min": 13.70244655507351,
-      "entries": 26,
+      "entries": 27,
       "failed": 1,
-      "last_run_id": "49047914247",
+      "last_run_id": "49071222511",
       "last_status": "accepted",
       "recent": [
         {
@@ -449,8 +451,8 @@
       "since_last_accepted": 20
     }
   },
-  "entries": 248,
-  "estimated_tokens_total": 140913,
+  "entries": 249,
+  "estimated_tokens_total": 142012,
   "failure_reasons": {
     "IndentationError": 1,
     "SyntaxError": 2,
@@ -460,12 +462,6 @@
     "regression_tests_failed": 3
   },
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49050021732",
-      "speedup_min": 0.9925402512433379,
-      "status": "rejected"
-    },
     {
       "failure_class": "experimental",
       "run_id": "49050261307",
@@ -579,10 +575,27 @@
       "run_id": "49070995007",
       "speedup_min": 0.989139282118989,
       "status": "rejected"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49071222511",
+      "speedup_min": 9.894448380805668,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
   "strategies": {
+    "s-1e3e44a9d8": {
+      "accepted": 1,
+      "accepted_per_attempt": 1.0,
+      "correct": 1,
+      "genome": {
+        "inspirations": 2,
+        "parent": "random_niche",
+        "style": "minimal"
+      },
+      "trials": 1
+    },
     "s-5e651d93c1": {
       "accepted": 0,
       "accepted_per_attempt": null,
