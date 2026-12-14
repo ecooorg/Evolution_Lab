@@ -1,3 +1,7 @@
+## 4.102 — Final note before archiving
+
+- README states the final state: sessions stop at 2026-12-15 15:42 UTC, the repository is archived afterwards, the data branches are kept, the successor is ecooorg/Aether_Lab. Documentation only.
+
 ## 4.101 — MIT license
 
 - Owner decision 2026-12-14: every ecooorg project repository uses the MIT license. The root `LICENSE` file is added; `package.json` already declared MIT. No code change.
