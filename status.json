@@ -3,14 +3,14 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49196437430,
+      "run_id": 49196690770,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
       "status": "in_progress"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49196413250,
+      "run_id": 49196688336,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
       "status": "in_progress"
     },
@@ -22,18 +22,18 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
       "run_id": 49196415717,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
       "run_id": 49196444600,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
-      "status": "queued"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -44,19 +44,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "last_completed_at": "2026-12-14T02:09:01Z",
-    "ledger_entries": 746,
+    "last_completed_at": "2026-12-14T02:11:23Z",
+    "ledger_entries": 747,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-14T02:09:21Z",
+  "generated_at": "2026-12-14T02:11:29Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -78,9 +81,9 @@
       "dedupe_stable": {
         "accepted": 42,
         "best_speedup_min": 32.99829650125783,
-        "entries": 60,
-        "failed": 18,
-        "last_status": "accepted",
+        "entries": 61,
+        "failed": 19,
+        "last_status": "failed",
         "rejected": 0
       },
       "duplicates_sorted": {
@@ -140,15 +143,15 @@
         "rejected": 103
       }
     },
-    "entries": 746
+    "entries": 747
   },
   "main_sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
       "created_at": "2026-12-14T02:08:58Z",
       "run_id": 49196415717,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
