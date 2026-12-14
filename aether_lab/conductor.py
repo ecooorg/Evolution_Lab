@@ -33,6 +33,7 @@ DEFAULTS = {
     "max_failure_streak": 3,
     "max_ledger_entries": 2000,
     "min_gap_minutes": 0,  # pause between the end of one worker run and the start of the next (0: no pause)
+    "stop_at": "",  # UTC ISO time after which no session starts: the lab is frozen (owner decision 2026-12-14); "" = never
 }
 # Automatic recovery (4.86): after a failure streak the watchdog may start ONE probe session per cooldown, so a transient
 # cause (an API outage, a flaky runner) heals without the owner; a persistent cause stops at the cap and waits for force=true.
@@ -57,6 +58,13 @@ def parse_config(text: str) -> dict:
         value = data[key]
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
             raise ConfigError(f"{key} must be an integer from {low} to {high}")
+    if not isinstance(data["stop_at"], str):
+        raise ConfigError("stop_at must be a UTC ISO time or empty")
+    if data["stop_at"]:
+        try:
+            _time(data["stop_at"])
+        except ValueError as exc:
+            raise ConfigError("stop_at must be a UTC ISO time or empty") from exc
     return data
 
 
@@ -89,7 +97,7 @@ def worker_facts(runs: list[dict], now: datetime) -> dict:
 
 def rearm(config: dict, facts: dict, disabled_variable: bool) -> bool:
     """Whether the watchdog should keep watching: not when switched off, manually stopped, out of ledger budget or given up."""
-    return not (disabled_variable or not config["enabled"] or facts["last_completed"] == "cancelled"
+    return not (disabled_variable or not config["enabled"] or facts.get("frozen") or facts["last_completed"] == "cancelled"
                 or facts["ledger_entries"] >= config["max_ledger_entries"] or facts["failure_streak"] >= RECOVER_STREAK_CAP)
 
 
@@ -99,6 +107,7 @@ def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: 
     facts = worker_facts(runs, now)
     entries = summary.get("entries", 0) if isinstance(summary, dict) else 0
     facts["ledger_entries"] = entries if isinstance(entries, int) else 0
+    facts["frozen"] = bool(config.get("stop_at")) and now >= _time(config["stop_at"])
     session = {"max_experiments": config["experiments_per_session"], "duration_hours": config["duration_hours"]}
 
     def result(action: str, reason: str) -> dict:
@@ -111,6 +120,8 @@ def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: 
         return result("skip", "switched off by the repository variable LAB_CONDUCTOR_DISABLED")
     if not config["enabled"]:
         return result("skip", "switched off in .github/lab-conductor.json")
+    if facts["frozen"]:
+        return result("skip", f"frozen: the experiment period ended at {config['stop_at']} (successor: ecooorg/Aether_Lab)")
     if facts["active"]:
         return result("skip", "a worker run is already queued or running")
     if force:

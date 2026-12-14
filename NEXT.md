@@ -308,7 +308,9 @@ Owner agreed to: (1) the `dense_duplicates` gate for `count_distinct` requires n
 | LAB-N2 | Idle on saturation (no new distinct candidate in N sessions) instead of spending quota. | open |
 | LAB-N3 | Harder lab targets once the distinct-candidate rate per 12 h stays low. | open |
 | LAB-N4 | Review the three zero-accepted targets (`uniques_in_order`, `elements_in_order`, `elements_unique_order`); the last has a faster baseline, so its failures look like model errors. | open |
-| LAB-N5 | Return to the hourly gap only after the distinct-candidate rate and the 429 share (42% in the trial) are re-measured by the owner's request. | open |
+| LAB-N5 | Hourly gap until re-measured. | superseded (4.100) |
+
+Freeze (4.100): back to back until 2026-12-15 15:42 UTC, then frozen; LAB-N1..N4 continue in ecooorg/Aether_Lab.
 
 New tasks discovered during execution are appended below with a stable ID, package, dependency, test/evidence contract and safety gate. Do not delete this section or silently discard unresolved items.
 

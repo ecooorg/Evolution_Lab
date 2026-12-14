@@ -40,9 +40,23 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(decide([run(20)], min_gap_minutes=60, force=True)["action"], "start")
         self.assertEqual(decide([run(1)])["action"], "start")  # default gap 0: unchanged behaviour
 
-    def test_the_committed_configuration_sets_a_one_hour_gap(self):
+    def test_the_committed_configuration_runs_back_to_back_until_the_freeze(self):
+        """Owner decision 2026-12-14: no gap between sessions, then the lab is frozen (successor: Aether_Lab)."""
         config = conductor.parse_config((ROOT / ".github" / "lab-conductor.json").read_text(encoding="utf-8"))
-        self.assertEqual(config["min_gap_minutes"], 60)
+        self.assertEqual((config["min_gap_minutes"], config["stop_at"]), (0, "2026-12-15T15:42:00Z"))
+
+    def test_after_stop_at_nothing_starts_not_even_forced_and_the_watchdog_stops(self):
+        config = dict(conductor.DEFAULTS, stop_at="2026-12-12T11:00:00Z")
+        for force in (False, True):
+            decision = conductor.decide(config, [run(90)], {}, NOW, "schedule", False, force)
+            self.assertEqual(decision["action"], "skip")
+            self.assertIn("frozen", decision["reason"])
+            self.assertFalse(decision["rearm_watchdog"])
+        before = dict(conductor.DEFAULTS, stop_at="2026-12-13T00:00:00Z")
+        self.assertEqual(conductor.decide(before, [run(90)], {}, NOW, "schedule", False, False)["action"], "start")
+        for bad in (json.dumps(dict(conductor.DEFAULTS, stop_at=5)), json.dumps(dict(conductor.DEFAULTS, stop_at="soon"))):
+            with self.assertRaises(conductor.ConfigError):
+                conductor.parse_config(bad)
 
     def test_switches_stop_it(self):
         self.assertIn("variable", decide(disabled=True)["reason"])
@@ -120,9 +134,9 @@ class ConfigTests(unittest.TestCase):
     def test_the_committed_configuration_is_valid_and_matches_the_defaults(self):
         text = (ROOT / conductor.CONFIG_PATH).read_text(encoding="utf-8")
         committed = conductor.parse_config(text)
-        # min_gap_minutes is deliberately set above its default (owner decision 2026-12-14); every other limit is the default
-        self.assertEqual({k: v for k, v in committed.items() if k != "min_gap_minutes"},
-                         {k: v for k, v in conductor.DEFAULTS.items() if k != "min_gap_minutes"})
+        # stop_at freezes the lab after its last back-to-back run (owner decision 2026-12-14); every other limit is the default
+        self.assertEqual({k: v for k, v in committed.items() if k != "stop_at"},
+                         {k: v for k, v in conductor.DEFAULTS.items() if k != "stop_at"})
 
     def test_bad_configurations_are_refused(self):
         good = dict(conductor.DEFAULTS)

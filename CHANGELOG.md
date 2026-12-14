@@ -1,3 +1,9 @@
+## 4.100 — Back-to-back sessions, then freeze
+
+- Owner decision 2026-12-14: the hourly gap no longer serves a purpose; the remaining experiments run back to back (`min_gap_minutes` 0) and the lab is frozen afterwards, because ecooorg/Aether_Lab is now the shared proving ground for Aether_Reverse and Aether_Genesis.
+- New conductor key `stop_at` (UTC ISO time, "" = never). From `2026-12-15T15:42:00Z` (the end of cycle C5.0) the conductor starts no session, not even when forced, and the watchdog stops re-arming. Tests cover the freeze, the forced case and bad values.
+- Data on `lab-ledger`, `lab-status` and `workflow-logs` is kept; nothing is deleted.
+
 ## 4.99 — Lab corrections after the 48-hour trial
 
 - Owner decisions 2026-12-14, from the 48-hour audit: 625 accepted runs were only 29 distinct candidates, and 197 rejections came from one gate.
