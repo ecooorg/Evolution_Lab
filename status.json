@@ -17,16 +17,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49322717450,
+      "run_id": 49324426495,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
       "status": "in_progress"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Ledger",
       "run_id": 49322712135,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -45,9 +45,9 @@
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
-      "run_id": 49320021144,
+      "run_id": 49324437398,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
-      "status": "in_progress"
+      "status": "queued"
     },
     {
       "conclusion": "skipped",
@@ -115,7 +115,7 @@
   ],
   "decision": {
     "action": "skip",
-    "reason": "minimum gap of 60 minutes between worker runs (0 waited)",
+    "reason": "minimum gap of 60 minutes between worker runs (7 waited)",
     "session": null
   },
   "facts": {
@@ -123,10 +123,10 @@
     "failure_streak": 0,
     "last_completed": "success",
     "last_completed_at": "2026-12-14T15:31:23Z",
-    "ledger_entries": 1023,
+    "ledger_entries": 1024,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-14T15:31:31Z",
+  "generated_at": "2026-12-14T15:39:18Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -180,8 +180,8 @@
       "elements_unique_order": {
         "accepted": 7,
         "best_speedup_min": 19.594965209340536,
-        "entries": 12,
-        "failed": 5,
+        "entries": 13,
+        "failed": 6,
         "last_status": "failed",
         "rejected": 0
       },
@@ -226,7 +226,7 @@
         "rejected": 103
       }
     },
-    "entries": 1023
+    "entries": 1024
   },
   "main_sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
   "recent_worker_runs": [
