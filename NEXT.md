@@ -297,6 +297,19 @@ Evolution launch plan (single source): `Aether_Reverse/docs/EVOLUTION_LAUNCH_PLA
 **Package 6 exit:** NOT MET. P6-51 and P6-52 are complete by repository audit; P6-24's code/test slice is implemented but blocked on manual Nightly dispatch and maintainer acceptance. The remaining 49 tasks are blocked by the specific evidence, authorization, platform-lab, licensed-corpus, independent Critic, owner-signing or maintainer-review dependencies recorded on each task. All 52 task IDs have been dispositioned; `TASKS_UNPROCESSED: 0`. Global `evolution_enabled=false` and G5 shadow remain unchanged.
 
 ## Append-only discoveries and verification iterations
+
+### 2026-12-14 — 48-hour audit decisions (4.99) and deferred lab work
+
+Owner agreed to: (1) the `dense_duplicates` gate for `count_distinct` requires no regression (ratio ≥ 0.97) instead of 1.10; (2) one lab session per hour (`min_gap_minutes` 60 in `.github/lab-conductor.json`) until the corrections are verified; (3) novelty-based strategy fitness with a 35% share cap. Done in 4.99. Deferred, in this order:
+
+| ID | Task | Status |
+|---|---|---|
+| LAB-N1 | Pre-benchmark dedupe: skip a candidate whose hash was already accepted, or tell the proposer which solutions are known. | open |
+| LAB-N2 | Idle on saturation (no new distinct candidate in N sessions) instead of spending quota. | open |
+| LAB-N3 | Harder lab targets once the distinct-candidate rate per 12 h stays low. | open |
+| LAB-N4 | Review the three zero-accepted targets (`uniques_in_order`, `elements_in_order`, `elements_unique_order`); the last has a faster baseline, so its failures look like model errors. | open |
+| LAB-N5 | Return to the hourly gap only after the distinct-candidate rate and the 429 share (42% in the trial) are re-measured by the owner's request. | open |
+
 New tasks discovered during execution are appended below with a stable ID, package, dependency, test/evidence contract and safety gate. Do not delete this section or silently discard unresolved items.
 
 ### Owner decision record — 2026-12-10

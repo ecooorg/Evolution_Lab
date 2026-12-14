@@ -19,6 +19,7 @@ WARMUP_ROUNDS = 2
 ROUNDS = 9
 MIN_IMPROVEMENT = 0.10  # candidate must be at least 10% faster (ratio >= 1.10) on every input set
 NOISE_MULTIPLIER = 3.0
+NO_REGRESSION_RATIO = 0.97  # an input set a target declares as "no headroom": the candidate may not be slower than this
 MIN_WIN_RATE = 0.9
 MAX_RELATIVE_SPREAD = 0.5  # relative spread of the paired ratios above which the result counts as unstable
 
@@ -76,13 +77,24 @@ def measure(baseline: Function, candidate: Function, *, rounds: int = ROUNDS, wa
     return {"method": "interleaved_paired@1", "warmup_rounds": warmup, "rounds": rounds, "sets": result_sets}
 
 
-def evaluate(measurement: dict) -> dict:
-    """Apply the acceptance rule to a measurement. Returns verdict, reasons and summary numbers."""
+def evaluate(measurement: dict, no_regression_sets: tuple[str, ...] = ()) -> dict:
+    """Apply the acceptance rule to a measurement. Returns verdict, reasons and summary numbers.
+
+    Sets named in ``no_regression_sets`` (owner decision 2026-12-14) have no headroom for the target: the baseline is already
+    optimal there, so the candidate only has to stay at or above ``NO_REGRESSION_RATIO`` and cannot be required to win.
+    Every other set keeps the full rule.
+    """
     reasons = []
     ratios, noises = [], []
     for name, entry in measurement["sets"].items():
         ratios.append(entry["median_ratio"])
         noises.append(entry["noise"])
+        if name in no_regression_sets:
+            if entry["median_ratio"] < NO_REGRESSION_RATIO:
+                reasons.append(f"{name}: regression, median ratio {entry['median_ratio']:.3f} below {NO_REGRESSION_RATIO:.3f}")
+            if entry["ratio_spread"] > MAX_RELATIVE_SPREAD:
+                reasons.append(f"{name}: unstable, relative spread {entry['ratio_spread']:.2f}")
+            continue
         required = 1.0 + max(MIN_IMPROVEMENT, NOISE_MULTIPLIER * entry["noise"])
         if entry["median_ratio"] < required:
             reasons.append(f"{name}: median ratio {entry['median_ratio']:.3f} below required {required:.3f}")

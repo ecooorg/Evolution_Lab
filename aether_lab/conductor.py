@@ -23,6 +23,7 @@ BOUNDS = {
     "max_worker_runs_per_24h": (1, 1000),
     "max_failure_streak": (1, 10),
     "max_ledger_entries": (10, 2000),
+    "min_gap_minutes": (0, 1440),
 }
 DEFAULTS = {
     "enabled": True,
@@ -31,6 +32,7 @@ DEFAULTS = {
     "max_worker_runs_per_24h": 700,
     "max_failure_streak": 3,
     "max_ledger_entries": 2000,
+    "min_gap_minutes": 0,  # pause between the end of one worker run and the start of the next (0: no pause)
 }
 # Automatic recovery (4.86): after a failure streak the watchdog may start ONE probe session per cooldown, so a transient
 # cause (an API outage, a flaky runner) heals without the owner; a persistent cause stops at the cap and waits for force=true.
@@ -125,6 +127,10 @@ def decide(config: dict, runs: list[dict], summary: dict, now: datetime, event: 
         if recover and facts["failure_streak"] >= RECOVER_STREAK_CAP:
             return result("skip", f"{facts['failure_streak']} failed worker runs in a row; automatic recovery gave up, fix the cause, then dispatch with force=true")
         return result("skip", f"{facts['failure_streak']} failed worker runs in a row; fix the cause, then dispatch with force=true")
+    if config["min_gap_minutes"] and facts["last_completed_at"]:
+        waited = (now - _time(facts["last_completed_at"])).total_seconds() / 60
+        if waited < config["min_gap_minutes"]:
+            return result("skip", f"minimum gap of {config['min_gap_minutes']} minutes between worker runs ({int(waited)} waited)")
     if facts["runs_24h"] >= config["max_worker_runs_per_24h"]:
         return result("skip", "daily limit of worker runs reached")
     if facts["ledger_entries"] >= config["max_ledger_entries"]:

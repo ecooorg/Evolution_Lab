@@ -1,3 +1,11 @@
+## 4.99 — Lab corrections after the 48-hour trial
+
+- Owner decisions 2026-12-14, from the 48-hour audit: 625 accepted runs were only 29 distinct candidates, and 197 rejections came from one gate.
+- `count_distinct`: the `dense_duplicates` set has no headroom for a faster algorithm, so it now only has to show no regression (median ratio at least 0.97, spread still bounded). Every other set, and every other target, keeps the 1.10 rule. New `Target.no_regression_sets` and `benchmark.evaluate(..., no_regression_sets)`.
+- Conductor: new `min_gap_minutes` (0 to 1440, default 0). `.github/lab-conductor.json` sets 60, so one session runs per hour until the corrections are verified; `force` bypasses it.
+- Strategy fitness counts only NEW accepted candidates (the first appearance of a candidate hash, across all strategies); the old total stays as `accepted_total`. No strategy may take more than 35% of the trials once 100 exist (`MAX_SHARE`, `SHARE_FROM`).
+- Unchanged: acceptance rule elsewhere, isolation, `evolution_enabled=false`, D-6.
+
 ## 4.98 — One session planner; Python bytecode no longer tracked
 
 - Owner request 2026-12-14 (audit findings P2). `aether_lab/session.py` carried a second, older planner, `choose_next_task()` with `TASKS`, that only its tests called; `main()` always used `research.decide()`, so the tests checked a path that never ran. The old planner and the unused `retry` template are removed, and `tests/aether_lab/test_session.py` now drives the live path (`load_previous_report` then `research.decide`) and asserts that `main()` calls it once. Behaviour of the lab is unchanged.
@@ -136,13 +144,3 @@
 
 - Observed: workers `48994504826` and `48994724534` both read 47 entries (the ledger write of the previous experiment landed after the next worker read the summary), so the turn at 48 could be skipped.
 - `propose.ready`: a turn is a multiple of `PROPOSE_EVERY` or the entry right after it. A double turn costs at most 3 model calls and is stopped at the PR stage by the one-open-proposal rule. Tests updated (37 is now a turn, 26, 38 and 8 are not).
-
-## 4.70 — Lab: the drafting step runs the verifier's registry check before writing a proposal
-
-- A1 observation: at 42 entries (worker `48992712047`) the third model form passed drafting (`running_maximum`), and the independent verifier (`lab-proposal.yml` run `48992926787`) refused it: "running_maximum: baseline failed (ValueError)" (a name outside the policy at run time) and the lab tests failed in the copy; no PR was opened. The refusal came too late to reach the model.
-- `propose.precheck`: after the static checks, drafting runs `aether_lab.proposals registry-report` on a throw-away copy (no credentials, as the verifier does); its problems are a refusal that the retry loop of 4.69 returns to the model. The verifier is unchanged and still decides; `registry_report` now adds the exception message to "baseline failed". Test changed: the wrong-baseline test builds the proposal with `check=False` to show the verifier catches it, and asserts that drafting now refuses it too.
-
-## 4.69 — Lab: a refused proposal form is sent back with the reason
-
-- A1 observation: session `48988972753` (dispatch) ran 6 experiments; the drafting step reached its first proposal turn at 36 entries (worker `48989774545`), Gemini filled the form, and the validator refused it ("reference attributes: only dict.fromkeys"); no PR. Ledger now 39 entries.
-- `aether_lab/propose.generate`: up to `DRAFT_ATTEMPTS` = 3 model calls per turn; after a refusal the same prompt is sent again with the validator's reason. The validator, the verifier, the turn rule and one open PR are unchanged. New test `test_a_refused_form_is_sent_back_with_the_reason_at_most_three_times`.

@@ -157,7 +157,7 @@ def run_cycle(proposer: Proposal, output_dir: Path, task: str = "Improve unique_
 
         stage = diagnostics.stage_start("benchmark")
         measurement = answer.get("measurement") if not mismatches else None
-        evaluation = benchmark.evaluate(measurement) if measurement else {
+        evaluation = benchmark.evaluate(measurement, target.no_regression_sets) if measurement else {
             "verdict": "rejected", "reasons": ["correctness failed; no timing"], "min_median_ratio": None,
             "median_of_median_ratios": None, "max_noise": None, "worst_spread": None}
         diagnostics.stage_end("benchmark", stage, verdict=evaluation["verdict"], reasons=evaluation["reasons"][:6],

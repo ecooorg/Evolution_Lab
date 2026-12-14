@@ -32,6 +32,18 @@ class DecisionTests(unittest.TestCase):
             self.assertEqual(decide([run(5, status=status, conclusion=None)])["action"], "skip")
         self.assertEqual(decide([run(5, status="in_progress", conclusion=None)], force=True)["action"], "skip")
 
+    def test_the_minimum_gap_delays_the_next_session_but_not_a_forced_one(self):
+        """Owner decision 2026-12-14: one session per hour while the lab is being corrected."""
+        self.assertEqual(decide([run(20)], min_gap_minutes=60)["action"], "skip")
+        self.assertIn("minimum gap", decide([run(20)], min_gap_minutes=60)["reason"])
+        self.assertEqual(decide([run(61)], min_gap_minutes=60)["action"], "start")
+        self.assertEqual(decide([run(20)], min_gap_minutes=60, force=True)["action"], "start")
+        self.assertEqual(decide([run(1)])["action"], "start")  # default gap 0: unchanged behaviour
+
+    def test_the_committed_configuration_sets_a_one_hour_gap(self):
+        config = conductor.parse_config((ROOT / ".github" / "lab-conductor.json").read_text(encoding="utf-8"))
+        self.assertEqual(config["min_gap_minutes"], 60)
+
     def test_switches_stop_it(self):
         self.assertIn("variable", decide(disabled=True)["reason"])
         self.assertIn("lab-conductor.json", decide(enabled=False)["reason"])
@@ -107,7 +119,10 @@ class DecisionTests(unittest.TestCase):
 class ConfigTests(unittest.TestCase):
     def test_the_committed_configuration_is_valid_and_matches_the_defaults(self):
         text = (ROOT / conductor.CONFIG_PATH).read_text(encoding="utf-8")
-        self.assertEqual(conductor.parse_config(text), conductor.DEFAULTS)
+        committed = conductor.parse_config(text)
+        # min_gap_minutes is deliberately set above its default (owner decision 2026-12-14); every other limit is the default
+        self.assertEqual({k: v for k, v in committed.items() if k != "min_gap_minutes"},
+                         {k: v for k, v in conductor.DEFAULTS.items() if k != "min_gap_minutes"})
 
     def test_bad_configurations_are_refused(self):
         good = dict(conductor.DEFAULTS)
@@ -145,7 +160,7 @@ class StatusTests(unittest.TestCase):
     def test_command_line_writes_both_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "runs.json").write_text(json.dumps([run(30)]))
+            (root / "runs.json").write_text(json.dumps([run(90)]))
             code = conductor.main(["--runs", str(root / "runs.json"), "--now", "2026-12-12T12:00:00Z", "--config", str(ROOT / conductor.CONFIG_PATH),
                                    "--decision-out", str(root / "d.json"), "--status-out", str(root / "s.json")])
             self.assertEqual(code, 0)

@@ -82,6 +82,31 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(verdict["verdict"], "rejected")
         self.assertTrue(any(reason.startswith("b:") for reason in verdict["reasons"]))
 
+    def test_a_set_without_headroom_only_needs_no_regression(self):
+        """Owner decision 2026-12-14: count_distinct cannot beat the baseline on dense duplicates (ratio about 1.0)."""
+        measurement = run(lambda: 1.0, lambda: 0.5)
+        measurement["sets"]["b"].update(median_ratio=1.0, win_rate=0.4)  # no better, no worse
+        self.assertEqual(benchmark.evaluate(measurement)["verdict"], "rejected")  # the default rule still applies everywhere
+        self.assertEqual(benchmark.evaluate(measurement, ("b",))["verdict"], "accepted")
+
+    def test_a_regression_on_a_no_headroom_set_is_still_rejected(self):
+        measurement = run(lambda: 1.0, lambda: 0.5)
+        measurement["sets"]["b"].update(median_ratio=0.9, win_rate=0.2)
+        verdict = benchmark.evaluate(measurement, ("b",))
+        self.assertEqual(verdict["verdict"], "rejected")
+        self.assertTrue(any(reason.startswith("b: regression") for reason in verdict["reasons"]))
+
+    def test_the_relaxation_does_not_cover_the_other_sets(self):
+        measurement = run(lambda: 1.0, lambda: 1.0)  # no improvement anywhere
+        self.assertEqual(benchmark.evaluate(measurement, ("b",))["verdict"], "rejected")
+        self.assertTrue(any(reason.startswith("a:") for reason in benchmark.evaluate(measurement, ("b",))["reasons"]))
+
+    def test_only_count_distinct_declares_a_no_headroom_set(self):
+        from aether_lab import targets
+        declared = {name: targets.get(name).no_regression_sets for name in targets.ids() if targets.get(name).no_regression_sets}
+        self.assertEqual(declared, {"count_distinct": ("dense_duplicates",)})
+        self.assertIn("dense_duplicates", benchmark.input_sets())
+
     def test_unstable_ratios_are_rejected(self):
         measurement = run(lambda: 1.0, lambda: 0.5)
         measurement["sets"]["a"]["ratio_spread"] = 0.9

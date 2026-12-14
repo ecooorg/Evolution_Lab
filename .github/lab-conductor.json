@@ -4,5 +4,6 @@
   "duration_hours": 3,
   "max_worker_runs_per_24h": 700,
   "max_failure_streak": 3,
-  "max_ledger_entries": 2000
+  "max_ledger_entries": 2000,
+  "min_gap_minutes": 60
 }

@@ -1,8 +1,9 @@
 """Meta-evolution of the proposer: how the lab asks for a candidate is itself under selection.
 
 A strategy is a small genome: the prompt ``style``, how the ``parent`` is taken from the archive and how many
-``inspirations`` from other niches are shown. Its fitness is accepted candidates per attempt (accepted / (accepted +
-rejected)); runs that failed before a report (API errors, quota) are not the strategy's fault and are not counted.
+``inspirations`` from other niches are shown. Its fitness is NEW accepted candidates per attempt (4.99): an accepted run whose candidate was already accepted earlier
+is a replay, not knowledge, and earns nothing (in the 48-hour trial one strategy collected 355 accepted runs from 21 distinct
+candidates). Runs that failed before a report (API errors, quota) are not the strategy's fault and are not counted.
 
 Each experiment picks a strategy by Thompson sampling over Beta(1 + accepted, 1 + rejected). With probability
 ``MUTATION_RATE`` the strategy with the best posterior mean is copied with one gene changed, which adds a new member to
@@ -32,6 +33,8 @@ SEEDS = (
     {"style": "crossover", "parent": "random_niche", "inspirations": 2},
 )
 MUTATION_RATE = 0.25
+MAX_SHARE = 0.35  # no strategy may take more than this share of all trials once SHARE_FROM trials exist
+SHARE_FROM = 100
 MAX_POPULATION = 12
 STRATEGY_ID = re.compile(r"^s-[0-9a-f]{10}$")
 STYLE_TEXT = {
@@ -55,16 +58,23 @@ def stats(entries: list[dict]) -> dict:
     """Per strategy: genome, trials and accepted, from ledger entries (failed runs are not counted)."""
     result: dict[str, dict] = {}
     for genome in SEEDS:
-        result[strategy_id(genome)] = {"genome": dict(genome), "trials": 0, "accepted": 0, "correct": 0}
+        result[strategy_id(genome)] = {"genome": dict(genome), "trials": 0, "accepted": 0, "accepted_total": 0, "correct": 0}
+    seen: set[str] = set()  # entries are oldest first; the first accepted run of a candidate is the only novel one
     for entry in entries:
         item = entry.get("strategy")
         if not isinstance(item, dict) or not valid_genome(item.get("genome")) or item.get("id") != strategy_id(item["genome"]):
             continue
-        row = result.setdefault(item["id"], {"genome": dict(item["genome"]), "trials": 0, "accepted": 0, "correct": 0})
+        row = result.setdefault(item["id"], {"genome": dict(item["genome"]), "trials": 0, "accepted": 0, "accepted_total": 0, "correct": 0})
         if entry.get("status") in ("accepted", "rejected"):
             row["trials"] += 1
-            row["accepted"] += entry["status"] == "accepted"
             row["correct"] += entry.get("correctness") == "pass"
+            if entry["status"] == "accepted":
+                digest = entry.get("candidate_sha256")
+                row["accepted_total"] += 1
+                if not digest or digest not in seen:
+                    row["accepted"] += 1
+                if digest:
+                    seen.add(digest)
     for row in result.values():
         row["accepted_per_attempt"] = round(row["accepted"] / row["trials"], 4) if row["trials"] else None
     return dict(sorted(result.items()))
@@ -102,7 +112,9 @@ def choose(summary: dict, rng: random.Random) -> dict:
         key = strategy_id(child)
         how = f"mutant of {best}" if key not in population else f"mutation of {best} gave existing {key}"
         return {"id": key, "genome": child, "how": how, "population": len(population) + (key not in population)}
-    key = max(draws, key=lambda k: (draws[k], k))
+    total = sum(row["trials"] for row in population.values())
+    eligible = [k for k in draws if total < SHARE_FROM or population[k]["trials"] <= MAX_SHARE * total] or list(draws)
+    key = max(eligible, key=lambda k: (draws[k], k))
     return {"id": key, "genome": dict(population[key]["genome"]), "how": "thompson", "population": len(population),
             "draw": round(draws[key], 4)}
 

@@ -115,6 +115,37 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(row["accepted_per_attempt"], 0.3333)
         self.assertEqual(table[strategy.strategy_id(strategy.SEEDS[0])]["trials"], 0)
 
+    def test_a_replayed_candidate_earns_nothing_for_its_strategy(self):
+        """Audit 2026-12-14: 625 accepted runs were only 29 distinct candidates; replays must not drive the selection."""
+        genome = strategy.SEEDS[1]
+        info = {"id": strategy.strategy_id(genome), "genome": genome}
+        rows = [{"status": "accepted", "correctness": "pass", "candidate_sha256": "a" * 64, "strategy": info},
+                {"status": "accepted", "correctness": "pass", "candidate_sha256": "a" * 64, "strategy": info},
+                {"status": "accepted", "correctness": "pass", "candidate_sha256": "b" * 64, "strategy": info},
+                {"status": "rejected", "correctness": "pass", "strategy": info}]
+        row = strategy.stats(rows)[info["id"]]
+        self.assertEqual((row["trials"], row["accepted"], row["accepted_total"]), (4, 2, 3))
+        self.assertEqual(row["accepted_per_attempt"], 0.5)
+        # a replay of a candidate first accepted by ANOTHER strategy is a replay too
+        other = strategy.SEEDS[2]
+        first = {"status": "accepted", "correctness": "pass", "candidate_sha256": "c" * 64,
+                 "strategy": {"id": strategy.strategy_id(other), "genome": other}}
+        again = dict(first, strategy=info)
+        table = strategy.stats([first, again])
+        self.assertEqual((table[info["id"]]["accepted"], table[strategy.strategy_id(other)]["accepted"]), (0, 1))
+
+    def test_no_strategy_may_dominate_the_trials(self):
+        dominant, other = strategy.SEEDS[1], strategy.SEEDS[0]
+        table = {strategy.strategy_id(dominant): {"genome": dominant, "trials": 300, "accepted": 299},
+                 strategy.strategy_id(other): {"genome": other, "trials": 10, "accepted": 0}}
+        for seed in range(100):
+            picked = strategy.choose({"strategies": table}, random.Random(seed))
+            if picked["how"] == "thompson":
+                self.assertNotEqual(picked["id"], strategy.strategy_id(dominant))
+        small = {key: dict(row, trials=row["trials"] // 10, accepted=row["accepted"] // 10) for key, row in table.items()}
+        self.assertTrue(any(strategy.choose({"strategies": small}, random.Random(seed))["id"] == strategy.strategy_id(dominant)
+                            for seed in range(100)))  # below SHARE_FROM trials nothing is excluded
+
     def test_choice_is_deterministic_for_one_seed_and_mutants_are_valid(self):
         self.assertEqual(strategy.choose({}, random.Random(5)), strategy.choose({}, random.Random(5)))
         mutants = [strategy.choose({}, random.Random(seed)) for seed in range(200)]
