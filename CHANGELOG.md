@@ -1,3 +1,7 @@
+## 4.101 — MIT license
+
+- Owner decision 2026-12-14: every ecooorg project repository uses the MIT license. The root `LICENSE` file is added; `package.json` already declared MIT. No code change.
+
 ## 4.100 — Back-to-back sessions, then freeze
 
 - Owner decision 2026-12-14: the hourly gap no longer serves a purpose; the remaining experiments run back to back (`min_gap_minutes` 0) and the lab is frozen afterwards, because ecooorg/Aether_Lab is now the shared proving ground for Aether_Reverse and Aether_Genesis.
