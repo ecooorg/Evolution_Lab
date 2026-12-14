@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1585,
+  "api_requests_total": 1586,
   "archive": {
     "count_distinct": {
       "children": {
@@ -165,9 +165,9 @@
     },
     "unique_sorted": {
       "children": {
-        "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec": 40
+        "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec": 41
       },
-      "correct": 74,
+      "correct": 75,
       "elites": {
         ".append+.sort|loops1|m": {
           "candidate_sha256": "a48198545da7b4c678e28d7ab4616f4855fdbd93346c770f23f865d10d70680a",
@@ -222,7 +222,7 @@
     "speedup_min": 66.65190692946784
   },
   "by_status": {
-    "accepted": 608,
+    "accepted": 609,
     "failed": 159,
     "rejected": 224
   },
@@ -534,13 +534,13 @@
       "since_last_accepted": 0
     },
     "unique_sorted": {
-      "accepted": 68,
+      "accepted": 69,
       "best_candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
       "best_speedup_min": 59.46955549127717,
       "distinct_accepted": 6,
-      "entries": 85,
+      "entries": 86,
       "failed": 11,
-      "last_run_id": "49299823435",
+      "last_run_id": "49300890527",
       "last_status": "accepted",
       "recent": [
         {
@@ -603,8 +603,8 @@
     }
   },
   "distinct_accepted_total": 29,
-  "entries": 991,
-  "estimated_tokens_total": 880547,
+  "entries": 992,
+  "estimated_tokens_total": 881038,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 9,
@@ -616,12 +616,6 @@
   },
   "rate_limited_entries": 431,
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49289829417",
-      "speedup_min": 1.9864164290516115,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49290365231",
@@ -735,20 +729,26 @@
       "run_id": "49300396826",
       "speedup_min": 20.150265172335544,
       "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49300890527",
+      "speedup_min": 43.1997589489657,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
   "strategies": {
     "s-01f3d33e75": {
-      "accepted": 338,
-      "accepted_per_attempt": 0.9363,
-      "correct": 347,
+      "accepted": 339,
+      "accepted_per_attempt": 0.9365,
+      "correct": 348,
       "genome": {
         "inspirations": 0,
         "parent": "curious",
         "style": "crossover"
       },
-      "trials": 361
+      "trials": 362
     },
     "s-04546981a4": {
       "accepted": 0,
