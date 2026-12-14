@@ -177,6 +177,11 @@ REGISTRY: dict[str, Target] = {
         function='unseen_in_order', output='list', reference=lambda values: list(dict.fromkeys(v for v in values if values.index(v) == values.index(v))), fixtures=_fixtures(),
         policy=_policy({'set', 'list', 'result', 'v', 'int', 'values', 'len', 'seen', 'unseen_in_order'}, {'set'}, {('result', 'append'), ('seen', 'add')}),
         hints=('Use a set to track seen elements in O(1) time.', "Avoid using 'in result' on the list for membership checks.", 'Iterate through the list once while maintaining a separate tracking set.')),
+    'unseen_first_order': Target(
+        id='unseen_first_order', description='Return elements that appear for the first time in their original order, using a slow membership test.', baseline_file='baselines/unseen_first_order.py',
+        function='unseen_first_order', output='list', reference=lambda values: [v for i, v in enumerate(values) if values.index(v) == i], fixtures=_fixtures(),
+        policy=_policy({'value', 'int', 'values', 'seen', 'list', 'unseen_first_order', 'set', 'result'}, {'set'}, {('result', 'append'), ('seen', 'add')}),
+        hints=('Use a set to track seen elements.', 'Membership tests on sets are faster than lists.', 'Check if an element is in the set before appending.')),
 }
 
 
