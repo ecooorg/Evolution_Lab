@@ -172,6 +172,11 @@ REGISTRY: dict[str, Target] = {
         function='elements_unique_order', output='list', reference=lambda values: [v for i, v in enumerate(values) if values.index(v) == i], fixtures=_fixtures(),
         policy=_policy({'values', 'set', 'int', 'result', 'value', 'elements_unique_order', 'list', 'seen'}, {'set'}, {('seen', 'add'), ('result', 'append')}),
         hints=('Use a set to track seen elements in O(1) time.', 'Avoid checking membership in the result list.', 'Build the result list while filtering through the seen set.')),
+    'unseen_in_order': Target(
+        id='unseen_in_order', description='Return all elements from the list that have not appeared previously, maintaining their original order.', baseline_file='baselines/unseen_in_order.py',
+        function='unseen_in_order', output='list', reference=lambda values: list(dict.fromkeys(v for v in values if values.index(v) == values.index(v))), fixtures=_fixtures(),
+        policy=_policy({'set', 'list', 'result', 'v', 'int', 'values', 'len', 'seen', 'unseen_in_order'}, {'set'}, {('result', 'append'), ('seen', 'add')}),
+        hints=('Use a set to track seen elements in O(1) time.', "Avoid using 'in result' on the list for membership checks.", 'Iterate through the list once while maintaining a separate tracking set.')),
 }
 
 
