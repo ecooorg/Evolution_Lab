@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1636,
+  "api_requests_total": 1637,
   "archive": {
     "count_distinct": {
       "children": {
@@ -183,7 +183,7 @@
       "children": {
         "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec": 43
       },
-      "correct": 77,
+      "correct": 78,
       "elites": {
         ".append+.sort|loops1|m": {
           "candidate_sha256": "a48198545da7b4c678e28d7ab4616f4855fdbd93346c770f23f865d10d70680a",
@@ -238,7 +238,7 @@
     "speedup_min": 66.65190692946784
   },
   "by_status": {
-    "accepted": 646,
+    "accepted": 647,
     "failed": 168,
     "rejected": 225
   },
@@ -584,13 +584,13 @@
       "since_last_accepted": 0
     },
     "unique_sorted": {
-      "accepted": 71,
+      "accepted": 72,
       "best_candidate_sha256": "a1cc705d99eb2921d5cbd7065a59a2aa050de1469d9e1b7bdf504daae5caa7ec",
       "best_speedup_min": 59.46955549127717,
       "distinct_accepted": 6,
-      "entries": 88,
+      "entries": 89,
       "failed": 11,
-      "last_run_id": "49353608535",
+      "last_run_id": "49354934595",
       "last_status": "accepted",
       "recent": [
         {
@@ -653,8 +653,8 @@
     }
   },
   "distinct_accepted_total": 34,
-  "entries": 1039,
-  "estimated_tokens_total": 909607,
+  "entries": 1040,
+  "estimated_tokens_total": 910027,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 13,
@@ -666,12 +666,6 @@
   },
   "rate_limited_entries": 432,
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49319060327",
-      "speedup_min": 14.738912161223402,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49319619459",
@@ -785,6 +779,12 @@
       "run_id": "49354151798",
       "speedup_min": 17.357092889503477,
       "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49354934595",
+      "speedup_min": 54.87978153059079,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -804,14 +804,14 @@
     "s-04546981a4": {
       "accepted": 0,
       "accepted_per_attempt": 0.0,
-      "accepted_total": 0,
-      "correct": 6,
+      "accepted_total": 1,
+      "correct": 7,
       "genome": {
         "inspirations": 2,
         "parent": "none",
         "style": "crossover"
       },
-      "trials": 6
+      "trials": 7
     },
     "s-078713c211": {
       "accepted": 1,
