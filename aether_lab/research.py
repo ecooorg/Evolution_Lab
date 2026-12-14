@@ -27,7 +27,6 @@ DUPLICATE_ACCEPTS = 6
 
 TEMPLATES = {
     "first": "First study of {function}: propose a minimal AST-allowlisted {function}(values) candidate that preserves exact behavior on all inputs and is faster than the baseline.",
-    "retry": "Produce a minimal AST-allowlisted {function}(values) candidate. Preserve exact behavior on all inputs and prioritize a valid candidate over cleverness.",
     "correctness": "The previous candidate failed correctness. Propose a minimal AST-allowlisted {function}(values) implementation that exactly matches the baseline, including empty, duplicate, negative, zero, and arbitrary integer inputs.",
     "performance": "The previous candidate was correct but did not beat the performance gate. Find a different AST-allowlisted implementation of {function}(values) that preserves exact results and improves median runtime by at least 5 percent.",
     "explore": "The previous candidate passed the bounded checks. Explore a different AST-allowlisted implementation strategy for {function}(values), preserving exact behavior and seeking a repeatable runtime improvement.",

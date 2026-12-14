@@ -13,3 +13,7 @@ reports/
 
 # Generated binary corpus fixtures (never commit binaries)
 tests/aether/corpus/generated/
+
+# Python bytecode
+__pycache__/
+*.pyc

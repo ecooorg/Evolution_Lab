@@ -1,3 +1,9 @@
+## 4.98 — One session planner; Python bytecode no longer tracked
+
+- Owner request 2026-12-14 (audit findings P2). `aether_lab/session.py` carried a second, older planner, `choose_next_task()` with `TASKS`, that only its tests called; `main()` always used `research.decide()`, so the tests checked a path that never ran. The old planner and the unused `retry` template are removed, and `tests/aether_lab/test_session.py` now drives the live path (`load_previous_report` then `research.decide`) and asserts that `main()` calls it once. Behaviour of the lab is unchanged.
+- 33 compiled files (`__pycache__/*.pyc`) were tracked. `.gitignore` now excludes `__pycache__/` and `*.pyc`, and the files are removed from the index (not from history).
+- Unchanged: acceptance rule, isolation, limits, `evolution_enabled=false`, D-6.
+
 ## 4.97 — Audit corrections for day two (solvability, distinct candidates, parking, archiver)
 
 - Owner command 2026-12-13: apply every correction from the 24-hour audit (`archive/AUDIT_24H_CONTROL_2026-12-13_arch.md`).
