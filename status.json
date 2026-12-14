@@ -17,7 +17,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49324426495,
+      "run_id": 49328817819,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
       "status": "in_progress"
     },
@@ -45,16 +45,9 @@
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
-      "run_id": 49324437398,
+      "run_id": 49328829788,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
-      "status": "queued"
-    },
-    {
-      "conclusion": "skipped",
-      "name": "Aether Owner Console Pages",
-      "run_id": 49313524332,
-      "sha": "258b56a7d3e9c11c6b522123529ccfa37c97d182",
-      "status": "completed"
+      "status": "pending"
     },
     {
       "conclusion": "success",
@@ -80,7 +73,7 @@
     {
       "conclusion": "success",
       "name": "Health Check",
-      "run_id": 49322001725,
+      "run_id": 49324851080,
       "sha": "52341ae6736df915f42f08eac8f0f8ef1120f28d",
       "status": "completed"
     },
@@ -115,7 +108,7 @@
   ],
   "decision": {
     "action": "skip",
-    "reason": "minimum gap of 60 minutes between worker runs (7 waited)",
+    "reason": "minimum gap of 60 minutes between worker runs (28 waited)",
     "session": null
   },
   "facts": {
@@ -126,7 +119,7 @@
     "ledger_entries": 1024,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-14T15:39:18Z",
+  "generated_at": "2026-12-14T15:59:32Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
