@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1649,
+  "api_requests_total": 1650,
   "archive": {
     "count_distinct": {
       "children": {
@@ -81,12 +81,18 @@
       "children": {
         "373145f20a4e6402372b8a72b28641b2268924a3b2f360560d7f5da1917b0880": 61
       },
-      "correct": 82,
+      "correct": 83,
       "elites": {
         ".add+.append+.sort+set|loops1|l": {
           "candidate_sha256": "75e533a66c7a485c4a84f2198633d809b2fd520db82e80c9e9c2b7ee4e8899c6",
           "run_id": "49030000145",
           "speedup_min": 2.026505126141012,
+          "status": "accepted"
+        },
+        ".add+.sort+list+set|loops1|m": {
+          "candidate_sha256": "32143b58fe66a3e2eb9b3472b26e665b97c65dec65802b1eca3e75ae4d51e402",
+          "run_id": "49361865892",
+          "speedup_min": 25.398875086204857,
           "status": "accepted"
         },
         ".add+set+sorted|loops1|l": {
@@ -238,7 +244,7 @@
     "speedup_min": 66.65190692946784
   },
   "by_status": {
-    "accepted": 654,
+    "accepted": 655,
     "failed": 170,
     "rejected": 225
   },
@@ -380,13 +386,13 @@
       "since_last_accepted": 0
     },
     "duplicates_sorted": {
-      "accepted": 82,
+      "accepted": 83,
       "best_candidate_sha256": "373145f20a4e6402372b8a72b28641b2268924a3b2f360560d7f5da1917b0880",
       "best_speedup_min": 37.172118545504496,
-      "distinct_accepted": 3,
-      "entries": 87,
+      "distinct_accepted": 4,
+      "entries": 88,
       "failed": 1,
-      "last_run_id": "49360725409",
+      "last_run_id": "49361865892",
       "last_status": "accepted",
       "recent": [
         {
@@ -398,12 +404,12 @@
           "status": "accepted"
         },
         {
-          "failure_class": "none",
-          "status": "accepted"
-        },
-        {
           "failure_class": "experimental",
           "status": "rejected"
+        },
+        {
+          "failure_class": "none",
+          "status": "accepted"
         },
         {
           "failure_class": "none",
@@ -652,9 +658,9 @@
       "since_last_accepted": 174
     }
   },
-  "distinct_accepted_total": 34,
-  "entries": 1049,
-  "estimated_tokens_total": 916852,
+  "distinct_accepted_total": 35,
+  "entries": 1050,
+  "estimated_tokens_total": 917402,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 13,
@@ -666,12 +672,6 @@
   },
   "rate_limited_entries": 435,
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49341360483",
-      "speedup_min": 22.657593990679775,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49348939877",
@@ -785,6 +785,12 @@
       "run_id": "49361340149",
       "speedup_min": 19.473232407915493,
       "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49361865892",
+      "speedup_min": 25.398875086204857,
+      "status": "accepted"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
@@ -862,16 +868,16 @@
       "trials": 15
     },
     "s-65fa6bd4ac": {
-      "accepted": 1,
-      "accepted_per_attempt": 0.125,
-      "accepted_total": 2,
-      "correct": 7,
+      "accepted": 2,
+      "accepted_per_attempt": 0.2222,
+      "accepted_total": 3,
+      "correct": 8,
       "genome": {
         "inspirations": 0,
         "parent": "none",
         "style": "rethink"
       },
-      "trials": 8
+      "trials": 9
     },
     "s-884fcd8677": {
       "accepted": 1,
