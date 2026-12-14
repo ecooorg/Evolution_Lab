@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1693,
+  "api_requests_total": 1694,
   "archive": {
     "count_distinct": {
       "children": {
@@ -258,7 +258,7 @@
   },
   "by_status": {
     "accepted": 676,
-    "failed": 173,
+    "failed": 174,
     "rejected": 225
   },
   "by_target": {
@@ -675,10 +675,10 @@
       "best_candidate_sha256": "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32",
       "best_speedup_min": 28.324392714694493,
       "distinct_accepted": 2,
-      "entries": 3,
-      "failed": 0,
-      "last_run_id": "49378848447",
-      "last_status": "accepted",
+      "entries": 4,
+      "failed": 1,
+      "last_run_id": "49379424787",
+      "last_status": "failed",
       "recent": [
         {
           "failure_class": "none",
@@ -691,19 +691,23 @@
         {
           "failure_class": "none",
           "status": "accepted"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 0,
-      "since_last_accepted": 0
+      "since_last_accepted": 1
     }
   },
   "distinct_accepted_total": 37,
-  "entries": 1074,
-  "estimated_tokens_total": 939930,
+  "entries": 1075,
+  "estimated_tokens_total": 940406,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 13,
-    "candidate_rejected_by_policy": 147,
+    "candidate_rejected_by_policy": 148,
     "correctness failed; no timing": 24,
     "dense_duplicates: median ratio # below required #": 197,
     "http_#": 1,
@@ -711,12 +715,6 @@
   },
   "rate_limited_entries": 454,
   "recent": [
-    {
-      "failure_class": "none",
-      "run_id": "49365753203",
-      "speedup_min": 18.861107103165825,
-      "status": "accepted"
-    },
     {
       "failure_class": "none",
       "run_id": "49366487925",
@@ -830,6 +828,12 @@
       "run_id": "49378848447",
       "speedup_min": 25.886584861543774,
       "status": "accepted"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49379424787",
+      "speedup_min": null,
+      "status": "failed"
     }
   ],
   "schema": "aether-lab-ledger-summary@1",
