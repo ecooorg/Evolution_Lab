@@ -163,6 +163,11 @@ REGISTRY: dict[str, Target] = {
         function='distinct_in_order', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
         policy=_policy({'set', 'v', 'result', 'int', 'distinct_in_order', 'list', 'values', 'seen'}, {'set', 'list'}, {('seen', 'add'), ('result', 'append')}),
         hints=('Use a set to track seen elements in O(1) time.', 'Iterate through the input list once.', 'Append new elements to the result list while maintaining order.')),
+    'elements_unique_order': Target(
+        id='elements_unique_order', description='Return unique elements in their original order using a slow baseline.', baseline_file='baselines/elements_unique_order.py',
+        function='elements_unique_order', output='list', reference=lambda values: [v for i, v in enumerate(values) if values.index(v) == i], fixtures=_fixtures(),
+        policy=_policy({'values', 'set', 'int', 'result', 'value', 'elements_unique_order', 'list', 'seen'}, {'set'}, {('seen', 'add'), ('result', 'append')}),
+        hints=('Use a set to track seen elements in O(1) time.', 'Avoid checking membership in the result list.', 'Build the result list while filtering through the seen set.')),
 }
 
 
