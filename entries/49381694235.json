@@ -1,0 +1,42 @@
+{
+  "api": {
+    "estimated_tokens": 1028,
+    "reported_total_tokens": 560,
+    "requests": 2,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 1,
+    "ok": 1
+  },
+  "baseline_sha256": "62b37322035d5af5392c955417be5d9f6fbe3f603016d1eb479e722121fdef34",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "dcec15c939ce34b81357419567ee23066592f8e6e5fbb3a1b56654e5aa82ec0d",
+  "correctness": "pass",
+  "cycle": 6,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For unseen_in_order: Iterate through the list once while maintaining a separate tracking set..",
+  "niche": ".add+.append+set|loops1|m",
+  "noise": 0.014638709740070458,
+  "parent_sha256": "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32",
+  "recorded_at": "2026-12-14T20:15:41.316284+00:00",
+  "run_id": "49381694235",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 133.76284308255663,
+  "speedup_min": 18.815729909235102,
+  "spread": 0.032323940986626415,
+  "status": "accepted",
+  "stop_reason": "max_experiments_reached",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "random_niche",
+      "style": "legacy"
+    },
+    "id": "s-5e651d93c1"
+  },
+  "target": "unseen_in_order",
+  "task_kind": "explore"
+}
