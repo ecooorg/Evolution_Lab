@@ -3,30 +3,30 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49230533199,
+      "run_id": 49230748742,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49230426971,
+      "run_id": 49230741934,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
       "name": "Aether Lab Proposal",
-      "run_id": 49223644783,
+      "run_id": 49230745389,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
       "run_id": 49230430238,
       "sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
@@ -51,19 +51,22 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "last_completed": "success",
-    "last_completed_at": "2026-12-14T06:51:57Z",
+    "last_completed_at": "2026-12-14T06:54:21Z",
     "ledger_entries": 848,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-14T06:52:54Z",
+  "generated_at": "2026-12-14T06:54:28Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -152,10 +155,10 @@
   "main_sha": "48fd8a200ee13404a76ec54b7fb1180e69e6ba44",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
       "created_at": "2026-12-14T06:51:53Z",
       "run_id": 49230430238,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
