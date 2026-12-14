@@ -17,16 +17,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49384003995,
+      "run_id": 49386314352,
       "sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49383646021,
+      "run_id": 49386309565,
       "sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -36,18 +36,18 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
-      "run_id": 49383651099,
+      "run_id": 49385766300,
       "sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
       "run_id": 49384016548,
       "sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
-      "status": "queued"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -61,13 +61,6 @@
       "name": "Capabilities",
       "run_id": 49376976308,
       "sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "name": "Health Check",
-      "run_id": 49374210880,
-      "sha": "326a832171a536c6413439b1a9f266dee8d1479b",
       "status": "completed"
     },
     {
@@ -86,20 +79,23 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "frozen": false,
     "last_completed": "success",
-    "last_completed_at": "2026-12-14T20:20:58Z",
-    "ledger_entries": 1080,
+    "last_completed_at": "2026-12-14T20:34:03Z",
+    "ledger_entries": 1083,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-14T20:22:48Z",
+  "generated_at": "2026-12-14T20:34:11Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -199,23 +195,41 @@
         "rejected": 103
       },
       "unseen_in_order": {
-        "accepted": 8,
+        "accepted": 10,
         "best_speedup_min": 28.324392714694493,
-        "entries": 9,
-        "failed": 1,
+        "entries": 12,
+        "failed": 2,
         "last_status": "accepted",
         "rejected": 0
       }
     },
-    "entries": 1080
+    "entries": 1083
   },
   "main_sha": "e0ec74895d05395b3e4ec4d8d68c40ccf1bda9b5",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
+      "created_at": "2026-12-14T20:31:17Z",
+      "run_id": 49385766300,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-14T20:28:23Z",
+      "run_id": 49385171021,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-14T20:25:03Z",
+      "run_id": 49384485068,
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "created_at": "2026-12-14T20:20:54Z",
       "run_id": 49383651099,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -251,24 +265,6 @@
       "conclusion": "success",
       "created_at": "2026-12-14T20:00:22Z",
       "run_id": 49379424787,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-14T19:57:29Z",
-      "run_id": 49378848447,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-14T19:53:21Z",
-      "run_id": 49378018005,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-14T19:50:21Z",
-      "run_id": 49377413462,
       "status": "completed"
     }
   ],
