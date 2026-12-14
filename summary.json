@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1609,
+  "api_requests_total": 1610,
   "archive": {
     "count_distinct": {
       "children": {
@@ -228,7 +228,7 @@
   },
   "by_status": {
     "accepted": 625,
-    "failed": 163,
+    "failed": 164,
     "rejected": 225
   },
   "by_target": {
@@ -441,9 +441,9 @@
       "best_candidate_sha256": null,
       "best_speedup_min": null,
       "distinct_accepted": 0,
-      "entries": 2,
-      "failed": 2,
-      "last_run_id": "49314075504",
+      "entries": 3,
+      "failed": 3,
+      "last_run_id": "49314597527",
       "last_status": "failed",
       "recent": [
         {
@@ -453,10 +453,14 @@
         {
           "failure_class": "system",
           "status": "failed"
+        },
+        {
+          "failure_class": "experimental",
+          "status": "failed"
         }
       ],
       "rejected": 0,
-      "since_last_accepted": 2
+      "since_last_accepted": 3
     },
     "first_repeat": {
       "accepted": 83,
@@ -630,12 +634,12 @@
     }
   },
   "distinct_accepted_total": 29,
-  "entries": 1013,
-  "estimated_tokens_total": 894730,
+  "entries": 1014,
+  "estimated_tokens_total": 895218,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 12,
-    "candidate_rejected_by_policy": 138,
+    "candidate_rejected_by_policy": 139,
     "correctness failed; no timing": 24,
     "dense_duplicates: median ratio # below required #": 197,
     "http_#": 1,
@@ -643,12 +647,6 @@
   },
   "rate_limited_entries": 431,
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49302137806",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "none",
       "run_id": "49302679535",
@@ -760,6 +758,12 @@
     {
       "failure_class": "system",
       "run_id": "49314075504",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49314597527",
       "speedup_min": null,
       "status": "failed"
     }
