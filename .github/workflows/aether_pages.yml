@@ -33,7 +33,7 @@ jobs:
           AETHER_CHAT_URL: ${{ vars.AETHER_CHAT_URL }}
         run: node -e 'process.stdout.write("window.AETHER_CHAT_URL = " + JSON.stringify(process.env.AETHER_CHAT_URL || "") + ";\n")' > aether-ui/config.js
       - name: Upload static PWA
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: aether-ui
       - name: Deploy to GitHub Pages
