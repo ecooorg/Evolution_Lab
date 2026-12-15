@@ -682,5 +682,14 @@ run_id	attempt	workflow	conclusion	created_at	outcome	path	bytes
 49577019980	1	lab-ledger	success	2026-12-15T15:31:35Z	archived	workflow-logs/lab-ledger/2026-12-15/49577019980-a1-success.log.gz	6270
 49577025772	1	lab-session-worker	success	2026-12-15T15:31:37Z	archived	workflow-logs/lab-session-worker/2026-12-15/49577025772-a1-success.log.gz	31359
 49577728088	1	lab-ledger	success	2026-12-15T15:34:45Z	archived	workflow-logs/lab-ledger/2026-12-15/49577728088-a1-success.log.gz	6171
+49577732552	1	lab-session-worker	success	2026-12-15T15:34:46Z	archived	workflow-logs/lab-session-worker/2026-12-15/49577732552-a1-success.log.gz	35702
 49578159113	1	lab-conductor	success	2026-12-15T15:36:42Z	archived	workflow-logs/lab-conductor/2026-12-15/49578159113-a1-success.log.gz	6429
+49578172134	1	lab-watchdog	success	2026-12-15T15:36:45Z	archived	workflow-logs/lab-watchdog/2026-12-15/49578172134-a1-success.log.gz	4853
 49578208077	1	health-check	failure	2026-12-15T15:36:55Z	archived	workflow-logs/health-check/2026-12-15/49578208077-a1-failure.log.gz	4318
+49578305240	1	archive_workflow_logs	success	2026-12-15T15:37:21Z	archived	workflow-logs/archive_workflow_logs/2026-12-15/49578305240-a1-success.log.gz	4245
+49578882998	1	lab-ledger	success	2026-12-15T15:40:00Z	archived	workflow-logs/lab-ledger/2026-12-15/49578882998-a1-success.log.gz	6214
+49578887938	1	lab-session-worker	success	2026-12-15T15:40:01Z	archived	workflow-logs/lab-session-worker/2026-12-15/49578887938-a1-success.log.gz	31348
+49579874141	1	lab-ledger	success	2026-12-15T15:44:26Z	archived	workflow-logs/lab-ledger/2026-12-15/49579874141-a1-success.log.gz	6239
+49579879297	1	lab-conductor	success	2026-12-15T15:44:28Z	archived	workflow-logs/lab-conductor/2026-12-15/49579879297-a1-success.log.gz	6434
+49582635641	1	lab-conductor	success	2026-12-15T15:56:55Z	archived	workflow-logs/lab-conductor/2026-12-15/49582635641-a1-success.log.gz	6447
+49613311813	1	health-check	failure	2026-12-15T18:18:54Z	archived	workflow-logs/health-check/2026-12-15/49613311813-a1-failure.log.gz	4320
