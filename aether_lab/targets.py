@@ -182,6 +182,11 @@ REGISTRY: dict[str, Target] = {
         function='unseen_first_order', output='list', reference=lambda values: [v for i, v in enumerate(values) if values.index(v) == i], fixtures=_fixtures(),
         policy=_policy({'value', 'int', 'values', 'seen', 'list', 'unseen_first_order', 'set', 'result'}, {'set'}, {('result', 'append'), ('seen', 'add')}),
         hints=('Use a set to track seen elements.', 'Membership tests on sets are faster than lists.', 'Check if an element is in the set before appending.')),
+    'elements_seen_first': Target(
+        id='elements_seen_first', description='Return the first occurrence of each unique element in the order they appear, keeping track with a slow check.', baseline_file='baselines/elements_seen_first.py',
+        function='elements_seen_first', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
+        policy=_policy({'values', 'result', 'seen', 'set', 'elements_seen_first', 'value', 'list', 'int'}, {'set', 'list'}, {('result', 'append'), ('seen', 'add')}),
+        hints=('Use a set to track elements you have already encountered.', 'Checking membership in a set is much faster than in a list.', 'Append to the result list only when the element is new.')),
 }
 
 
