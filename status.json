@@ -2,38 +2,38 @@
   "ci_on_main": [
     {
       "conclusion": "failure",
+      "name": "Aether CI",
+      "run_id": 49514358766,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
       "name": "Aether Evolution Lab",
-      "run_id": 49493400736,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49514358864,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49512506312,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
-      "status": "in_progress"
-    },
-    {
-      "conclusion": null,
-      "name": "Aether Lab Ledger",
-      "run_id": 49512501754,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49515077310,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
     },
     {
       "conclusion": "success",
-      "name": "Aether Lab Proposal",
-      "run_id": 49489881825,
-      "sha": "d4cca3a25c05c7d6b1e50b13e4fdf4727f39bf2e",
+      "name": "Aether Lab Ledger",
+      "run_id": 49512501754,
+      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
       "status": "completed"
     },
     {
-      "conclusion": "failure",
+      "conclusion": null,
       "name": "Aether Lab Regression Tests",
-      "run_id": 49493400831,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
-      "status": "completed"
+      "run_id": 49514358866,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
+      "status": "in_progress"
     },
     {
       "conclusion": "failure",
@@ -59,8 +59,8 @@
     {
       "conclusion": "success",
       "name": "Capabilities",
-      "run_id": 49493401158,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49514358899,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     },
     {
@@ -73,21 +73,21 @@
     {
       "conclusion": "success",
       "name": "Structure",
-      "run_id": 49493400752,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49514358679,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     },
     {
-      "conclusion": "success",
+      "conclusion": "failure",
       "name": "Supply chain",
-      "run_id": 49493400766,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49514358818,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     }
   ],
   "decision": {
     "action": "skip",
-    "reason": "6 failed worker runs in a row; fix the cause, then dispatch with force=true",
+    "reason": "status refresh only",
     "session": null
   },
   "facts": {
@@ -96,10 +96,10 @@
     "frozen": false,
     "last_completed": "failure",
     "last_completed_at": "2026-12-15T09:53:27Z",
-    "ledger_entries": 1298,
+    "ledger_entries": 1299,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T09:53:34Z",
+  "generated_at": "2026-12-15T10:07:39Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -185,8 +185,8 @@
       "unique_sorted": {
         "accepted": 73,
         "best_speedup_min": 59.46955549127717,
-        "entries": 101,
-        "failed": 22,
+        "entries": 102,
+        "failed": 23,
         "last_status": "failed",
         "rejected": 6
       },
@@ -215,9 +215,9 @@
         "rejected": 0
       }
     },
-    "entries": 1298
+    "entries": 1299
   },
-  "main_sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+  "main_sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
   "recent_worker_runs": [
     {
       "conclusion": "failure",
