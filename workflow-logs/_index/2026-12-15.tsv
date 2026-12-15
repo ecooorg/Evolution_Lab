@@ -693,3 +693,4 @@ run_id	attempt	workflow	conclusion	created_at	outcome	path	bytes
 49579879297	1	lab-conductor	success	2026-12-15T15:44:28Z	archived	workflow-logs/lab-conductor/2026-12-15/49579879297-a1-success.log.gz	6434
 49582635641	1	lab-conductor	success	2026-12-15T15:56:55Z	archived	workflow-logs/lab-conductor/2026-12-15/49582635641-a1-success.log.gz	6447
 49613311813	1	health-check	failure	2026-12-15T18:18:54Z	archived	workflow-logs/health-check/2026-12-15/49613311813-a1-failure.log.gz	4320
+49613401769	1	archive_workflow_logs	success	2026-12-15T18:19:21Z	archived	workflow-logs/archive_workflow_logs/2026-12-15/49613401769-a1-success.log.gz	4218
