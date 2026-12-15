@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 486,
+    "reported_total_tokens": 461,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 6,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For elements_seen_first: Use a set to track elements you have already encountered..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T11:31:08.860635+00:00",
+  "run_id": "49529436670",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "repeated_same_failure",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "none",
+      "style": "rethink"
+    },
+    "id": "s-65fa6bd4ac"
+  },
+  "target": "elements_seen_first",
+  "task_kind": "explore"
+}
