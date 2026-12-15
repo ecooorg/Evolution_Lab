@@ -187,6 +187,11 @@ REGISTRY: dict[str, Target] = {
         function='elements_seen_first', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
         policy=_policy({'values', 'result', 'seen', 'set', 'elements_seen_first', 'value', 'list', 'int'}, {'set', 'list'}, {('result', 'append'), ('seen', 'add')}),
         hints=('Use a set to track elements you have already encountered.', 'Checking membership in a set is much faster than in a list.', 'Append to the result list only when the element is new.')),
+    'elements_unseen_order': Target(
+        id='elements_unseen_order', description='Return all elements from the list that have not been seen before, preserving their order.', baseline_file='baselines/elements_unseen_order.py',
+        function='elements_unseen_order', output='list', reference=lambda values: list(dict.fromkeys(values)), fixtures=_fixtures(),
+        policy=_policy({'value', 'values', 'seen', 'int', 'result', 'set', 'list', 'elements_unseen_order'}, {'set', 'list'}, {('seen', 'add'), ('result', 'append')}),
+        hints=('Use a set to track elements that have already been encountered.', 'Lookup in a set is O(1) on average compared to O(n) for lists.', 'Initialize an empty set alongside the result list.')),
 }
 
 
