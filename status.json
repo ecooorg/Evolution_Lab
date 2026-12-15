@@ -1,11 +1,11 @@
 {
   "ci_on_main": [
     {
-      "conclusion": "failure",
+      "conclusion": null,
       "name": "Aether CI",
       "run_id": 49514358766,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -17,7 +17,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49515077310,
+      "run_id": 49516006919,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
     },
@@ -29,11 +29,11 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Regression Tests",
       "run_id": 49514358866,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "failure",
@@ -45,8 +45,8 @@
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
-      "run_id": 49512333460,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49516019025,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
     },
     {
@@ -66,8 +66,8 @@
     {
       "conclusion": "failure",
       "name": "Health Check",
-      "run_id": 49505118232,
-      "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
+      "run_id": 49515120242,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     },
     {
@@ -78,7 +78,7 @@
       "status": "completed"
     },
     {
-      "conclusion": "failure",
+      "conclusion": "success",
       "name": "Supply chain",
       "run_id": 49514358818,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
@@ -87,7 +87,7 @@
   ],
   "decision": {
     "action": "skip",
-    "reason": "status refresh only",
+    "reason": "6 failed worker runs in a row; fix the cause, then dispatch with force=true",
     "session": null
   },
   "facts": {
@@ -99,7 +99,7 @@
     "ledger_entries": 1299,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T10:07:39Z",
+  "generated_at": "2026-12-15T10:12:52Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
