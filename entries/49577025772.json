@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 541,
+    "reported_total_tokens": 595,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 4,
+  "failure_class": "system",
+  "failure_reason": "SyntaxError",
+  "hypothesis": "For elements_unseen_order: Initialize an empty set alongside the result list..",
+  "noise": null,
+  "parent_sha256": "8f29cce03be3289f39fe159a1136dbef1efb0dbcb16eb0038521460c6b1d67eb",
+  "recorded_at": "2026-12-15T15:35:09.785446+00:00",
+  "run_id": "49577025772",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 1,
+      "parent": "curious",
+      "style": "refine_parent"
+    },
+    "id": "s-884fcd8677"
+  },
+  "target": "elements_unseen_order",
+  "task_kind": "explore"
+}
