@@ -1,0 +1,42 @@
+{
+  "api": {
+    "estimated_tokens": 1302,
+    "reported_total_tokens": 452,
+    "requests": 3,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 2,
+    "ok": 1
+  },
+  "baseline_sha256": "741c099785347f8e1ec816134d42ad80bebd94502f29ac6295ca86f87ec17af9",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "42fb799e1279f2e9511938673c27c3ed8f83b852ee4a6a9f784e3a0a67b0dd93",
+  "correctness": "pass",
+  "cycle": 6,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For unseen_first_order: Membership tests on sets are faster than lists..",
+  "niche": ".add+.append+set|loops1|m",
+  "noise": 0.0036587867972431476,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T07:18:43.900801+00:00",
+  "run_id": "49486139167",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 128.3118360603631,
+  "speedup_min": 21.984249449191537,
+  "spread": 0.043056976790841,
+  "status": "accepted",
+  "stop_reason": "max_experiments_reached",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "none",
+      "style": "rethink"
+    },
+    "id": "s-65fa6bd4ac"
+  },
+  "target": "unseen_first_order",
+  "task_kind": "explore"
+}
