@@ -1,11 +1,11 @@
 {
   "ci_on_main": [
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether CI",
       "run_id": 49514358766,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -17,7 +17,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49516006919,
+      "run_id": 49516162079,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
     },
@@ -48,6 +48,13 @@
       "run_id": 49516019025,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
+    },
+    {
+      "conclusion": "success",
+      "name": "Aether workflow dispatch probe",
+      "run_id": 49516107016,
+      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
+      "status": "completed"
     },
     {
       "conclusion": "success",
@@ -87,7 +94,7 @@
   ],
   "decision": {
     "action": "skip",
-    "reason": "6 failed worker runs in a row; fix the cause, then dispatch with force=true",
+    "reason": "status refresh only",
     "session": null
   },
   "facts": {
@@ -99,7 +106,7 @@
     "ledger_entries": 1299,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T10:12:52Z",
+  "generated_at": "2026-12-15T10:13:41Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
