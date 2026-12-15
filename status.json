@@ -3,16 +3,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49474085098,
+      "run_id": 49474115118,
       "sha": "5afc3adf9791224dd24bfcc74113979b2c2a4fc0",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49473687162,
+      "run_id": 49474112213,
       "sha": "5afc3adf9791224dd24bfcc74113979b2c2a4fc0",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -22,18 +22,18 @@
       "status": "completed"
     },
     {
-      "conclusion": null,
+      "conclusion": "success",
       "name": "Aether Lab Session Worker",
       "run_id": 49473690251,
       "sha": "5afc3adf9791224dd24bfcc74113979b2c2a4fc0",
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
       "run_id": 49474092389,
       "sha": "5afc3adf9791224dd24bfcc74113979b2c2a4fc0",
-      "status": "queued"
+      "status": "in_progress"
     },
     {
       "conclusion": "failure",
@@ -44,20 +44,23 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "a worker run is already queued or running",
-    "session": null
+    "action": "start",
+    "reason": "no active session, limits not reached",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
-    "active": 1,
+    "active": 0,
     "failure_streak": 0,
     "frozen": false,
     "last_completed": "success",
-    "last_completed_at": "2026-12-15T05:46:25Z",
+    "last_completed_at": "2026-12-15T05:49:38Z",
     "ledger_entries": 1251,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T05:49:29Z",
+  "generated_at": "2026-12-15T05:49:45Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -170,10 +173,10 @@
   "main_sha": "5afc3adf9791224dd24bfcc74113979b2c2a4fc0",
   "recent_worker_runs": [
     {
-      "conclusion": null,
+      "conclusion": "success",
       "created_at": "2026-12-15T05:46:22Z",
       "run_id": 49473690251,
-      "status": "in_progress"
+      "status": "completed"
     },
     {
       "conclusion": "success",
