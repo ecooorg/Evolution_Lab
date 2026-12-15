@@ -1,0 +1,42 @@
+{
+  "api": {
+    "estimated_tokens": 440,
+    "reported_total_tokens": 463,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "741c099785347f8e1ec816134d42ad80bebd94502f29ac6295ca86f87ec17af9",
+  "benchmark_reasons": [
+    "correctness failed; no timing"
+  ],
+  "benchmark_verdict": "rejected",
+  "candidate_sha256": "bd1d5515b188bb8d56fce9fb7266ea33f5906dbe78abc1b711fbe599533c08da",
+  "correctness": "fail",
+  "cycle": 2,
+  "failure_class": "experimental",
+  "failure_reason": "",
+  "hypothesis": "For unseen_first_order: Check if an element is in the set before appending..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T14:26:10.703854+00:00",
+  "run_id": "49561817682",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "rejected",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "none",
+      "style": "rethink"
+    },
+    "id": "s-65fa6bd4ac"
+  },
+  "target": "unseen_first_order",
+  "task_kind": "explore"
+}
