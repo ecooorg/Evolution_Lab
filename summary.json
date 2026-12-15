@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 1897,
+  "api_requests_total": 1899,
   "archive": {
     "count_distinct": {
       "children": {
@@ -238,9 +238,9 @@
     },
     "unseen_in_order": {
       "children": {
-        "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32": 32
+        "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32": 33
       },
-      "correct": 55,
+      "correct": 56,
       "elites": {
         ".add+.append+set|loops1|m": {
           "candidate_sha256": "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32",
@@ -259,7 +259,7 @@
     "speedup_min": 66.65190692946784
   },
   "by_status": {
-    "accepted": 750,
+    "accepted": 751,
     "failed": 205,
     "rejected": 225
   },
@@ -673,13 +673,13 @@
       "since_last_accepted": 174
     },
     "unseen_in_order": {
-      "accepted": 55,
+      "accepted": 56,
       "best_candidate_sha256": "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32",
       "best_speedup_min": 34.6034099428278,
       "distinct_accepted": 5,
-      "entries": 70,
+      "entries": 71,
       "failed": 15,
-      "last_run_id": "49440442399",
+      "last_run_id": "49441339183",
       "last_status": "accepted",
       "recent": [
         {
@@ -708,8 +708,8 @@
     }
   },
   "distinct_accepted_total": 41,
-  "entries": 1180,
-  "estimated_tokens_total": 1038004,
+  "entries": 1181,
+  "estimated_tokens_total": 1039016,
   "failure_reasons": {
     "IndentationError": 3,
     "SyntaxError": 15,
@@ -719,14 +719,8 @@
     "http_#": 1,
     "regression_tests_failed": 9
   },
-  "rate_limited_entries": 555,
+  "rate_limited_entries": 556,
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49431541390",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "none",
       "run_id": "49432172853",
@@ -839,6 +833,12 @@
       "failure_class": "none",
       "run_id": "49440945485",
       "speedup_min": 24.23358770293468,
+      "status": "accepted"
+    },
+    {
+      "failure_class": "none",
+      "run_id": "49441339183",
+      "speedup_min": 23.835980274585086,
       "status": "accepted"
     }
   ],
@@ -955,14 +955,14 @@
     "s-a1aeeda6c0": {
       "accepted": 0,
       "accepted_per_attempt": 0.0,
-      "accepted_total": 6,
-      "correct": 13,
+      "accepted_total": 7,
+      "correct": 14,
       "genome": {
         "inspirations": 0,
         "parent": "best",
         "style": "legacy"
       },
-      "trials": 13
+      "trials": 14
     },
     "s-a6f7560881": {
       "accepted": 6,
