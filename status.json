@@ -10,16 +10,16 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49512322153,
+      "run_id": 49512506312,
       "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
       "status": "in_progress"
     },
     {
-      "conclusion": "success",
+      "conclusion": null,
       "name": "Aether Lab Ledger",
-      "run_id": 49505237219,
+      "run_id": 49512501754,
       "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
-      "status": "completed"
+      "status": "in_progress"
     },
     {
       "conclusion": "success",
@@ -38,7 +38,7 @@
     {
       "conclusion": "failure",
       "name": "Aether Lab Session Worker",
-      "run_id": 49505109527,
+      "run_id": 49512377931,
       "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
       "status": "completed"
     },
@@ -86,23 +86,20 @@
     }
   ],
   "decision": {
-    "action": "start",
-    "reason": "automatic recovery probe after 5 failed worker runs (waited 39 min)",
-    "session": {
-      "duration_hours": 3,
-      "max_experiments": 6
-    }
+    "action": "skip",
+    "reason": "6 failed worker runs in a row; fix the cause, then dispatch with force=true",
+    "session": null
   },
   "facts": {
     "active": 0,
-    "failure_streak": 5,
+    "failure_streak": 6,
     "frozen": false,
     "last_completed": "failure",
-    "last_completed_at": "2026-12-15T09:12:53Z",
+    "last_completed_at": "2026-12-15T09:53:27Z",
     "ledger_entries": 1298,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T09:52:39Z",
+  "generated_at": "2026-12-15T09:53:34Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
@@ -224,6 +221,12 @@
   "recent_worker_runs": [
     {
       "conclusion": "failure",
+      "created_at": "2026-12-15T09:52:40Z",
+      "run_id": 49512377931,
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
       "created_at": "2026-12-15T09:12:05Z",
       "run_id": 49505109527,
       "status": "completed"
@@ -274,12 +277,6 @@
       "conclusion": "success",
       "created_at": "2026-12-15T07:49:30Z",
       "run_id": 49491471918,
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "created_at": "2026-12-15T07:45:57Z",
-      "run_id": 49490934459,
       "status": "completed"
     }
   ],
