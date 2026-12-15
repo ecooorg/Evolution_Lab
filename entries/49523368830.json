@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 488,
+    "reported_total_tokens": 461,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 1,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For elements_seen_first: Checking membership in a set is much faster than in a list..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T10:57:20.955819+00:00",
+  "run_id": "49523368830",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 2,
+      "parent": "none",
+      "style": "crossover"
+    },
+    "id": "s-04546981a4"
+  },
+  "target": "elements_seen_first",
+  "task_kind": "explore"
+}
