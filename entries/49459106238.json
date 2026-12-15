@@ -1,0 +1,41 @@
+{
+  "api": {
+    "estimated_tokens": 1433,
+    "reported_total_tokens": 550,
+    "requests": 3,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "http_429": 2,
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 4,
+  "failure_class": "system",
+  "failure_reason": "SyntaxError",
+  "hypothesis": "For unseen_in_order: Avoid using 'in result' on the list for membership checks..",
+  "noise": null,
+  "parent_sha256": "19ed23b432bf8dc388298a5adc0693f2e1fe8655e07036c4fda1c9375bcf3c32",
+  "recorded_at": "2026-12-15T04:00:20.003624+00:00",
+  "run_id": "49459106238",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "random_niche",
+      "style": "legacy"
+    },
+    "id": "s-5e651d93c1"
+  },
+  "target": "unseen_in_order",
+  "task_kind": "explore"
+}
