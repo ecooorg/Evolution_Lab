@@ -1,0 +1,41 @@
+{
+  "api": {
+    "estimated_tokens": 495,
+    "reported_total_tokens": 472,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": "67d078edec9e2f6cf610e43f2769097873c7939a402047e24cc9178656f6115c",
+  "benchmark_reasons": [],
+  "benchmark_verdict": "accepted",
+  "candidate_sha256": "8f29cce03be3289f39fe159a1136dbef1efb0dbcb16eb0038521460c6b1d67eb",
+  "correctness": "pass",
+  "cycle": 3,
+  "failure_class": "none",
+  "failure_reason": "",
+  "hypothesis": "For elements_unseen_order: Lookup in a set is O(1) on average compared to O(n) for lists..",
+  "niche": ".add+.append+set|loops1|m",
+  "noise": 0.006568094570068185,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T14:45:23.785317+00:00",
+  "run_id": "49565832167",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": 115.67662811120115,
+  "speedup_min": 19.314188525757398,
+  "spread": 0.04979226442384573,
+  "status": "accepted",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 2,
+      "parent": "none",
+      "style": "crossover"
+    },
+    "id": "s-04546981a4"
+  },
+  "target": "elements_unseen_order",
+  "task_kind": "explore"
+}
