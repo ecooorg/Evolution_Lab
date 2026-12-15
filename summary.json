@@ -1,5 +1,5 @@
 {
-  "api_requests_total": 2105,
+  "api_requests_total": 2108,
   "archive": {
     "count_distinct": {
       "children": {
@@ -292,7 +292,7 @@
   },
   "by_status": {
     "accepted": 814,
-    "failed": 233,
+    "failed": 234,
     "rejected": 228
   },
   "by_target": {
@@ -709,9 +709,9 @@
       "best_candidate_sha256": "42fb799e1279f2e9511938673c27c3ed8f83b852ee4a6a9f784e3a0a67b0dd93",
       "best_speedup_min": 23.18928406951279,
       "distinct_accepted": 4,
-      "entries": 7,
-      "failed": 2,
-      "last_run_id": "49483705048",
+      "entries": 8,
+      "failed": 3,
+      "last_run_id": "49484223428",
       "last_status": "failed",
       "recent": [
         {
@@ -727,16 +727,16 @@
           "status": "accepted"
         },
         {
-          "failure_class": "none",
-          "status": "accepted"
+          "failure_class": "system",
+          "status": "failed"
         },
         {
-          "failure_class": "system",
+          "failure_class": "experimental",
           "status": "failed"
         }
       ],
       "rejected": 0,
-      "since_last_accepted": 1
+      "since_last_accepted": 2
     },
     "unseen_in_order": {
       "accepted": 69,
@@ -774,25 +774,19 @@
     }
   },
   "distinct_accepted_total": 53,
-  "entries": 1275,
-  "estimated_tokens_total": 1141848,
+  "entries": 1276,
+  "estimated_tokens_total": 1143151,
   "failure_reasons": {
     "IndentationError": 4,
     "SyntaxError": 19,
-    "candidate_rejected_by_policy": 194,
+    "candidate_rejected_by_policy": 195,
     "correctness failed; no timing": 24,
     "dense_duplicates: median ratio # below required #": 200,
     "http_#": 1,
     "regression_tests_failed": 12
   },
-  "rate_limited_entries": 646,
+  "rate_limited_entries": 647,
   "recent": [
-    {
-      "failure_class": "experimental",
-      "run_id": "49475292184",
-      "speedup_min": null,
-      "status": "failed"
-    },
     {
       "failure_class": "none",
       "run_id": "49475780915",
@@ -904,6 +898,12 @@
     {
       "failure_class": "system",
       "run_id": "49483705048",
+      "speedup_min": null,
+      "status": "failed"
+    },
+    {
+      "failure_class": "experimental",
+      "run_id": "49484223428",
       "speedup_min": null,
       "status": "failed"
     }
