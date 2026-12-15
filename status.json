@@ -10,7 +10,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49497547888,
+      "run_id": 49498160310,
       "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
       "status": "in_progress"
     },
@@ -45,7 +45,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Watchdog",
-      "run_id": 49494864456,
+      "run_id": 49498171125,
       "sha": "22d4d014d51c9bf172c0f3d143598099b237e0d6",
       "status": "in_progress"
     },
@@ -79,9 +79,12 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "3 failed worker runs in a row; fix the cause, then dispatch with force=true",
-    "session": null
+    "action": "start",
+    "reason": "automatic recovery probe after 3 failed worker runs (waited 26 min)",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
     "active": 0,
@@ -92,7 +95,7 @@
     "ledger_entries": 1296,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T08:27:50Z",
+  "generated_at": "2026-12-15T08:31:36Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
