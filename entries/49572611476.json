@@ -1,0 +1,40 @@
+{
+  "api": {
+    "estimated_tokens": 491,
+    "reported_total_tokens": 469,
+    "requests": 1,
+    "retries": 0
+  },
+  "api_status_counts": {
+    "ok": 1
+  },
+  "baseline_sha256": null,
+  "benchmark_reasons": [],
+  "benchmark_verdict": null,
+  "candidate_sha256": null,
+  "correctness": "none",
+  "cycle": 5,
+  "failure_class": "experimental",
+  "failure_reason": "candidate_rejected_by_policy",
+  "hypothesis": "For elements_unseen_order: Use a set to track elements that have already been encountered..",
+  "noise": null,
+  "parent_sha256": null,
+  "recorded_at": "2026-12-15T15:16:15.045135+00:00",
+  "run_id": "49572611476",
+  "schema": "aether-lab-ledger-entry@1",
+  "speedup_median": null,
+  "speedup_min": null,
+  "spread": null,
+  "status": "failed",
+  "stop_reason": "",
+  "strategy": {
+    "genome": {
+      "inspirations": 0,
+      "parent": "none",
+      "style": "rethink"
+    },
+    "id": "s-65fa6bd4ac"
+  },
+  "target": "elements_unseen_order",
+  "task_kind": "explore"
+}
