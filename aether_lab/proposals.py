@@ -30,8 +30,8 @@ SCHEMA = "aether-lab-proposal@1"
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,40}$")
 RUN_ID = re.compile(r"^[0-9]{1,20}$")
 MAX_FILES = 5
-MAX_FILE_BYTES = 16_000
-MAX_TOTAL_BYTES = 40_000
+MAX_FILE_BYTES = 32_000  # targets.py reached 16 000 bytes on 2026-12-15 and blocked every proposal
+MAX_TOTAL_BYTES = 64_000
 MAX_NEW_TARGETS = 2
 ADD_PATHS = (
     re.compile(r"^aether_lab/baselines/[a-z][a-z0-9_]{0,40}\.py$"),

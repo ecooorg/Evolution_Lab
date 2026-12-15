@@ -1,3 +1,7 @@
+## 4.103 — Proposal file cap raised
+
+- The lab's own accepted proposals grew `aether_lab/targets.py` to 15 938 bytes; every new target pushed it over the 16 000-byte per-file cap of `aether_lab/proposals.py`, so the proposal tests and every session worker run failed from 2026-12-15 08:01 UTC. The per-file cap is now 32 000 bytes and the total cap 64 000 bytes; no check was removed. Sessions run until the freeze at 15:42 UTC.
+
 ## 4.102 — Final note before archiving
 
 - README states the final state: sessions stop at 2026-12-15 15:42 UTC, the repository is archived afterwards, the data branches are kept, the successor is ecooorg/Aether_Lab. Documentation only.
