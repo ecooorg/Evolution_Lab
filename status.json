@@ -17,7 +17,7 @@
     {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49516162079,
+      "run_id": 49516478172,
       "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "in_progress"
     },
@@ -93,9 +93,12 @@
     }
   ],
   "decision": {
-    "action": "skip",
-    "reason": "status refresh only",
-    "session": null
+    "action": "start",
+    "reason": "forced by the owner (limits on failures and manual stop are bypassed, budget limits are not)",
+    "session": {
+      "duration_hours": 3,
+      "max_experiments": 6
+    }
   },
   "facts": {
     "active": 0,
@@ -106,7 +109,7 @@
     "ledger_entries": 1299,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T10:13:41Z",
+  "generated_at": "2026-12-15T10:15:27Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
