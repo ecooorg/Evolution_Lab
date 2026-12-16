@@ -1,16 +1,9 @@
 {
   "ci_on_main": [
     {
-      "conclusion": "success",
-      "name": "Aether Evolution Lab",
-      "run_id": 49563683604,
-      "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
-      "status": "completed"
-    },
-    {
       "conclusion": null,
       "name": "Aether Lab Conductor",
-      "run_id": 49582635641,
+      "run_id": 49713726390,
       "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
       "status": "in_progress"
     },
@@ -19,13 +12,6 @@
       "name": "Aether Lab Ledger",
       "run_id": 49579874141,
       "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "name": "Aether Lab Proposal",
-      "run_id": 49563425718,
-      "sha": "56311637afa3ced3a07b6a45511b6edf6b914235",
       "status": "completed"
     },
     {
@@ -52,7 +38,7 @@
     {
       "conclusion": "success",
       "name": "Archive workflow logs",
-      "run_id": 49578305240,
+      "run_id": 49659744238,
       "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
       "status": "completed"
     },
@@ -66,7 +52,7 @@
     {
       "conclusion": "failure",
       "name": "Health Check",
-      "run_id": 49578208077,
+      "run_id": 49613311813,
       "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
       "status": "completed"
     },
@@ -74,13 +60,6 @@
       "conclusion": "success",
       "name": "Structure",
       "run_id": 49563683376,
-      "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
-      "status": "completed"
-    },
-    {
-      "conclusion": "success",
-      "name": "Supply chain",
-      "run_id": 49563683380,
       "sha": "93520bbf033a945696b78f098d2e0b4730b8264b",
       "status": "completed"
     }
@@ -99,7 +78,7 @@
     "ledger_entries": 1383,
     "runs_24h": 100
   },
-  "generated_at": "2026-12-15T15:57:06Z",
+  "generated_at": "2026-12-16T03:53:41Z",
   "ledger": {
     "by_target": {
       "count_distinct": {
